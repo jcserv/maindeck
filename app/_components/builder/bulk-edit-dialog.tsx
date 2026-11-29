@@ -49,6 +49,7 @@ export function BulkEditDialog({
   const [result, setResult] = useState<BulkReplaceResult | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
+  const hasUnmatchedNames = (result?.unmatchedNames.length ?? 0) > 0;
 
   const summary = useMemo(() => {
     const parsed = parseDecklist(text, detectFormat(text));
@@ -140,15 +141,16 @@ export function BulkEditDialog({
         )}
 
         {result && (
-          <Alert>
-            {result.unmatchedNames.length === 0 && result.warnings.length === 0 ? (
+          <Alert variant={hasUnmatchedNames ? "destructive" : "default"}>
+            {!hasUnmatchedNames && result.warnings.length === 0 ? (
               <CheckCircle2 />
             ) : (
               <AlertCircle />
             )}
             <AlertTitle>
-              Saved — added {result.added}, removed {result.removed}, updated{" "}
-              {result.updated}
+              {hasUnmatchedNames
+                ? "Fix unmatched card names before saving"
+                : `Saved. Added ${result.added}, removed ${result.removed}, updated ${result.updated}.`}
             </AlertTitle>
             <AlertDescription>
               <div className="flex flex-col gap-2">
@@ -159,18 +161,12 @@ export function BulkEditDialog({
                     ))}
                   </ul>
                 )}
-                {result.unmatchedNames.length > 0 && (
-                  <div>
-                    <p className="mb-1">
-                      {result.unmatchedNames.length} unmatched card
-                      {result.unmatchedNames.length !== 1 ? "s" : ""} skipped:
-                    </p>
-                    <ul className="font-mono text-xs flex flex-col gap-0.5 pl-2">
-                      {result.unmatchedNames.map((name) => (
-                        <li key={name}>{name}</li>
-                      ))}
-                    </ul>
-                  </div>
+                {hasUnmatchedNames && (
+                  <ul className="font-mono text-xs flex flex-col gap-0.5 pl-2">
+                    {result.unmatchedNames.map((name) => (
+                      <li key={name}>{name}</li>
+                    ))}
+                  </ul>
                 )}
               </div>
             </AlertDescription>

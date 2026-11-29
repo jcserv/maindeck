@@ -280,32 +280,24 @@ describe("bulkReplaceDeck", () => {
     expect(result.removed).toBe(0);
   });
 
-  it("returns unmatched card names without generating an add op", async () => {
+  it("keeps the deck intact when a bulk edit contains an unresolved name", async () => {
     asOwner();
-    // Forest resolves; "Not A Real Card" does not (no exact, no fuzzy prefix).
     mockCardFindMany
       .mockResolvedValueOnce([{ id: 1, name: "Forest" }] as never)
-      // Fuzzy lookup for the unmatched name
-      .mockResolvedValueOnce([] as never);
-    mockDeckCardFindMany.mockResolvedValue([] as never);
+      .mockResolvedValueOnce([{ id: 2, name: "Sol Ring" }] as never);
+    mockDeckCardFindMany.mockResolvedValue([
+      { id: "dc-1", cardId: 1, zone: Zone.MAINBOARD, quantity: 1, categoryLinks: [] },
+      { id: "dc-2", cardId: 2, zone: Zone.MAINBOARD, quantity: 1, categoryLinks: [] },
+    ] as never);
 
-    const result = await bulkReplaceDeck(
-      DECK_ID,
-      "1 Forest\n1 Not A Real Card Xyz",
-    );
+    const result = await bulkReplaceDeck(DECK_ID, "4 Forest\n1 Sol Rign");
 
-    expect(result.unmatchedNames).toEqual(["Not A Real Card Xyz"]);
-    const [, , changes] = mockApply.mock.calls[0]!;
-    // Only the Forest add — no add for the unmatched name.
-    expect(changes).toEqual<BulkChange[]>([
-      {
-        op: "add",
-        cardId: 1,
-        quantity: 1,
-        zone: Zone.MAINBOARD,
-        categories: [],
-      },
-    ]);
-    expect(result.added).toBe(1);
+    expect(mockApply).not.toHaveBeenCalled();
+    expect(result).toMatchObject({
+      added: 0,
+      removed: 0,
+      updated: 0,
+      unmatchedNames: ["Sol Rign"],
+    });
   });
 });

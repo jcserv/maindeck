@@ -81,7 +81,46 @@ describe("resolveCardNames", () => {
     expect(row!.warnings).toHaveLength(0);
   });
 
-  it("picks the closest-length candidate", async () => {
+  it("rejects a same-prefix, similar-length but different card (false positive)", async () => {
+    mockFindMany
+      .mockResolvedValueOnce([] as never)
+      .mockResolvedValueOnce([{ id: 42, name: "Lightning Helix" }] as never);
+
+    const [row] = await resolveCardNames([parsed("Lightning Bolt")]);
+
+    expect(row).toMatchObject({ cardId: null, match: { kind: "none" } });
+    expect(row!.warnings).toHaveLength(0);
+  });
+
+  it("still fuzzy-matches a real typo", async () => {
+    mockFindMany
+      .mockResolvedValueOnce([] as never)
+      .mockResolvedValueOnce([
+        { id: 1, name: "Lightning Helix" },
+        { id: 2, name: "Lightning Bolt" },
+      ] as never);
+
+    const [row] = await resolveCardNames([parsed("Lightnign Bolt")]);
+
+    expect(row).toMatchObject({ cardId: 2, matchedName: "Lightning Bolt" });
+    expect(row!.match.kind).toBe("fuzzy");
+    expect(row!.warnings).toHaveLength(1);
+  });
+
+  it("returns none when two candidates tie", async () => {
+    mockFindMany
+      .mockResolvedValueOnce([] as never)
+      .mockResolvedValueOnce([
+        { id: 1, name: "Shockwave" },
+        { id: 2, name: "Shockwaze" },
+      ] as never);
+
+    const [row] = await resolveCardNames([parsed("Shockwaxe")]);
+
+    expect(row).toMatchObject({ cardId: null, match: { kind: "none" } });
+  });
+
+  it("picks the closest candidate", async () => {
     mockFindMany
       .mockResolvedValueOnce([] as never)
       .mockResolvedValueOnce([

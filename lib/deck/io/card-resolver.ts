@@ -20,34 +20,52 @@ type CardResolution = {
 };
 
 const FUZZY_PREFIX_LEN = 4;
-const FUZZY_TAKE = 20;
-const FUZZY_MIN_CONFIDENCE = 0.7;
+const FUZZY_TAKE = 100;
+const FUZZY_MIN_CONFIDENCE = 0.85;
 
-/** Pick the candidate whose name length is closest to the target name. */
+function editDistance(a: string, b: string): number {
+  let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const curr = [i];
+    for (let j = 1; j <= b.length; j++) {
+      curr[j] = Math.min(
+        prev[j]! + 1,
+        curr[j - 1]! + 1,
+        prev[j - 1]! + (a[i - 1] === b[j - 1] ? 0 : 1),
+      );
+    }
+    prev = curr;
+  }
+  return prev[b.length]!;
+}
+
+/**
+ * Pick the prefix candidate with the lowest edit distance to the target.
+ * Returns undefined when no candidate shares the prefix or the top two tie
+ * (ambiguous, so substituting either would be a guess).
+ */
 function pickClosest(
   target: string,
   candidates: ReadonlyArray<{ id: number; name: string }>,
 ): { id: number; name: string } | undefined {
-  return [...candidates]
+  const ranked = candidates
     .filter((c) =>
       c.name.toLowerCase().startsWith(target.slice(0, FUZZY_PREFIX_LEN)),
     )
-    .sort(
-      (a, b) =>
-        Math.abs(a.name.length - target.length) -
-        Math.abs(b.name.length - target.length),
-    )[0];
+    .map((c) => ({ c, d: editDistance(c.name.toLowerCase(), target) }))
+    .sort((x, y) => x.d - y.d);
+  if (ranked.length > 1 && ranked[0]!.d === ranked[1]!.d) return undefined;
+  return ranked[0]?.c;
 }
 
 function fuzzyConfidence(matchedName: string, target: string): number {
-  const lenDelta = Math.abs(matchedName.length - target.length);
-  const raw = 1 - lenDelta / Math.max(target.length, 1);
-  return Math.max(0, Math.min(1, raw));
+  const dist = editDistance(matchedName.toLowerCase(), target);
+  return Math.max(0, 1 - dist / Math.max(matchedName.length, target.length, 1));
 }
 
 /**
  * Resolve parsed card names to canonical Card rows. Tries exact (case-insensitive)
- * first, then a length-delta fuzzy match per unmatched name.
+ * first, then a edit-distance fuzzy match per unmatched name.
  */
 export async function resolveCardNames(
   parsed: readonly ParsedCard[],

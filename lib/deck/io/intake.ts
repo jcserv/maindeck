@@ -159,8 +159,10 @@ export async function intakeDecklist(input: IntakeInput): Promise<IntakeResult> 
   // that yielded nothing would delete every card. A parse failure produces
   // zero parsed cards *with* warnings — distinct from a legitimately empty
   // paste (zero cards, no warnings), which may intentionally clear the deck.
-  // Abort with a warning-only result rather than silently wiping the deck.
-  if (mode === "replace" && parsed.cards.length === 0 && warnings.length > 0) {
+  if (
+    mode === "replace" &&
+    (unmatchedNames.length > 0 || (parsed.cards.length === 0 && warnings.length > 0))
+  ) {
     return { applied: 0, added: 0, removed: 0, updated: 0, unmatchedNames, warnings };
   }
 

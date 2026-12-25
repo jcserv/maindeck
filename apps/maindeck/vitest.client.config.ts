@@ -1,6 +1,8 @@
 import { resolve } from "node:path";
 import { defineProject } from "vitest/config";
 
+Object.assign(process.env, { NODE_ENV: "test" });
+
 export default defineProject({
   resolve: {
     alias: {

@@ -1,6 +1,6 @@
 import type { DebeziumControl } from "#cdc/debezium";
 import { parseLsn } from "#cdc/lsn";
-import { assertSlotUsable, checkSlot } from "#cdc/monitoring";
+import { assertSlotUsable, checkSlot, readSourceSchema } from "#cdc/monitoring";
 import { withCleanup, type Clock } from "#cdc/runtime";
 import type { SourceSession } from "#cdc/source";
 import {
@@ -12,7 +12,7 @@ import {
 } from "#cdc/state";
 
 const FENCE_INTERVAL_MS = 5 * 60 * 1000;
-const SLOT_POLL_MS = 10_000;
+const POLL_MS = 10_000;
 
 interface DaemonDeps {
   clock: Clock;
@@ -34,18 +34,27 @@ export async function runDaemon(deps: DaemonDeps): Promise<void> {
 
   await withCleanup(async () => {
     await debezium.start(snapshotModeFor(state));
-    while (!signal.aborted) {
-      if (!(await debezium.isRunning())) {
-        throw new Error("Debezium is not running");
-      }
-      await withSource(deps, fenceAndCheck);
-      await clock
-        .sleep(awaitingFirstSlot() ? SLOT_POLL_MS : FENCE_INTERVAL_MS, signal)
-        .catch((err: unknown) => {
-          if (!signal.aborted) throw err;
-        });
-    }
+    await streamUntilSignal().catch((err: unknown) => {
+      if (!signal.aborted) throw err;
+    });
   }, debezium.stop);
+
+  async function streamUntilSignal(): Promise<void> {
+    let nextFenceAt = startedAt;
+    while (!signal.aborted) {
+      const failure = await debezium.findFailure();
+      if (failure) {
+        deps.onAlert({ check: "debezium", message: failure });
+        throw new Error(failure);
+      }
+      if (clock.now().getTime() >= nextFenceAt) {
+        await withSource(deps, fenceAndCheck);
+        nextFenceAt =
+          clock.now().getTime() + (awaitingFirstSlot() ? 0 : FENCE_INTERVAL_MS);
+      }
+      await clock.sleep(POLL_MS, signal);
+    }
+  }
 
   function awaitingFirstSlot(): boolean {
     return (
@@ -71,6 +80,14 @@ export async function runDaemon(deps: DaemonDeps): Promise<void> {
         state.snapshotCompleted ||
         parseLsn(confirmed) >= parseLsn(snapshotFence.lsn);
       await save({ lastFence, snapshotCompleted });
+    }
+    if (state.snapshotCompleted) {
+      const { sourceSchema, alerts } = await readSourceSchema(
+        source,
+        clock.now(),
+      );
+      await save({ sourceSchema });
+      alerts.forEach(deps.onAlert);
     }
     if (!awaitingFirstSlot()) checkSlot(slot).forEach(deps.onAlert);
   }

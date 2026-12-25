@@ -1,5 +1,6 @@
 import { execFile } from "node:child_process";
 import { existsSync } from "node:fs";
+import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { promisify } from "node:util";
@@ -8,16 +9,24 @@ import { loadConfig, toContainerEnv, type CdcConfig } from "#cdc/config";
 import { runDaemon } from "#cdc/daemon";
 import {
   createDebeziumControl,
+  parseExcludedColumns,
   stopOrphan,
   type RunCommand,
 } from "#cdc/debezium";
 import { runCycle } from "#cdc/drain";
+import { runExternalChecks, type NamedWarehouse } from "#cdc/external-checks";
 import { acquireLock, readLockHolder } from "#cdc/lock";
-import { CHECKS_NOT_IMPLEMENTED, checkLocal } from "#cdc/monitoring";
+import { checkLocal } from "#cdc/monitoring";
 import { createNeonActivity } from "#cdc/neon";
+import { readR2Usage } from "#cdc/r2-usage";
 import { errorMessage, withCleanup } from "#cdc/runtime";
 import { createSourceSession } from "#cdc/source";
 import { createStateStore, type Alert } from "#cdc/state";
+import {
+  createClickHouseWarehouse,
+  createDuckDbWarehouse,
+  type DuckDbRequest,
+} from "#cdc/warehouse";
 
 const USAGE = "Usage: node cdc/run.ts <cycle|daemon|resume|setup|status>";
 const COMMAND_TIMEOUT_MS = 5 * 60 * 1000;
@@ -80,11 +89,10 @@ function createDeps(config: CdcConfig) {
         ...process.env,
         ...toContainerEnv(config, snapshotMode),
       }),
+      clock,
       run,
     }),
-    store: createStateStore(
-      path.join(config.stateDir, `state-${config.source}.json`),
-    ),
+    store: createStateStore(config.stateFile, config.neon),
     async openSource() {
       const client = new pg.Client({
         host: config.wrapperAddress.host,
@@ -99,7 +107,7 @@ function createDeps(config: CdcConfig) {
       });
       client.on("error", (err) => log(`Source connection: ${err.message}`));
       await client.connect();
-      return createSourceSession(client, config.slotName);
+      return createSourceSession(client, config);
     },
   };
 }
@@ -131,7 +139,7 @@ async function withLock(
   const lock = await acquireLock({
     file: lockFile(config),
     pid: process.pid,
-    label: `${config.source} ${config.mode}`,
+    label: `${config.pipeline} ${config.mode}`,
     identify: identifyProcess,
   });
   if (!lock.acquired) {
@@ -179,7 +187,7 @@ async function resume(config: CdcConfig, deps: Deps): Promise<number> {
     async () => {
       const state = await deps.store.read();
       await deps.store.write({ ...state, consecutiveFailures: 0 });
-      log(`Resumed ${config.source}; the next cycle may start Debezium`);
+      log(`Resumed ${config.pipeline}; the next cycle may start Debezium`);
       return 0;
     },
     1,
@@ -211,10 +219,59 @@ async function setup(config: CdcConfig): Promise<number> {
   return 0;
 }
 
+async function runDuckDbQuery(
+  request: DuckDbRequest,
+  timeout: number,
+): Promise<string> {
+  const python = path.join(cdcDir, "dbt/.venv/bin/python");
+  if (!existsSync(python)) {
+    throw new Error(`${python} is missing; run uv sync --project cdc/dbt`);
+  }
+  const query = execFileAsync(python, [path.join(cdcDir, "duckdb-query.py")], {
+    timeout,
+    maxBuffer: 16 * 1024 * 1024,
+  });
+  query.child.stdin?.on("error", () => {});
+  query.child.stdin?.end(JSON.stringify(request));
+  return (await query).stdout;
+}
+
+function openWarehouses(config: CdcConfig): NamedWarehouse[] {
+  const { clickhouse, duckdb } = config.monitoring;
+  const namespace = config.icebergNamespace;
+  return [
+    {
+      name: "ClickHouse",
+      warehouse: clickhouse.configured
+        ? {
+            configured: true,
+            settings: createClickHouseWarehouse(clickhouse.settings, namespace),
+          }
+        : clickhouse,
+    },
+    {
+      name:
+        duckdb.configured && duckdb.settings.lake === "motherduck"
+          ? "MotherDuck"
+          : "DuckDB",
+      warehouse: duckdb.configured
+        ? {
+            configured: true,
+            settings: createDuckDbWarehouse(
+              duckdb.settings,
+              namespace,
+              runDuckDbQuery,
+            ),
+          }
+        : duckdb,
+    },
+  ];
+}
+
 async function status(config: CdcConfig, deps: Deps): Promise<number> {
   const state = await deps.store.read();
   const now = clock.now();
-  const alerts = checkLocal(
+  const localAlerts = checkLocal(
     config.mode === "drain"
       ? {
           mode: "drain",
@@ -227,11 +284,33 @@ async function status(config: CdcConfig, deps: Deps): Promise<number> {
           mode: "daemon",
           state,
           now,
-          debeziumRunning: await deps.debezium.isRunning(),
+          debeziumFailure: await deps.debezium.findFailure(),
         },
   );
-  console.log(JSON.stringify({ source: config.source, mode: config.mode, ...state }, null, 2));
-  console.log(`Not checked: ${CHECKS_NOT_IMPLEMENTED.join("; ")}`);
+  const external = await runExternalChecks({
+    mode: config.mode,
+    state,
+    now,
+    warehouses: openWarehouses(config),
+    excludedColumns: parseExcludedColumns(
+      await readFile(
+        path.join(cdcDir, "debezium/application.properties"),
+        "utf8",
+      ),
+    ),
+    r2: config.monitoring.r2,
+    readR2Usage,
+  });
+  const alerts = [...localAlerts, ...external.alerts];
+  const { sourceSchema: _, ...summary } = state;
+  console.log(
+    JSON.stringify(
+      { source: config.source, mode: config.mode, ...summary },
+      null,
+      2,
+    ),
+  );
+  external.notes.forEach((note) => console.log(note));
   alerts.forEach(logAlert);
   return alerts.length > 0 ? 1 : 0;
 }

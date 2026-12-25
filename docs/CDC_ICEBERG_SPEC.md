@@ -1,11 +1,11 @@
 # Spec: Postgres to Iceberg CDC, read by ClickHouse and MotherDuck
 
-Status: built, and run only on the local Docker stack (source `docker`, catalog `local`), 2026-12-24/25.
+Status: built, and run only on the local Docker stack (source `docker`, catalog `local`), 2026-12-25.
 
-- **Passed locally (measured):** test 4 (crash), test 7 (drain cycles), a lost offset file, an incremental snapshot of `card`, `dbt run` and `dbt test` on both targets, and the scenarios listed under section 11.
-- **Pending:** everything on Basin Catalog, R2, MotherDuck, and Neon; tests 1, 2, 5, 6, 8, and 9; an in-flight transaction across a real snapshot or backfill; the CI job on GitHub; the three-failure halt end to end.
-- **Not built:** the test harness that section 11 describes; the local results come from ad hoc scripts.
-- **Not built:** the warehouse and cloud checks that section 8 marks as such.
+- **Passed locally (measured):** tests 1 to 7 and the recovery scenarios in section 11, all through the harness in `cdc/test/`.
+- **Pending on cloud services:** everything on Neon, Basin Catalog, R2, and MotherDuck, including tests 8 and 9 and the query that peeks at the slot on Neon.
+- **Pending elsewhere:** the CI job on GitHub, and loading the LaunchAgent that runs the schedule.
+- **Unit tests only:** the R2 usage check and the MotherDuck path of `pnpm cdc:status`.
 
 Claims marked **(measured)** were observed on the local stack.
 Claims with a source number come from current docs or source code.
@@ -39,7 +39,7 @@ It remains the fallback if milestone 1 fails.
 - Cost about $0/month.
 
 **Non-goals**
-- Hosting the job anywhere but a local machine. It runs from local cron, so changes made while the machine is off wait for the next run.
+- Hosting the job anywhere but a local machine. It runs from a launchd LaunchAgent on that machine, so changes made while the machine is off wait for the next run.
 - High availability, exactly-once delivery, or AWS.
 - Replicating auth data: `user`, `session`, `account`, and `verification` are excluded.
 
@@ -68,49 +68,77 @@ Everything downstream of Debezium is identical for both sources.
 | `wal_level=logical` | Compose command flag | Project setting: irreversible, project-wide, and restarts every compute [6] |
 | WAL cap | `max_slot_wal_keep_size=10GB` | Not configurable; none documented [6] |
 | Slot limit | Default | 10 slots and 10 WAL senders [6] |
-| Offset file and slot name | One per source | One per source |
+| Offset file and slot name | One per source and instance | One per source and instance |
 
 Each source writes to its own Iceberg namespace, so Docker test data never mixes with production rows.
+`CDC_INSTANCE` separates two databases of the same kind, such as a rehearsal and production on Neon.
+
+- It is optional, and holds 1 to 32 lowercase letters, digits, or underscores.
+- It is appended as `_<instance>` to every derived name.
+  With `CDC_SOURCE=neon` and `CDC_INSTANCE=rehearsal`, the slot and publication are `maindeck_cdc_neon_rehearsal`, the namespace is `maindeck_neon_rehearsal`, the state file is `state-neon_rehearsal.json`, and the dbt schema is `current_state_neon_rehearsal`.
+  The offset file follows the same rule.
+- Production runs with it unset.
+
+On Neon, the wrapper state also records the Neon project and endpoint ids.
+Every command that reads the state refuses to run if they differ from the configuration.
+
 `daemon` against Neon is allowed for debugging, but the compute stays awake for as long as it runs.
 
 ### Run cycle in `drain` mode
 
-Local cron starts the wrapper every 10 minutes.
+A launchd LaunchAgent starts the wrapper every 10 minutes, as [the runbook](runbook/cdc.md#schedule-the-drain-cycle) describes.
 One cycle:
 
-1. **Gate.** Ask the Neon API whether the endpoint has been active since the last drain ended. The call must not wake the compute **(inferred, OQ7)**. If there was no activity and the last drain is under 24 hours old, exit.
+1. **Gate.** Drain if no drain has completed yet, if the last one ended 24 hours ago or more, or if it left tables with unconfirmed changes (step 5).
+   Otherwise, ask the Neon API whether the endpoint has been active since the last drain ended, and exit if it has not.
+   The call must not wake the compute **(inferred, OQ7)**.
 2. **Fence.** Insert a row into `cdc.heartbeat` and record `pg_current_wal_lsn()` as the target.
 3. **Stream.** Start Debezium. It resumes from the saved offset.
 4. **Stop.** When the slot's `confirmed_flush_lsn` reaches the target, send SIGTERM.
    That position only advances after the sink has committed **(inferred)**.
    In test 7, every fence was visible in ClickHouse and DuckDB once its cycle ended **(measured)**.
-5. **Check.** Run the source-side monitoring checks from section 8 on the same connection, then disconnect.
+5. **Peek and check.** After Debezium stops, look at the slot's remaining changes without advancing it, and save the published tables that still have unconfirmed changes.
+   On the same connection, run the source-side checks from section 8, then disconnect.
 
 - **Trailing rows.** Debezium acknowledges the commit before the last row it received, so a lone fence on an idle source is never confirmed **(measured)**. The wrapper writes another `cdc.heartbeat` row after starting Debezium and every 30 seconds until the fence is confirmed.
 - **First run.** A new slot starts past any earlier fence, so the wrapper writes the fence only once the slot exists. Otherwise the drain would stop mid-snapshot.
+  Debezium stops its engine if creating the slot takes longer than 40 seconds, for example because a transaction stays open.
+  The cycle then fails, and the next cycle tries again **(measured)**.
 - **Hard cap:** a cycle that runs longer than 15 minutes is stopped and reported as failed.
   Until a source completes its first drain, the cap is 2 hours, because that run carries the initial snapshot.
-  The cap is also the only guard against a stuck Debezium: the container stays up and reports healthy through storage outages and publication errors **(measured)**.
-- **Halt after three failures.** After three failed or capped cycles in a row, `pnpm cdc:cycle` exits 1 without starting Debezium until `pnpm cdc:resume` runs.
-  A completed drain resets the count, and a gate skip leaves it unchanged.
-  Failures before Debezium starts also count, for example when the machine is offline.
-  Only unit tests cover the halt; it has not been run end to end.
+  The cap also guards against a Debezium that retries forever: the container stays up and reports healthy through storage outages and publication errors **(measured)**.
+- **Sink failure.** When the sink fails while running, for example on an incompatible column type change, Debezium's engine stops but its process stays up.
+  The wrapper detects that Debezium stopped streaming, stops the container, and fails the cycle, which counts toward the halt.
+  In `daemon` mode, the wrapper exits non-zero with an alert.
+  The Compose health check reads Debezium's liveness endpoint, `/q/health/live` on port 9000 inside the container.
+  A drain cycle fails about 26 seconds after the engine stops, and the daemon exits after about 35 seconds **(measured)**.
+- **Halt after three failures.** After three failed or capped cycles in a row, `pnpm cdc:cycle` exits 1 without starting Debezium until `pnpm cdc:resume` runs **(measured)**.
+  - Only failures after the wrapper has connected to the source count, and a cycle that is killed after that point also counts.
+  - Gate, Neon API, and connection failures are recorded in `lastAttempt` but do not count, so an offline laptop does not halt the pipeline.
+  - A completed drain resets the count, and a gate skip leaves it unchanged.
+  - **Known limit:** a connection attempt that wakes Neon and then fails is not counted, so it can repeat at every scheduled run.
 - **Missing slot.** The wrapper records that it has seen the slot as soon as the slot exists.
   If the slot is later missing, or its `wal_status` is `lost`, the wrapper refuses to start, because Debezium would resume with a gap.
   Recovery is the full re-snapshot in section 7.
 - **Snapshot mode.** The wrapper passes `CDC_SNAPSHOT_MODE` to the container: `initial` until the source completes its first drain, and `no_data` afterwards.
   In `daemon` mode, the switch happens once a fence written after the slot existed is confirmed.
-- **Known gap in the gate.** A write that lands during a drain, or within the activity margin after it, and is followed by silence, waits for the next forced drain: up to 24 hours. The margin exists only because Debezium's own connection may count as activity. If OQ7 shows it does not, the gate compares against the fence time and the gap closes.
-- A steady-state cycle takes 20 to 23 seconds on Docker **(measured over 20 cycles)**.
+- **Known gap in the gate.** The peek in step 5 finds writes that landed during the drain, and the next gate then drains without asking the Neon API.
+  One window remains: a write that commits after the peek, but before the drain ends plus `CDC_NEON_ACTIVITY_MARGIN_SECONDS` (60 by default), and has no later write after it.
+  It can wait for the next forced drain, up to 24 hours.
+  The margin exists only because the pipeline's own connections may count as activity (**OQ7**).
+- A steady-state cycle takes 20 to 29 seconds on Docker **(measured over 20 cycles)**.
 - **Forced drain every 24 hours.** Neon removes a slot whose `flush_lsn` has not moved for about 40 hours [6], and its docs do not say whether a suspended compute is exempt (**OQ8**).
 - **Lock files** stop two wrapper processes overlapping.
+  The lock is shared by all sources and instances on a machine, because there is one Debezium container.
   Each process writes its own `debezium.lock.<uuid>` file in the state directory and backs off if it finds another live one, so two simultaneous starts may both back off.
 - **Orphaned Debezium.** A wrapper run that takes the lock stops any Debezium container it finds running, raises an alert, continues with its own work, and exits 1 **(measured for `pnpm cdc:cycle`)**.
 - The slot persists between cycles and holds WAL from the last acknowledged position.
 
 - **Local stand-in for the cloud.** `CDC_CATALOG=local` replaces R2 and Basin Catalog with MinIO-compatible storage and the Apache Iceberg REST fixture in the same Compose project, and dbt targets a local DuckDB file. `CDC_CATALOG=basin` and a MotherDuck token switch to the cloud. Only the local path has been run.
 - **Neon needs Basin.** With `CDC_SOURCE=neon`, the wrapper requires `CDC_CATALOG=basin`, unless `CDC_ALLOW_NEON_LOCAL_CATALOG=true` is set for a rehearsal.
-  It also rejects `CDC_WRAPPER_HOST` and `CDC_WRAPPER_PORT`, so the wrapper and Debezium always reach the same database.
+  With `CDC_SOURCE=neon`, it also rejects `CDC_WRAPPER_HOST` and `CDC_WRAPPER_PORT`, so the wrapper and Debezium always reach the same database.
+- **Basin needs complete settings.** On any source, `CDC_CATALOG=basin` requires `CDC_CATALOG_URI` (https), `CDC_CATALOG_WAREHOUSE` (not `s3://`), `CDC_CATALOG_TOKEN`, and `CDC_CATALOG_READ_TOKEN`.
+  The wrapper checks them, and so do the container start scripts.
 - One Iceberg table per source table, holding flattened change rows and only ever appended to. The sink creates a table when its first row arrives, so an empty source table has no Iceberg table **(measured)**.
 - Flattened, not the nested Debezium envelope, because ClickHouse cannot read Iceberg tables whose nested structures changed [7]. With an envelope, every added column would be that kind of change.
 - Current state is computed by dbt views in each warehouse, so freshness depends only on the commit interval.
@@ -210,12 +238,12 @@ Section 5 defines the three kinds: streamed, incremental, and initial.
   Each change to a row writes its own WAL record, and row locks serialise writers of the same row, so LSN rises with each change even inside one transaction.
 - **Between kinds, no.**
   Backfill rows have no LSN **(measured)**.
-  A transaction that is open during a snapshot streams after it with a lower LSN **(inferred)**.
+  A transaction that is open during a snapshot streams after it with a lower LSN **(inferred)**, and the views rank such a transaction correctly **(measured)**.
   Arrival time therefore decides between kinds.
 
 LSN is not unique across rows, so it must never be used alone as a key.
 A primary key change becomes a delete of the old key and an insert of the new one [1]; these are different keys, so they do not compete.
-Test 3 covers several changes to one row in one transaction.
+Test 3 covers both cases: a primary key change, and several changes to one row in one transaction **(measured)**.
 
 **Type mapping.** The Iceberg column is from the sink source [11]; ClickHouse is from [7].
 
@@ -229,7 +257,7 @@ Test 3 covers several changes to one row in one transaction.
 | enum | `string` | `String` | `VARCHAR` |
 
 - The Iceberg and ClickHouse columns are confirmed **(measured)**. The last column was measured on local DuckDB 1.4.4 and 2.0.1, not MotherDuck; DuckDB reports `timestamptz` as `TIMESTAMP WITH TIME ZONE`.
-- ClickHouse wraps every column except the key and arrays in `Nullable`, and reads a null `text[]` as `[]` where DuckDB reads null **(measured)**. Checksums must normalise this.
+- ClickHouse wraps every column except the key and arrays in `Nullable`, and reads a null `text[]` as `[]` where DuckDB reads null **(measured)**. The compare tool treats the two as equal for ClickHouse only.
 - `__source_lsn`, `__source_txId`, and `__source_ts_ns` are `long`; `__ts_ms` is `timestamptz`; `__deleted` is the string `true` or `false` **(measured)**. `cdc.table_event.effective_lsn` is stored as a `bigint` so it compares numerically with `__source_lsn`.
 - The sink's documented default for decimals is `double`, which would corrupt price checksums, hence `precise`.
 - `numeric` without a precision does not map cleanly. Maindeck has none, and the CI check in section 6 rejects new ones.
@@ -295,7 +323,8 @@ This is a simplified form of `cdc/dbt/macros/current_state.sql`.
   - `no_null_position` fails if any row has no arrival time, or if a row that is not a backfill row has no LSN.
   - The others check for deleted keys, duplicate keys, unavailable-value placeholders, and views that do not match their change logs.
 - **Evidence.** `dbt run` and `dbt test` pass on both targets against the local stack, with equal checksums afterwards **(measured)**.
-  Only the offline fixture in `cdc/dbt/fixture/check.py` covers an in-flight transaction across a snapshot or backfill.
+  A transaction open across a whole backfill wins over the backfill rows, and a full re-snapshot is correct with transactions open while its slot was created **(measured)**.
+  The offline fixture in `cdc/dbt/fixture/check.py` covers the same ranking without the stack.
 - **`{{ columns }}`** is read from the warehouse at build time. Views may fix their column list when created, so `dbt run` follows every migration, and also the first appearance of `__source_snapshot` in a change log.
 - **Views, not incremental tables.** Under 1 GB, recomputing is cheap and removes a scheduler and a class of state bugs. Switch a model to incremental if a query exceeds 5 seconds or MotherDuck compute passes 5 hours a month.
 
@@ -318,16 +347,17 @@ The alternative, running translated migrations against Iceberg from CI, was reje
 | Change | What happens | Action |
 |---|---|---|
 | Add column, no default | Column added on the next changed row | None |
-| Add column with default | Same, but Postgres does not rewrite existing rows, so older log rows read null **(inferred)** | Backfill |
+| Add column with default | Same, but Postgres does not rewrite existing rows, so older log rows read null until a backfill **(measured)** | Backfill |
 | Rename column | New column added; old one stays and goes null [3] | Backfill, rebuild views |
 | Drop column | Column stays, null for new rows [3] | Rebuild views |
 | Widen type (`int` to `bigint`) | Applied automatically [3] | None |
-| Incompatible type change | **Sink throws and stops** [3] | CI blocks it: add a new column, backfill, drop the old one |
-| Enum `ADD VALUE` | New string appears | None |
-| Enum `RENAME VALUE` | No row events, so old rows keep the old label **(inferred)** | Backfill |
+| Incompatible type change | **The sink rejects it (measured)** and Debezium stops streaming; the wrapper stops the container and fails the cycle | CI blocks it: add a new column, backfill, drop the old one. If one gets through, [runbook section 7](runbook/cdc.md#7-recover-from-an-incompatible-type-change) recovers the table **(measured)** |
+| Enum `ADD VALUE` | New string appears **(measured)** | None |
+| Enum `RENAME VALUE` | No row events, so old rows keep the old label until a backfill **(measured)** | Backfill |
 | Create table | Captured by default, but **no table is written after the next Debezium start until `pnpm cdc:setup` has run** **(measured)** | Run setup right after the migration, add a dbt model, reattach MotherDuck |
 | Truncate | Event dropped [2]; marker row written | None, unless a backfill of the table is running; see section 5 |
 | Add or drop a primary key constraint | The view still groups by the old key | Update `primary_key` in the dbt model, rebuild views |
+| Drop or rename a primary key column | As for any other column, and the view still groups by the old key | Update `primary_key` in the dbt model, rebuild views; after a rename, also backfill |
 | Add generated column | Snapshots would read it but the stream would not | Add it to `column.exclude.list` |
 
 **Backfill** means an incremental snapshot, triggered by a row in `cdc.signal`.
@@ -335,12 +365,12 @@ It re-reads the table while streaming continues.
 Its rows have `__op = 'r'`, `__source_snapshot = 'incremental'`, and a null `__source_lsn` **(measured: 13 rows of `card`)**.
 Their position relative to other rows therefore comes from arrival time.
 Debezium does not support schema changes while one is running [1], so migrations wait for it to finish.
-Whether it picks up the new schema when no write has followed the DDL is **OQ3**.
+A backfill sent right after `ADD COLUMN`, with no write in between, sees the new column **(measured)**.
 
 **Captured tables** are everything in `public` except `CDC_EXCLUDED_TABLES` in `cdc/config.env`, for both the pipeline and the CI check.
 
-**Known gap in the CI check:** dropping or renaming a primary key column is flagged, but the printed action does not mention `primary_key`.
-Update it in the dbt model anyway.
+**Known limit of the CI check:** a key defined with `PRIMARY KEY USING INDEX` does not name its columns.
+Any column drop or rename on that table therefore carries the `primary_key` action.
 
 ## 7. Failure recovery
 
@@ -348,8 +378,8 @@ Update it in the dbt model anyway.
 |---|---|
 | Debezium crash | Restart. It replays from the last saved offset; duplicates are absorbed by the views. |
 | Offset file or volume lost after the first completed drain | None. Debezium resumes from the slot **(measured)**. |
-| Three failed or capped cycles in a row | Fix the cause, then run `pnpm cdc:resume`. |
-| Sink stopped by a bad type change | Stop Debezium, insert a reset marker under a `SHARE` lock, drop the Iceberg table, restart, backfill. That table's history is lost. |
+| Three failed or capped cycles in a row, counted from the connection to the source | Fix the cause, then run `pnpm cdc:resume` **(measured)**. |
+| Sink stopped by a bad type change | The wrapper stops Debezium. Insert a reset marker under a `SHARE` lock, drop the Iceberg table, restart, backfill **(measured)**. That table's history is lost. |
 | Slot lost, or WAL cap exceeded | Full re-snapshot, below. |
 | Initial snapshot interrupted and restarted | Full re-snapshot, below, because keys deleted in between can remain **(inferred)**. |
 
@@ -363,7 +393,7 @@ Update it in the dbt model anyway.
 6. Start the pipeline.
 
 Tables look partly empty until the snapshot completes, which is acceptable here.
-This procedure has not been rehearsed.
+The runbook's commands for this procedure passed on the local stack **(measured)**.
 
 Neon adds two ways to lose a slot, both recovered by the full re-snapshot:
 - No `flush_lsn` progress for about 40 hours [6]. The forced daily drain prevents it, unless the local machine is off for that long.
@@ -374,13 +404,13 @@ Neon adds two ways to lose a slot, both recovered by the full re-snapshot:
 The wrapper prints an alert and exits 1 when a cycle or `pnpm cdc:status` finds a problem.
 In `daemon` mode it prints slot alerts and keeps running.
 There is no metrics stack.
-Checks marked "not built" are planned.
 Source-side checks query Postgres, which would wake a suspended Neon compute.
 In `drain` mode they therefore run only inside a cycle, while the compute is already up.
+`pnpm cdc:status` never connects to Postgres, so it cannot wake Neon.
 
 | Check | Side | Alert at |
 |---|---|---|
-| Newest fence row in each warehouse, against the last fence written (not built) | Warehouse | `daemon`: 15 minutes old. `drain`: last completed cycle's fence missing |
+| Newest fence row in each warehouse | Warehouse | `daemon`: over 15 minutes old. `drain`: the last drained fence is not visible |
 | Last completed drain | Local state | Over 30 hours ago |
 | Cycle hit its cap, failed, or died | Local state | Immediately |
 | Pipeline halted | Local state | 3 failed cycles in a row |
@@ -388,12 +418,28 @@ In `drain` mode they therefore run only inside a cycle, while the compute is alr
 | Slot missing, or `wal_status` not `reserved` or `extended` | Source | Immediately |
 | Debezium running without a wrapper | Local state | At the next wrapper run that takes the lock |
 | Debezium not running | Local state | `daemon` only: immediately |
-| Source columns missing from Iceberg, per table (not built) | Both | Any |
-| R2 storage; Class A operations this month (not built) | Cloud | 8 GB; 700,000 |
+| Source columns missing from Iceberg, per table and warehouse | Local state and warehouse | A column is missing although a later row arrived, or a table with rows has no change log |
+| R2 storage; Class A operations over the last 30 days | Cloud | 8 GB; 700,000 |
+
+**Warehouse and R2 checks.** Only `pnpm cdc:status` runs the fence, column, and R2 checks.
+`pnpm cdc:cycle` does not, so `status` needs its own schedule, for example daily.
+
+- **Warehouses.** ClickHouse is read over HTTP, read-only.
+  DuckDB or MotherDuck is read through the Python in `cdc/dbt/.venv`, which `uv sync --project cdc/dbt` creates.
+- **Columns.** The check compares each change log with the table and column list that a completed cycle or the daemon saved in the state file.
+  A missing column with no later row prints `Pending`, because nothing could have carried it to Iceberg yet.
+- **R2.** With `CDC_CATALOG=basin`, the check reads Cloudflare's GraphQL Analytics API with `CDC_CLOUDFLARE_ANALYTICS_TOKEN`.
+  `CDC_R2_MAX_STORAGE_GB` and `CDC_R2_MAX_CLASS_A_OPERATIONS` change the limits.
+  It covers one bucket, while the free tier covers the whole account, and it does not support buckets with a jurisdiction.
+- **Exit code.** A check that is not configured prints `Not run: ...` with the reason and does not change the exit code.
+  A check that fails raises an alert, and `status` exits 1.
+- **Evidence.** The fence and column checks were green in ClickHouse and DuckDB on the live stack, and both alerts fired against a deliberately wrong scratch state **(measured)**.
+  Only unit tests cover the R2 check and the MotherDuck path.
 
 ## 9. Secrets
 
 - Two Cloudflare API tokens limited to the one bucket: read-write for Debezium, read-only for the warehouses. Each needs both R2 storage and catalog permissions [5].
+- A third Cloudflare token, `CDC_CLOUDFLARE_ANALYTICS_TOKEN`, has only the Account Analytics Read permission and serves the R2 usage check.
 - Local secrets, including `MOTHERDUCK_TOKEN` for dbt, go in the gitignored `cdc/.env`, or in another `cdc/.env.*` file selected with `CDC_ENV_FILE`, never in `application.properties`. MotherDuck stores its R2 token as a MotherDuck secret.
 - Debezium gets its own Postgres role.
   On Docker it needs no table ownership, because the setup script creates the publication as the owner **(measured)**; Neon is **OQ11**.
@@ -427,12 +473,14 @@ R2 requires a payment card on file [5], so overages are billed, not blocked.
 
 ## 11. Test plan
 
-**Status.** The committed harness described here was not built.
-The local results below come from ad hoc scripts.
+**Harness.** The tests are in `cdc/test/`, and [`cdc/test/README.md`](../cdc/test/README.md) describes them.
+`pnpm cdc:test list|all|<names>` runs them against the local Docker stack.
 
-**Method.** A writer runs throughout.
-To compare, pause it, write a fence row to `cdc.heartbeat`, wait until both warehouses show it, then compare row counts and a checksum.
-A script reads all three sources ordered by primary key, normalises timestamps to UTC microseconds, decimals to fixed scale, and arrays to JSON, then hashes each row.
+**Method.** Each test drives the wrapper commands, drains, and compares Postgres with the current-state views in both warehouses.
+`pnpm cdc:compare` runs only the comparison, for every captured table and column.
+It compares row counts and one SHA-256 checksum over all sorted rows of each table.
+Timestamps are normalised to microseconds, numerics lose trailing zeros, and arrays become JSON.
+ClickHouse reads a null array as `[]`; the tool tolerates this for ClickHouse only, and DuckDB must match exactly.
 
 | # | Test | Pass condition, beyond matching counts and checksums |
 |---|---|---|
@@ -444,23 +492,38 @@ A script reads all three sources ordered by primary key, normalises timestamps t
 | 5 | Stop Debezium for an hour under load | WAL growth and catch-up time recorded; catch-up under 15 minutes |
 | 6 | Replay the weekly Scryfall ingest in its 500-card batches | Caught up within 15 minutes; operations and storage recorded |
 | 7 | `drain` mode against Docker: 20 cycles under a running writer, including cycles with no changes | Every cycle exits by itself; each fence row is in both warehouses once its cycle ends; no cycle hits the cap |
-| 8 | Neon scale to zero: leave the app idle past the suspend timeout with the cron running | Compute suspends; gated cycles do not wake it; the next app write is in both warehouses within 10 minutes |
+| 8 | Neon scale to zero: leave the app idle past the suspend timeout with the schedule on | Compute suspends; gated cycles do not wake it; the next app write is in both warehouses within 10 minutes |
 | 9 | Neon slot survival: no app activity for 48 hours, forced drains only | Slot still exists and streaming resumes without a re-snapshot |
 
 Tests 1 to 7 run against Docker.
-Tests 8 and 9 need Neon and run in milestone 5.
+Tests 8 and 9 need Neon and run in milestone 5; the harness reports them as `SKIPPED`.
 
-**Results on the local Docker stack, 2026-12-24/25 (measured)**
+**Results on the local Docker stack, 2026-12-25, `pnpm cdc:test all` (measured)**
 
-| Test | Result |
+| # | Harness test | Result |
+|---|---|---|
+| 1a | `1a-schema-changes` | Pass: add column with and without default, rename, drop, widen, and a new primary key. |
+| 1a | `1a-incompatible-type` | Pass. The sink rejects the change, and runbook section 7 recovers the table. |
+| 1a | `1a-live-backfill` | Pass. A backfill sent right after `ADD COLUMN`, with no write in between, sees the column. |
+| 1b | `1b-enum` | Pass. `ADD VALUE` needs nothing; `RENAME VALUE` is correct after a backfill. |
+| 2 | `2-create-table`, `2-truncate` | Pass. |
+| 3 | `3-row-changes` | Pass on all 14 public tables, including a primary key change and a null over a default. |
+| 3 | `3-toast`, `3-transaction-order` | Pass. |
+| 4 | `4-crash` | Pass. After 10 SIGKILLs under a writer, the change log held 928 duplicate rows out of 10,085, and the views held none. |
+| 5 | `5-outage` | Pass. 36,000 changes and 58 MB of WAL were caught up in 35 seconds. The test writes an hour's volume at once; it does not wait an hour. |
+| 6 | `6-ingest` | Pass. 20,000 cards and 60,000 printings took 39 seconds per pass. The rows are synthetic, so this is not a storage estimate. |
+| 7 | `7-drain-cycles` | Pass. 20 cycles took 20 to 29 seconds each. |
+| 8, 9 | `8-neon-scale-to-zero`, `9-neon-slot-survival` | Pending: skipped, because they need Neon. |
+
+The harness also covers recovery:
+
+| Harness test | Result |
 |---|---|
-| 7 | Pass. 20 consecutive cycles, alternating changed and idle, each took 20 to 23 seconds. Every fence was visible in ClickHouse and DuckDB. Checksums of `card` matched across Postgres and both views at cycles 5, 10, 15, and 20. |
-| 4 | Pass. Debezium was killed with SIGKILL 10 times under a continuous writer, then one drain cycle ran. Checksums matched in all three. The log held 0 duplicates in 2,911 rows, so this run did not exercise duplicate removal. |
-| 3 | Partial. Insert, update, delete, several updates in one transaction, and a large jsonb update passed. Only the offline fixture covers a primary key change and an explicit null. |
-| 2 | Pending. Only the truncate marker passed. |
-| 1a, 1b, 5, 6, 8, 9 | Pending. |
-
-Also measured: stopping and resuming, a lost offset file after the first completed drain, an incremental snapshot of `card`, and the orphaned Debezium check.
+| `halt-resume` | Pass. Three failures halt the pipeline, a fourth cycle is refused, and `pnpm cdc:resume` recovers it. |
+| `in-flight-backfill` | Pass. A transaction open across a whole backfill wins. |
+| `lost-offset`, `orphan` | Pass. |
+| `resnapshot` | Pass. It runs the literal commands of runbook section 8, with transactions open while the slot was created. |
+| `cloud-catalog` | Pending: skipped, because it needs Basin and MotherDuck. |
 
 ## 12. Milestones
 
@@ -470,9 +533,10 @@ Also measured: stopping and resuming, a lost offset file after the first complet
 4. **All tables and load.** Monitoring script. Exit: tests 5 and 6 pass, and a week runs inside the free tier.
 5. **Drain mode and Neon.** The wrapper, the gate, and the source profiles. Steps, in order:
    1. Test 7 passes against Docker.
-   2. Rehearse on a throwaway Neon project: settle OQ7 and OQ8 and run tests 8 and 9 there. This costs nothing and comes before the irreversible step.
+   2. Rehearse on a throwaway Neon project with `CDC_INSTANCE=rehearsal`: settle OQ7 and OQ8 and run tests 8 and 9 there. This costs nothing and comes before the irreversible step.
    3. Production checklist, each item confirmed by hand:
       - Get the owner's explicit go-ahead: enabling logical replication is irreversible, applies to the whole project, restarts every compute, and drops every connection [6].
+      - Leave `CDC_INSTANCE` unset.
       - Select Basin with `CDC_CATALOG=basin` and its URI, warehouse, and tokens.
       - Pick a quiet window, then enable logical replication.
       - Run the source setup script, which also creates the Debezium role.
@@ -487,11 +551,11 @@ Also measured: stopping and resuming, a lost offset file after the first complet
 |---|---|---|
 | OQ1 | **Still open; the local catalog has no authentication.** Do the sink and ClickHouse authenticate to Basin? Cloudflare's Spark example needs only `uri`, `warehouse`, and `token` [5], and the sink passes such properties through, but I found no report of either combination. The minimum ClickHouse version for R2 is also undocumented. | M1 |
 | OQ2 | Exact MotherDuck types, especially lists and `timestamptz`. Settled for local DuckDB only; see section 4. | First MotherDuck run |
-| OQ3 | Does an incremental snapshot see DDL that no write has followed? If not, use a blocking snapshot. | M3 |
-| OQ4 | Settled: `r` rows from incremental snapshots carry a null LSN **(measured)**, so arrival time orders them against streamed rows. An in-flight transaction across a real backfill is still untested. | Done; race test pending |
+| OQ3 | Settled: an incremental snapshot sees a column that was added right before it, with no write in between **(measured)**. | Done |
+| OQ4 | Settled: `r` rows from incremental snapshots carry a null LSN **(measured)**, so arrival time orders them against streamed rows. A transaction open across a whole backfill wins **(measured)**. | Done |
 | OQ5 | Does Basin throttle or conflict when compaction overlaps a commit? | M4 |
 | OQ6 | Which Postgres version does the production Neon project run, and does anything in section 3 differ on it? | M5 |
-| OQ7 | The endpoint API returns `last_active` and `current_state`, and the gate uses `last_active`. Still unverified: does that call wake the compute, how quickly does `last_active` update, and does Debezium's own connection count as activity? If it does, the gate must compare against the end of the last drain with a margin, or every cycle triggers the next. | M5, throwaway project |
+| OQ7 | The endpoint API returns `last_active` and `current_state`, and the gate uses `last_active`. Still unverified: does that call wake the compute, how quickly does `last_active` update, and does Debezium's own connection count as activity? The gate assumes that it does, and compares against the end of the last drain with a margin, so that a cycle does not trigger the next. The slot peek narrows the gap this leaves, as section 2 describes, but does not close it. If the connection does not count, the margin can go. | M5, throwaway project |
 | OQ8 | Does a slot survive a compute suspended for longer than 40 hours? If yes, the forced daily drain can go. | M5, throwaway project |
 | OQ9 | Settled: Neon offers project-scoped keys, but they carry Editor access, not read-only. | Done |
 | OQ10 | How much WAL can a Neon slot retain, and how is it billed? The docs give no cap [6]. | M5 |

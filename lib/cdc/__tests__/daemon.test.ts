@@ -22,18 +22,28 @@ describe("runDaemon", () => {
       onAlert: (alert) => alerts.push(alert),
     });
 
+  const fences = () => world.events.filter((e) => e === "fence").length;
+
   it("fences every five minutes and stops Debezium on a signal", async () => {
     const start = world.time;
-    let sleeps = 0;
     world.onSleep = () => {
-      sleeps += 1;
-      if (sleeps === 3) world.controller.abort(new Error("SIGINT"));
+      if (world.time - start === 15 * 60_000) {
+        world.controller.abort(new Error("SIGINT"));
+      }
     };
     await daemon();
-    expect(world.events.filter((e) => e === "fence")).toHaveLength(3);
-    expect(world.time - start).toBe(15 * 60_000);
+    expect(fences()).toBe(3);
     expect(world.events.at(-1)).toBe("stop");
     expect(world.state.lastFence).toMatchObject({ id: "3" });
+  });
+
+  it("exits cleanly when Ctrl-C also interrupts the docker command it is running", async () => {
+    world.debezium.findFailure = async () => {
+      world.controller.abort(new Error("SIGINT"));
+      throw new Error("docker compose ps was interrupted");
+    };
+    await daemon();
+    expect(world.events.at(-1)).toBe("stop");
   });
 
   it("allows the slot to be missing only for the first five minutes", async () => {
@@ -65,15 +75,13 @@ describe("runDaemon", () => {
   });
 
   it("asks for a snapshot until a fence written after the slot existed is confirmed", async () => {
-    let sleeps = 0;
     world.onSleep = () => {
-      sleeps += 1;
-      if (sleeps === 1) world.confirm(109);
-      if (sleeps === 2) {
+      if (fences() === 1) world.confirm(109);
+      if (fences() === 2) {
         expect(world.state.snapshotCompleted).toBe(false);
         world.confirm(110);
       }
-      if (sleeps === 3) world.controller.abort();
+      if (fences() === 3) world.controller.abort();
     };
     await daemon();
     expect(world.snapshotMode).toBe("initial");
@@ -83,6 +91,28 @@ describe("runDaemon", () => {
     world.onSleep = () => world.controller.abort();
     await daemon();
     expect(world.snapshotMode).toBe("no_data");
+  });
+
+  it("records source columns once the snapshot is complete, and keeps streaming when they are unreadable", async () => {
+    let sleeps = 0;
+    world.onSleep = () => {
+      sleeps += 1;
+      if (sleeps === 1) {
+        expect(world.state.sourceSchema).toBeNull();
+        world.confirm(1_000);
+      }
+      if (world.state.sourceSchema) {
+        world.readCapturedTables = async () => {
+          throw new Error("denied");
+        };
+      }
+      if (alerts.length > 0) world.controller.abort();
+    };
+    await daemon();
+    expect(alerts).toEqual([
+      { check: "columns", message: expect.stringContaining("denied") },
+    ]);
+    expect(world.state.sourceSchema).toBeNull();
   });
 
   it("refuses to start when a slot that streamed before is gone", async () => {
@@ -100,10 +130,16 @@ describe("runDaemon", () => {
     expect(world.events.at(-1)).toBe("stop");
   });
 
-  it("fails when Debezium is no longer running", async () => {
+  it("alerts and fails within seconds when Debezium stops streaming, without waiting for the next fence", async () => {
+    const start = world.time;
     world.onSleep = () => {
-      world.running = false;
+      world.engineFailure = "Debezium stopped streaming: bad type";
     };
-    await expect(daemon()).rejects.toThrow(/not running/);
+    await expect(daemon()).rejects.toThrow("stopped streaming: bad type");
+    expect(world.time - start).toBeLessThan(60_000);
+    expect(alerts).toEqual([
+      { check: "debezium", message: "Debezium stopped streaming: bad type" },
+    ]);
+    expect(world.events.at(-1)).toBe("stop");
   });
 });

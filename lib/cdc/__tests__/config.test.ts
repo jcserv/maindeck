@@ -22,6 +22,10 @@ const neon = {
   CDC_NEON_PROJECT_ID: "project-1",
   CDC_NEON_ENDPOINT_ID: "ep-test-123",
   CDC_CATALOG: "basin",
+  CDC_CATALOG_URI: "https://catalog.cloudflarestorage.com/account/bucket",
+  CDC_CATALOG_WAREHOUSE: "account_bucket",
+  CDC_CATALOG_TOKEN: "write-secret",
+  CDC_CATALOG_READ_TOKEN: "read-secret",
 };
 
 describe("loadConfig", () => {
@@ -123,6 +127,70 @@ describe("catalog", () => {
       expect(toContainerEnv(config).CDC_CATALOG).toBe("local");
     },
   );
+});
+
+describe("basin catalog", () => {
+  it("names every missing value, on any source, without echoing secrets", () => {
+    const load = () =>
+      loadConfig({
+        ...docker,
+        CDC_CATALOG: "basin",
+        CDC_CATALOG_TOKEN: "write-secret",
+        CDC_CATALOG_READ_TOKEN: "",
+      });
+    expect(load).toThrow(/CDC_CATALOG_URI is required/);
+    expect(load).toThrow(/CDC_CATALOG_WAREHOUSE is required/);
+    expect(load).toThrow(/CDC_CATALOG_READ_TOKEN is required/);
+    expect(load).not.toThrow(/write-secret|CDC_CATALOG_TOKEN/);
+  });
+
+  it.each([
+    ["CDC_CATALOG_URI", "http://catalog:8181"],
+    ["CDC_CATALOG_WAREHOUSE", "s3://warehouse/"],
+  ])("rejects the local default left in %s", (name, value) => {
+    expect(() => loadConfig({ ...neon, [name]: value })).toThrow(name);
+    expect(() => loadConfig({ ...docker, [name]: value })).not.toThrow();
+  });
+});
+
+describe("CDC_INSTANCE", () => {
+  const names = (env: Record<string, string>) => {
+    const config = loadConfig({ ...env, CDC_STATE_DIR: "/state" });
+    const container = toContainerEnv(config);
+    return [
+      container.CDC_SLOT_NAME,
+      container.CDC_PUBLICATION_NAME,
+      container.CDC_OFFSET_FILE,
+      container.CDC_ICEBERG_NAMESPACE,
+      config.stateFile,
+    ];
+  };
+
+  it("leaves every name unchanged when unset", () => {
+    expect(names(docker)).toEqual([
+      "maindeck_cdc_docker",
+      "maindeck_cdc_docker",
+      "offsets-docker.dat",
+      "maindeck_docker",
+      "/state/state-docker.json",
+    ]);
+  });
+
+  it("separates every name of a rehearsal from production", () => {
+    expect(names({ ...neon, CDC_INSTANCE: "rehearsal_1" })).toEqual([
+      "maindeck_cdc_neon_rehearsal_1",
+      "maindeck_cdc_neon_rehearsal_1",
+      "offsets-neon_rehearsal_1.dat",
+      "maindeck_neon_rehearsal_1",
+      "/state/state-neon_rehearsal_1.json",
+    ]);
+  });
+
+  it.each(["Prod", "a-b", "../x", "a".repeat(33)])("rejects %s", (value) => {
+    expect(() => loadConfig({ ...docker, CDC_INSTANCE: value })).toThrow(
+      /CDC_INSTANCE/,
+    );
+  });
 });
 
 describe("state directory", () => {

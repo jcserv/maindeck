@@ -124,15 +124,17 @@ describe("checkLocal", () => {
     ).toEqual(["retained-wal"]);
   });
 
-  it("only alerts on a stopped Debezium in daemon mode", () => {
-    const daemon = (debeziumRunning: boolean) =>
+  it("only alerts on a failed Debezium in daemon mode", () => {
+    const daemon = (debeziumFailure: string | null) =>
       checkLocal({
         mode: "daemon",
         state: emptyState,
         now,
-        debeziumRunning,
-      }).map((a) => a.check);
-    expect(daemon(false)).toEqual(["debezium"]);
-    expect(daemon(true)).toEqual([]);
+        debeziumFailure,
+      });
+    expect(daemon("Debezium stopped streaming")).toEqual([
+      { check: "debezium", message: "Debezium stopped streaming" },
+    ]);
+    expect(daemon(null)).toEqual([]);
   });
 });

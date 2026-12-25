@@ -82,6 +82,31 @@ describe("checkMigrations", () => {
     ).toEqual(["unclassified", "flag", "unclassified"]);
   });
 
+  it("tells the author to update primary_key only when the column is in the key", async () => {
+    const mentionsKey = async (sql: string) =>
+      (await check(sql)).map((f) => f.action?.includes("primary_key") ?? false);
+
+    expect(
+      await mentionsKey(`
+        ALTER TABLE "card" RENAME COLUMN "qty" TO "amount";
+        ALTER TABLE "card" RENAME COLUMN "id" TO "key";
+        ALTER TABLE "card" DROP COLUMN "amount";
+        ALTER TABLE "card" DROP COLUMN "key";`),
+    ).toEqual([false, true, false, true]);
+    expect(
+      await mentionsKey(`
+        CREATE TABLE "a" ("x" INTEGER PRIMARY KEY, "y" INTEGER);
+        ALTER TABLE "a" RENAME TO "b";
+        ALTER TABLE "b" DROP COLUMN "y", DROP COLUMN "x";`),
+    ).toEqual([false, false, false, true]);
+    expect(
+      await mentionsKey(`
+        ALTER TABLE "card" DROP CONSTRAINT "card_pkey", DROP COLUMN "id";
+        ALTER TABLE "card" ADD CONSTRAINT "card_pkey" PRIMARY KEY USING INDEX "card_key";
+        ALTER TABLE "card" DROP COLUMN "qty";`),
+    ).toEqual([true, false, true, true]);
+  });
+
   it("passes the enum swap Prisma generates when a value is removed", async () => {
     const findings = await outcomes(`
       CREATE TYPE "zone_new" AS ENUM ('SIDEBOARD');

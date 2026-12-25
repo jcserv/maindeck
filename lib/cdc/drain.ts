@@ -1,7 +1,12 @@
 import type { DebeziumControl } from "#cdc/debezium";
 import { decideGate, type EndpointActivity } from "#cdc/gate";
 import { parseLsn } from "#cdc/lsn";
-import { assertSlotUsable, checkSlot, haltReason } from "#cdc/monitoring";
+import {
+  assertSlotUsable,
+  checkSlot,
+  haltReason,
+  readSourceSchema,
+} from "#cdc/monitoring";
 import { errorMessage, withCleanup, type Clock } from "#cdc/runtime";
 import type { SourceSession } from "#cdc/source";
 import {
@@ -50,7 +55,6 @@ export async function runCycle(deps: CycleDeps): Promise<CycleResult> {
   const halted = haltReason(state);
   if (halted) throw new Error(halted);
 
-  const consecutiveFailures = state.consecutiveFailures + 1;
   const startedAt = clock.now().toISOString();
   const attempt = {
     startedAt,
@@ -65,6 +69,7 @@ export async function runCycle(deps: CycleDeps): Promise<CycleResult> {
     const gate = await decideGate({
       now: clock.now(),
       lastDrainEndedAt: last && new Date(last.endedAt),
+      pendingTables: state.pendingTables,
       activity: deps.activity,
     });
     if (!gate.run) {
@@ -73,24 +78,26 @@ export async function runCycle(deps: CycleDeps): Promise<CycleResult> {
     }
     deps.log(`Draining: ${gate.reason}`);
 
-    // Counted before the work starts, so a cycle that is killed also counts.
-    await save({
-      consecutiveFailures,
-      lastAttempt: { ...attempt, outcome: "running" },
-    });
-    const { fence, alerts } = await drain(deps, state, startedAt, save);
+    await save({ lastAttempt: { ...attempt, outcome: "running" } });
+    const { fence, alerts, pendingTables, sourceSchema } = await drain(
+      deps,
+      state,
+      startedAt,
+      save,
+    );
     const endedAt = clock.now().toISOString();
     await save({
       consecutiveFailures: 0,
       snapshotCompleted: true,
       lastFence: fence,
+      pendingTables,
+      sourceSchema,
       lastCompletedDrain: { startedAt, endedAt },
       lastAttempt: { ...attempt, endedAt, outcome: "completed", fence, alerts },
     });
     return { kind: "drained", fence, alerts };
   } catch (err) {
     await save({
-      consecutiveFailures,
       lastAttempt: {
         ...attempt,
         endedAt: clock.now().toISOString(),
@@ -107,15 +114,25 @@ async function drain(
   state: CdcState,
   startedAt: string,
   save: SaveState,
-): Promise<{ fence: Fence; alerts: Alert[] }> {
+): Promise<
+  { fence: Fence; alerts: Alert[] } & Pick<
+    CdcState,
+    "pendingTables" | "sourceSchema"
+  >
+> {
   const { clock, debezium, log } = deps;
   const capMs = state.lastCompletedDrain ? CAP_MS : FIRST_RUN_CAP_MS;
   const deadline = Date.parse(startedAt) + capMs;
   const source = await deps.openSource();
 
   return withCleanup(async () => {
+    // Connecting wakes a billed compute, so failures count from here on. Counted
+    // before the work starts, so a cycle that is killed also counts.
+    await save({ consecutiveFailures: state.consecutiveFailures + 1 });
     const slot = await source.readSlot();
     assertSlotUsable(slot, state);
+    // Read before the fence, so everything it lists is drained with the fence.
+    const schema = await readSourceSchema(source, clock.now());
     const earlyFence = slot ? await fenceOnSlot() : null;
 
     const fence = await withCleanup(async () => {
@@ -126,8 +143,23 @@ async function drain(
       return target;
     }, debezium.stop);
 
-    return { fence, alerts: checkSlot(await source.readSlot()) };
+    const pendingTables = await readPendingTables();
+    return {
+      fence,
+      alerts: [...checkSlot(await source.readSlot()), ...schema.alerts],
+      pendingTables,
+      sourceSchema: schema.sourceSchema,
+    };
   }, source.close);
+
+  async function readPendingTables(): Promise<string[]> {
+    while (true) {
+      const tables = await source.readPendingTables();
+      if (tables) return tables;
+      if (clock.now().getTime() >= deadline) throw new CycleCapError(capMs);
+      await clock.sleep(POLL_MS, deps.signal);
+    }
+  }
 
   // A new slot starts past any earlier fence, which would end the drain mid-snapshot.
   async function fenceAfterSlotExists(): Promise<Fence> {
@@ -161,9 +193,8 @@ async function drain(
   async function pollUntil(done: () => Promise<boolean>): Promise<void> {
     while (!(await done())) {
       deps.signal.throwIfAborted();
-      if (!(await debezium.isRunning())) {
-        throw new Error("Debezium exited before the drain finished");
-      }
+      const failure = await debezium.findFailure();
+      if (failure) throw new Error(failure);
       if (clock.now().getTime() >= deadline) throw new CycleCapError(capMs);
       await clock.sleep(POLL_MS, deps.signal);
     }

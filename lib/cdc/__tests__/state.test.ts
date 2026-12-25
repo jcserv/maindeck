@@ -51,6 +51,22 @@ describe("createStateStore", () => {
     expect(await createStateStore(file).read()).toEqual(emptyState);
   });
 
+  it("refuses a Neon state file that belongs to another project or endpoint", async () => {
+    const production = { projectId: "project-1", endpointId: "ep-1" };
+    const store = createStateStore(file, production);
+    await store.write(await store.read());
+
+    expect((await store.read()).neon).toEqual(production);
+    for (const other of [
+      { ...production, projectId: "project-2" },
+      { ...production, endpointId: "ep-2" },
+    ]) {
+      await expect(createStateStore(file, other).read()).rejects.toThrow(
+        /project-1.*ep-1.*CDC_INSTANCE/,
+      );
+    }
+  });
+
   it("surfaces read errors other than a missing file", async () => {
     await fs.mkdir(file, { recursive: true });
     await expect(createStateStore(file).read()).rejects.toThrow(/EISDIR/);

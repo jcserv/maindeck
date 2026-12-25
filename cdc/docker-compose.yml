@@ -66,10 +66,10 @@ services:
       CDC_SOURCE_USER: ${CDC_SOURCE_USER:-debezium}
       CDC_SOURCE_PASSWORD: ${CDC_SOURCE_PASSWORD:-debezium}
       CDC_SOURCE_SSLMODE: ${CDC_SOURCE_SSLMODE:-disable}
-      CDC_SLOT_NAME: ${CDC_SLOT_NAME:-maindeck_cdc_${CDC_SOURCE:-docker}}
-      CDC_PUBLICATION_NAME: ${CDC_PUBLICATION_NAME:-maindeck_cdc_${CDC_SOURCE:-docker}}
-      CDC_OFFSET_FILE: ${CDC_OFFSET_FILE:-offsets-${CDC_SOURCE:-docker}.dat}
-      CDC_ICEBERG_NAMESPACE: ${CDC_ICEBERG_NAMESPACE:-maindeck_${CDC_SOURCE:-docker}}
+      CDC_SLOT_NAME: ${CDC_SLOT_NAME:-maindeck_cdc_${CDC_SOURCE:-docker}${CDC_INSTANCE:+_${CDC_INSTANCE}}}
+      CDC_PUBLICATION_NAME: ${CDC_PUBLICATION_NAME:-maindeck_cdc_${CDC_SOURCE:-docker}${CDC_INSTANCE:+_${CDC_INSTANCE}}}
+      CDC_OFFSET_FILE: ${CDC_OFFSET_FILE:-offsets-${CDC_SOURCE:-docker}${CDC_INSTANCE:+_${CDC_INSTANCE}}.dat}
+      CDC_ICEBERG_NAMESPACE: ${CDC_ICEBERG_NAMESPACE:-maindeck_${CDC_SOURCE:-docker}${CDC_INSTANCE:+_${CDC_INSTANCE}}}
       CDC_SNAPSHOT_MODE: ${CDC_SNAPSHOT_MODE:-initial}
       CDC_MAX_WAIT_MS: ${CDC_MAX_WAIT_MS:-300000}
       CDC_CATALOG_URI: ${CDC_CATALOG_URI:-http://catalog:8181}
@@ -80,6 +80,12 @@ services:
       - ./debezium/application.properties:/debezium/config/application.properties:ro
       - ./debezium/start.sh:/debezium/config/start.sh:ro
       - debezium_data:/debezium/data
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "--max-time", "4", "http://localhost:9000/q/health/live"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
 
   clickhouse:
     image: clickhouse/clickhouse-server:26.12.6.9-ubuntu

@@ -15,13 +15,24 @@ export class FakeWorld {
     retainedWalBytes: 0,
   };
   running = false;
+  engineFailure: string | null = null;
   snapshotMode: SnapshotMode | null = null;
   state: CdcState = emptyState;
   events: string[] = [];
   controller = new AbortController();
   onSleep: () => void = () => {};
+  connectError: Error | null = null;
   startError: Error | null = null;
   stopError: Error | null = null;
+  readPendingTables: SourceSession["readPendingTables"] = async () => [];
+  readCapturedTables: SourceSession["readCapturedTables"] = async () => [
+    {
+      schema: "public",
+      name: "card",
+      hasRows: true,
+      columns: [{ name: "id", transactionId: "700" }],
+    },
+  ];
   private fences = 0;
 
   readonly clock = {
@@ -46,6 +57,8 @@ export class FakeWorld {
       if (this.stopError) throw this.stopError;
     },
     isRunning: async () => this.running,
+    findFailure: async () =>
+      this.running ? this.engineFailure : "Debezium is not running",
   };
 
   readonly store: StateStore = {
@@ -56,6 +69,7 @@ export class FakeWorld {
   };
 
   readonly openSource = async (): Promise<SourceSession> => {
+    if (this.connectError) throw this.connectError;
     this.events.push("open");
     return {
       writeFence: async () => {
@@ -65,6 +79,8 @@ export class FakeWorld {
         return { id: String(this.fences), lsn: lsn(this.wal) };
       },
       readSlot: async () => this.slot,
+      readPendingTables: () => this.readPendingTables(),
+      readCapturedTables: () => this.readCapturedTables(),
       close: async () => {
         this.events.push("close");
       },

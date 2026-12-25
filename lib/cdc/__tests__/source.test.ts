@@ -7,7 +7,7 @@ function sessionReturning(...results: Record<string, string | null>[][]) {
       query: async () => ({ rows: results.shift() ?? [] }),
       end: async () => {},
     },
-    "maindeck_cdc_docker",
+    { slotName: "maindeck_cdc_docker", publicationName: "maindeck_cdc_docker" },
   );
 }
 
@@ -27,7 +27,7 @@ describe("createSourceSession", () => {
           ended = true;
         },
       },
-      "slot",
+      { slotName: "slot", publicationName: "publication" },
     );
     expect(await session.writeFence()).toEqual({ id: "7", lsn: "0/20" });
     await session.close();
@@ -58,6 +58,83 @@ describe("createSourceSession", () => {
       },
     ]).readSlot();
     expect(slot?.retainedWalBytes).toBe(3_000_000_000);
+  });
+
+  describe("readPendingTables", () => {
+    const relation = (schema: string, table: string) => ({
+      message: Buffer.concat([
+        Buffer.from("R"),
+        Buffer.from([0, 0, 0x40, 0]),
+        Buffer.from(`${schema}\0${table}\0f\0\x01`),
+      ]).toString("hex"),
+    });
+    const failing = (error: Error) =>
+      createSourceSession(
+        {
+          query: async () => {
+            throw error;
+          },
+          end: async () => {},
+        },
+        { slotName: "slot", publicationName: "publication" },
+      );
+
+    it("names changed tables once and ignores the wrapper's own fence rows", async () => {
+      expect(
+        await sessionReturning([relation("cdc", "heartbeat")]).readPendingTables(),
+      ).toEqual([]);
+      expect(
+        await sessionReturning([
+          relation("cdc", "heartbeat"),
+          relation("public", "card"),
+          relation("cdc", "table_event"),
+          relation("public", "card"),
+        ]).readPendingTables(),
+      ).toEqual(["public.card", "cdc.table_event"]);
+    });
+
+    it("reports a slot that Debezium's connection still holds, but no other error", async () => {
+      const busy = Object.assign(new Error("slot is active"), { code: "55006" });
+      expect(await failing(busy).readPendingTables()).toBeNull();
+      const denied = Object.assign(new Error("denied"), { code: "42501" });
+      await expect(failing(denied).readPendingTables()).rejects.toThrow("denied");
+    });
+  });
+
+  it("groups captured columns by table and rejects an empty publication", async () => {
+    const column = (table: string, name: string, hasRows: string) => ({
+      schema_name: "public",
+      table_name: table,
+      has_rows: hasRows,
+      column_name: name,
+      transaction_id: "700",
+    });
+    expect(
+      await sessionReturning([
+        column("card", "id", "true"),
+        column("card", "name", "true"),
+        column("deck", "id", "false"),
+      ]).readCapturedTables(),
+    ).toEqual([
+      {
+        schema: "public",
+        name: "card",
+        hasRows: true,
+        columns: [
+          { name: "id", transactionId: "700" },
+          { name: "name", transactionId: "700" },
+        ],
+      },
+      {
+        schema: "public",
+        name: "deck",
+        hasRows: false,
+        columns: [{ name: "id", transactionId: "700" }],
+      },
+    ]);
+    await expect(sessionReturning([]).readCapturedTables()).rejects.toThrow(
+      /no tables/,
+    );
   });
 
   it("fails when a fence insert returns nothing", async () => {

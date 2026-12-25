@@ -38,11 +38,16 @@ interface ColumnType {
   isArray: boolean;
 }
 
+interface PrimaryKey {
+  table: string;
+  columns: string[] | null;
+}
+
 interface Context {
   isCaptured: (table: string) => boolean;
   columns: Map<string, Map<string, ColumnType>>;
   enums: Set<string>;
-  primaryKeys: Set<string>;
+  primaryKeys: Map<string, PrimaryKey>;
   temporaryTables: Set<string>;
 }
 
@@ -173,16 +178,48 @@ function rememberColumn(ctx: Context, table: string, name: string, type: ColumnT
   ctx.columns.set(table, columns);
 }
 
-function rememberPrimaryKey(ctx: Context, table: string, constraint: Constraint): boolean {
+function rememberPrimaryKey(
+  ctx: Context,
+  table: string,
+  constraint: Constraint,
+  column?: string,
+): boolean {
   if (constraint.contype !== "CONSTR_PRIMARY") return false;
-  ctx.primaryKeys.add(
+  const columns = column
+    ? [column]
+    : (constraint.keys?.map((key) => unwrap(key, "String").sval!) ?? null);
+  ctx.primaryKeys.set(
     constraint.conname ?? constraint.indexname ?? `${table.split(".").at(-1)}_pkey`,
+    { table, columns },
   );
   return true;
 }
 
+// ADD PRIMARY KEY USING INDEX does not name its columns, so any column may be in that key.
+function isInPrimaryKey(ctx: Context, table: string, column: string): boolean {
+  return [...ctx.primaryKeys.values()].some(
+    (key) => key.table === table && (key.columns?.includes(column) ?? true),
+  );
+}
+
 function renamePrimaryKey(ctx: Context, from: string, to: string): void {
-  if (ctx.primaryKeys.delete(from)) ctx.primaryKeys.add(to);
+  const key = ctx.primaryKeys.get(from);
+  if (!key) return;
+  ctx.primaryKeys.delete(from);
+  ctx.primaryKeys.set(to, key);
+}
+
+function movePrimaryKey(ctx: Context, from: string, to: string): void {
+  for (const key of ctx.primaryKeys.values()) {
+    if (key.table === from) key.table = to;
+  }
+}
+
+function renamePrimaryKeyColumn(ctx: Context, table: string, from: string, to: string): void {
+  for (const key of ctx.primaryKeys.values()) {
+    if (key.table !== table || !key.columns) continue;
+    key.columns = key.columns.map((column) => (column === from ? to : column));
+  }
 }
 
 function addColumn(ctx: Context, table: string, column: ColumnDef): Outcome {
@@ -191,7 +228,7 @@ function addColumn(ctx: Context, table: string, column: ColumnDef): Outcome {
   rememberColumn(ctx, table, column.colname!, type);
   const columnConstraints = (column.constraints ?? []).map((node) => unwrap(node, "Constraint"));
   const isPrimaryKey = columnConstraints
-    .map((constraint) => rememberPrimaryKey(ctx, table, constraint))
+    .map((constraint) => rememberPrimaryKey(ctx, table, constraint, column.colname))
     .includes(true);
 
   if (isUnboundedNumeric(type)) return block(`${label}: numeric without precision`, DECLARE_PRECISION);
@@ -248,7 +285,12 @@ function classifyTableAction(ctx: Context, table: string, action: AlterTableCmd)
     return flag(`${table}: change primary key`, UPDATE_PRIMARY_KEY);
   }
   if (!ctx.isCaptured(table) || HARMLESS_TABLE_ACTIONS.has(subtype!)) return pass(change);
-  if (subtype === "AT_DropColumn") return flag(`${table}.${name}: drop column`, REBUILD_VIEWS);
+  if (subtype === "AT_DropColumn") {
+    return flag(
+      `${table}.${name}: drop column`,
+      isInPrimaryKey(ctx, table, name!) ? UPDATE_PRIMARY_KEY : REBUILD_VIEWS,
+    );
+  }
   if (def && "ReplicaIdentityStmt" in def && def.ReplicaIdentityStmt.identity_type === "f") {
     return pass(change);
   }
@@ -279,7 +321,9 @@ function classifyCreateTable(ctx: Context, statement: CreateStmt): Outcome[] {
     if ("Constraint" in element) rememberPrimaryKey(ctx, table, element.Constraint);
     if (!("ColumnDef" in element)) continue;
     const { colname, typeName, constraints = [] } = element.ColumnDef;
-    for (const node of constraints) rememberPrimaryKey(ctx, table, unwrap(node, "Constraint"));
+    for (const node of constraints) {
+      rememberPrimaryKey(ctx, table, unwrap(node, "Constraint"), colname);
+    }
     const type = columnType(typeName!);
     rememberColumn(ctx, table, colname!, type);
     if (isUnboundedNumeric(type)) {
@@ -323,6 +367,7 @@ function classifyRename(ctx: Context, statement: RenameStmt): Outcome {
     const columns = ctx.columns.get(table);
     if (columns) ctx.columns.set(tableName({ ...relation, relname: newname! }), columns);
     ctx.columns.delete(table);
+    movePrimaryKey(ctx, table, tableName({ ...relation, relname: newname! }));
     return ctx.isCaptured(table)
       ? unclassified(`${table}: rename table to ${newname}`)
       : pass(`${table}: rename table`);
@@ -332,8 +377,13 @@ function classifyRename(ctx: Context, statement: RenameStmt): Outcome {
     const type = ctx.columns.get(table)?.get(subname!);
     if (type) rememberColumn(ctx, table, newname!, type);
     ctx.columns.get(table)?.delete(subname!);
+    const inPrimaryKey = isInPrimaryKey(ctx, table, subname!);
+    renamePrimaryKeyColumn(ctx, table, subname!, newname!);
     return ctx.isCaptured(table)
-      ? flag(`${table}.${subname}: rename column to ${newname}`, "Backfill, rebuild views")
+      ? flag(
+          `${table}.${subname}: rename column to ${newname}`,
+          inPrimaryKey ? `${UPDATE_PRIMARY_KEY}, backfill` : "Backfill, rebuild views",
+        )
       : pass(`${table}.${subname}: rename column`);
   }
   if (renameType === "OBJECT_TABCONSTRAINT") renamePrimaryKey(ctx, subname!, newname!);
@@ -451,7 +501,7 @@ export async function checkMigrations(
     isCaptured: (table) => !temporaryTables.has(table) && isCaptured(table),
     columns: new Map(),
     enums: new Set(),
-    primaryKeys: new Set(),
+    primaryKeys: new Map(),
     temporaryTables,
   };
   const findings: Finding[] = [];

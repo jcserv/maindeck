@@ -1,16 +1,34 @@
-import type { SlotStatus } from "#cdc/source";
-import type { Alert, CdcState } from "#cdc/state";
+import { errorMessage } from "#cdc/runtime";
+import type { SlotStatus, SourceSession } from "#cdc/source";
+import type { Alert, CdcState, SourceSchema } from "#cdc/state";
 
 const MAX_RETAINED_WAL_BYTES = 2 * 1024 ** 3;
 const MAX_DRAIN_AGE_MS = 30 * 60 * 60 * 1000;
 const MAX_CONSECUTIVE_FAILURES = 3;
 const HEALTHY_WAL_STATUSES = ["reserved", "extended"];
 
-export const CHECKS_NOT_IMPLEMENTED = [
-  "fence freshness in each warehouse",
-  "source columns missing from Iceberg",
-  "R2 storage and Class A operations",
-] as const;
+export async function readSourceSchema(
+  source: SourceSession,
+  now: Date,
+): Promise<{ sourceSchema: SourceSchema | null; alerts: Alert[] }> {
+  try {
+    const tables = await source.readCapturedTables();
+    return {
+      sourceSchema: { recordedAt: now.toISOString(), tables },
+      alerts: [],
+    };
+  } catch (err) {
+    return {
+      sourceSchema: null,
+      alerts: [
+        {
+          check: "columns",
+          message: `Could not read the source columns: ${errorMessage(err)}`,
+        },
+      ],
+    };
+  }
+}
 
 export function checkSlot(slot: SlotStatus | null): Alert[] {
   if (!slot) return [{ check: "slot", message: "Replication slot is missing" }];
@@ -54,14 +72,14 @@ export function haltReason(state: CdcState): string | null {
 
 type LocalStatus = { state: CdcState; now: Date } & (
   | { mode: "drain"; cycleRunning: boolean }
-  | { mode: "daemon"; debeziumRunning: boolean }
+  | { mode: "daemon"; debeziumFailure: string | null }
 );
 
 export function checkLocal(status: LocalStatus): Alert[] {
   if (status.mode === "daemon") {
-    return status.debeziumRunning
-      ? []
-      : [{ check: "debezium", message: "Debezium is not running" }];
+    return status.debeziumFailure
+      ? [{ check: "debezium", message: status.debeziumFailure }]
+      : [];
   }
   const { state, now, cycleRunning } = status;
   const halted = haltReason(state);

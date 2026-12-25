@@ -2,6 +2,11 @@ import os from "node:os";
 import path from "node:path";
 import { z } from "zod";
 import type { SnapshotMode } from "#cdc/debezium";
+import {
+  monitoringShape,
+  toMonitoringConfig,
+  type MonitoringConfig,
+} from "#cdc/monitoring-config";
 
 type CdcSource = "docker" | "neon";
 type CdcMode = "daemon" | "drain";
@@ -21,6 +26,8 @@ export interface NeonSettings {
 
 export interface CdcConfig {
   source: CdcSource;
+  pipeline: string;
+  instance: string | null;
   mode: CdcMode;
   database: {
     host: string;
@@ -40,6 +47,8 @@ export interface CdcConfig {
   icebergNamespace: string;
   maxWaitMs: number;
   stateDir: string;
+  stateFile: string;
+  monitoring: MonitoringConfig;
 }
 
 const required = z.string({ error: "is required but missing" });
@@ -56,7 +65,21 @@ const forbiddenOnNeon = z
   })
   .optional();
 
+const BASIN_VARIABLES = [
+  "CDC_CATALOG_URI",
+  "CDC_CATALOG_WAREHOUSE",
+  "CDC_CATALOG_TOKEN",
+  "CDC_CATALOG_READ_TOKEN",
+] as const;
+
 const commonShape = {
+  CDC_INSTANCE: z
+    .string()
+    .regex(
+      /^[a-z0-9_]{1,32}$/,
+      "must be 1 to 32 lowercase letters, digits, or underscores",
+    )
+    .optional(),
   CDC_MODE: z.enum(["daemon", "drain"]).optional(),
   CDC_SOURCE_HOST: required,
   CDC_SOURCE_PORT: required.pipe(port),
@@ -69,6 +92,11 @@ const commonShape = {
   CDC_ADMIN_USER: z.string().optional(),
   CDC_ADMIN_PASSWORD: z.string().optional(),
   CDC_CATALOG: z.enum(["local", "basin"]).default("local"),
+  CDC_CATALOG_URI: z.string().optional(),
+  CDC_CATALOG_WAREHOUSE: z.string().optional(),
+  CDC_CATALOG_TOKEN: z.string().optional(),
+  CDC_CATALOG_READ_TOKEN: z.string().optional(),
+  ...monitoringShape,
   CDC_STATE_DIR: z
     .string()
     .default("~/.local/state/maindeck-cdc")
@@ -103,6 +131,23 @@ const EnvSchema = z
         message: "CDC_ADMIN_USER and CDC_ADMIN_PASSWORD must be set together",
       });
     }
+    if (env.CDC_CATALOG === "basin") {
+      const reject = (name: (typeof BASIN_VARIABLES)[number], problem: string) =>
+        ctx.addIssue({
+          code: "custom",
+          path: [name],
+          message: `${problem} when CDC_CATALOG is basin`,
+        });
+      for (const name of BASIN_VARIABLES) {
+        if (!env[name]) reject(name, "is required");
+      }
+      if (env.CDC_CATALOG_URI?.startsWith("https://") === false) {
+        reject("CDC_CATALOG_URI", "must be an https:// address");
+      }
+      if (env.CDC_CATALOG_WAREHOUSE?.startsWith("s3://")) {
+        reject("CDC_CATALOG_WAREHOUSE", "must be <account-id>_<bucket>, not a path,");
+      }
+    }
     if (
       env.CDC_SOURCE === "neon" &&
       env.CDC_CATALOG !== "basin" &&
@@ -133,8 +178,11 @@ export function loadConfig(
   const env = result.data;
   const mode =
     env.CDC_MODE ?? (env.CDC_SOURCE === "docker" ? "daemon" : "drain");
+  const pipeline = [env.CDC_SOURCE, env.CDC_INSTANCE].filter(Boolean).join("_");
   return {
     source: env.CDC_SOURCE,
+    pipeline,
+    instance: env.CDC_INSTANCE ?? null,
     mode,
     database: {
       host: env.CDC_SOURCE_HOST,
@@ -161,13 +209,15 @@ export function loadConfig(
             activityMarginMs: env.CDC_NEON_ACTIVITY_MARGIN_SECONDS * 1000,
           }
         : null,
-    slotName: `maindeck_cdc_${env.CDC_SOURCE}`,
-    publicationName: `maindeck_cdc_${env.CDC_SOURCE}`,
-    offsetFile: `offsets-${env.CDC_SOURCE}.dat`,
+    slotName: `maindeck_cdc_${pipeline}`,
+    publicationName: `maindeck_cdc_${pipeline}`,
+    offsetFile: `offsets-${pipeline}.dat`,
     catalog: env.CDC_CATALOG,
-    icebergNamespace: `maindeck_${env.CDC_SOURCE}`,
+    icebergNamespace: `maindeck_${pipeline}`,
     maxWaitMs: MAX_WAIT_MS[mode],
     stateDir: env.CDC_STATE_DIR,
+    stateFile: path.join(env.CDC_STATE_DIR, `state-${pipeline}.json`),
+    monitoring: toMonitoringConfig(env),
   };
 }
 
@@ -177,6 +227,7 @@ export function toContainerEnv(
 ) {
   return {
     CDC_SOURCE: config.source,
+    CDC_INSTANCE: config.instance ?? "",
     CDC_SOURCE_HOST: config.database.host,
     CDC_SOURCE_PORT: String(config.database.port),
     CDC_SOURCE_DB: config.database.name,

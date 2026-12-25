@@ -7,6 +7,11 @@ case "$CDC_CATALOG" in
     settings="storage_endpoint = 'http://minio:9000/warehouse'"
     ;;
   basin)
+    : "${CDC_CATALOG_READ_TOKEN:?is required when CDC_CATALOG is basin}"
+    if [[ "$CDC_CATALOG_URI" != https://* || "$CDC_CATALOG_WAREHOUSE" == s3://* ]]; then
+      echo "CDC_CATALOG_URI and CDC_CATALOG_WAREHOUSE must be set to Basin values when CDC_CATALOG is basin, got '$CDC_CATALOG_URI' and '$CDC_CATALOG_WAREHOUSE'" >&2
+      exit 1
+    fi
     engine_args="'${CDC_CATALOG_URI}'"
     settings="catalog_credential = '${CDC_CATALOG_READ_TOKEN}', vended_credentials = true"
     ;;

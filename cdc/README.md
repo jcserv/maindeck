@@ -37,8 +37,11 @@ The Docker source defaults to `CDC_MODE=daemon`, so `pnpm cdc:cycle` fails witho
 
 Two more commands help when something goes wrong:
 
-- `pnpm cdc:status` prints the wrapper state and alerts, and exits 1 if there are any.
+- `pnpm cdc:status` prints the wrapper state, checks that the warehouses are up to date, and exits 1 if there is an alert.
+  It never connects to Postgres.
+  Its DuckDB check needs `uv sync --project cdc/dbt` once.
 - `pnpm cdc:resume` lets cycles run again after three failed or capped cycles in a row have halted them.
+  Only failures after the wrapper has connected to the source count.
 
 To debug Debezium without the wrapper:
 
@@ -63,6 +66,17 @@ mv ~/.local/state/maindeck-cdc/state-docker.json ~/.local/state/maindeck-cdc/sta
 The wrapper state is outside Docker.
 If you leave it in place, the wrapper refuses to start on a new stack, because the slot it has seen is missing.
 
+## Test the Pipeline
+
+```bash
+pnpm cdc:test list   # every test and what it proves
+pnpm cdc:test all    # run them all on the local stack
+pnpm cdc:compare     # compare Postgres with the views in both warehouses
+```
+
+The tests change data and kill Debezium, so read [`test/README.md`](test/README.md) first.
+`pnpm cdc:compare` covers every captured table and column; run `CDC_MODE=drain pnpm cdc:cycle` before it.
+
 ## Services
 
 | Service | Host address | Login |
@@ -82,6 +96,7 @@ If you leave it in place, the wrapper refuses to start on a new stack, because t
 ## Read the Change Log
 
 A table is named `<schema>_<table>` inside the namespace `maindeck_<source>`, for example `maindeck_docker.public_card`.
+If `CDC_INSTANCE` is set, the namespace is `maindeck_<source>_<instance>`.
 
 ClickHouse treats the namespace and table as one name:
 
@@ -102,6 +117,7 @@ SELECT id, name, __op, __source_lsn FROM iceberg.maindeck_docker.public_card ORD
 ```
 
 - ClickHouse reads a null array as an empty array, and DuckDB reads it as null.
+  `pnpm cdc:compare` tolerates this for ClickHouse only.
 - Backfill rows have `__source_snapshot = 'incremental'` and a null `__source_lsn`, so do not use the LSN alone to find the current row.
   The dbt views in `cdc/dbt` do this correctly.
 
@@ -115,6 +131,9 @@ Direct `docker compose` commands ignore `CDC_ENV_FILE`; pass `--env-file <file>`
 `config.env` holds `CDC_EXCLUDED_TABLES`, the only list of tables that are not captured.
 Every other table in `public` is captured.
 
+- `CDC_INSTANCE` is optional and is added as `_<instance>` to the slot, publication, offset file, namespace, state file, and dbt schema.
+  Use it to keep a rehearsal apart from production, which runs with it unset.
+- For Neon, the wrapper state records the project and endpoint ids, and the wrapper refuses to use that state with any others.
 - With `CDC_SOURCE=neon`, the wrapper requires `CDC_CATALOG=basin` and rejects `CDC_WRAPPER_HOST` and `CDC_WRAPPER_PORT`.
   For a rehearsal only, `CDC_ALLOW_NEON_LOCAL_CATALOG=true` permits the local catalog.
 - `ingest_lock` and `ingest_checkpoint` are excluded because they hold temporary job state with no analytic value.
@@ -128,6 +147,7 @@ This path is configured but has not been tested.
 
 1. Set `CDC_CATALOG=basin`, `CDC_CATALOG_URI`, `CDC_CATALOG_WAREHOUSE`, `CDC_CATALOG_TOKEN` and `CDC_CATALOG_READ_TOKEN` in `cdc/.env`.
    If you use another env file, set them there and add `--env-file <file>` to the commands below.
+   The URI must be https and the warehouse must not start with `s3://`; the wrapper and the container start scripts reject anything else, on any source.
 2. Recreate ClickHouse and its catalog database:
 
    ```bash
@@ -136,8 +156,13 @@ This path is configured but has not been tested.
    ```
 
 3. If this source has streamed before, do a [full re-snapshot](../docs/runbook/cdc.md#8-full-re-snapshot), because the old offsets describe the other catalog.
+4. To read Basin from MotherDuck, follow [Attach Basin in MotherDuck](../docs/runbook/cdc.md#attach-basin-in-motherduck).
+5. To let `pnpm cdc:status` check R2 storage and Class A operations, set `CDC_CLOUDFLARE_ANALYTICS_TOKEN` to a token with the Account Analytics Read permission.
 
 ## Watch for Hidden Failures
 
 The Debezium container keeps running, and can keep reporting healthy, while it writes nothing.
-Compare the newest `cdc.heartbeat` row in the warehouse with the source instead of trusting the container state.
+The wrapper detects when Debezium has stopped streaming after a sink failure, stops the container, and fails the cycle or the daemon.
+If you start Debezium with `docker compose` instead of the wrapper, a stopped engine leaves the container running with the status `unhealthy`.
+Do not trust the container state: run `pnpm cdc:status`, which compares the newest `cdc.heartbeat` row in each warehouse with the last one the wrapper recorded.
+Schedule it separately, because `pnpm cdc:cycle` does not run that check.

@@ -2,7 +2,10 @@
 \set role_name debezium
 \set source_name docker
 \getenv source_name CDC_SOURCE
-\set publication_name maindeck_cdc_ :source_name
+\set instance_name ''
+\getenv instance_name CDC_INSTANCE
+SELECT concat_ws('_', 'maindeck_cdc', :'source_name', nullif(:'instance_name', '')) AS publication_name
+\gset
 \getenv excluded_tables CDC_EXCLUDED_TABLES
 \getenv role_name CDC_SOURCE_USER
 \getenv role_password CDC_SOURCE_PASSWORD

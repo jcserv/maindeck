@@ -102,14 +102,23 @@ describe("runCycle", () => {
     await expect(cycle()).rejects.toThrow(/120 minutes/);
   });
 
-  it("fails promptly when Debezium exits on its own", async () => {
+  it.each([
+    ["exits", () => (world.running = false), /not running/],
+    [
+      "stops streaming in a running container",
+      () => (world.engineFailure = "Debezium stopped streaming: bad type"),
+      /stopped streaming: bad type/,
+    ],
+  ])("fails promptly when Debezium %s", async (_case, fail, message) => {
     const start = world.time;
-    world.onSleep = () => {
-      world.running = false;
-    };
-    await expect(cycle()).rejects.toThrow(/Debezium exited/);
+    world.onSleep = fail;
+    await expect(cycle()).rejects.toThrow(message);
     expect(world.time - start).toBeLessThan(MINUTE);
-    expect(world.events).toContain("stop");
+    expect(world.events.slice(-2)).toEqual(["stop", "close"]);
+    expect(world.state).toMatchObject({
+      consecutiveFailures: 1,
+      lastAttempt: { outcome: "failed" },
+    });
   });
 
   it("stops Debezium when start fails part way or a signal arrives", async () => {
@@ -214,7 +223,7 @@ describe("runCycle", () => {
       world.confirm(105);
       world.running = false;
     };
-    await expect(cycle()).rejects.toThrow(/Debezium exited/);
+    await expect(cycle()).rejects.toThrow(/not running/);
     world.slot = null;
     world.events = [];
     await expect(cycle()).rejects.toThrow(/Full Re-snapshot/);
@@ -231,6 +240,85 @@ describe("runCycle", () => {
     expect(world.snapshotMode).toBe("initial");
     await cycle();
     expect(world.snapshotMode).toBe("no_data");
+  });
+
+  it("drains again when a write landed behind the fence, then lets the source sleep", async () => {
+    activity = gateSeeing("2026-12-24T11:55:00Z");
+    world.confirm(10_000);
+    world.readPendingTables = async () => {
+      expect(world.events.at(-1)).toBe("stop");
+      return ["public.card"];
+    };
+    await cycle();
+    expect(world.state.pendingTables).toEqual(["public.card"]);
+
+    world.time += 10 * MINUTE;
+    world.readPendingTables = async () => [];
+    expect(await cycle()).toMatchObject({ kind: "drained" });
+
+    world.time += 10 * MINUTE;
+    expect(await cycle()).toMatchObject({ kind: "skipped" });
+  });
+
+  it("waits for Debezium's connection to release the slot, up to the cap", async () => {
+    world.confirm(10_000);
+    let asked = 0;
+    world.readPendingTables = async () => {
+      asked += 1;
+      return asked < 3 ? null : ["public.card"];
+    };
+    await cycle();
+    expect(world.state.pendingTables).toEqual(["public.card"]);
+
+    world.readPendingTables = async () => null;
+    await expect(cycle()).rejects.toThrow(/15 minutes/);
+    expect(world.events.at(-1)).toBe("close");
+  });
+
+  it("never halts on failures before the source connection opens", async () => {
+    activity = {
+      marginMs: MINUTE,
+      lastActiveAt: async () => {
+        throw new Error("offline");
+      },
+    };
+    for (let i = 0; i < 4; i += 1) {
+      await expect(cycle()).rejects.toThrow("offline");
+    }
+    activity = null;
+    world.connectError = new Error("ECONNREFUSED");
+    for (let i = 0; i < 4; i += 1) {
+      await expect(cycle()).rejects.toThrow("ECONNREFUSED");
+    }
+    expect(world.state.consecutiveFailures).toBe(0);
+    expect(world.state.lastAttempt).toMatchObject({ outcome: "failed" });
+  });
+
+  it("counts a failure right after the source connection opens", async () => {
+    world.slot = null;
+    await expect(cycle()).rejects.toThrow(/Full Re-snapshot/);
+    expect(world.events).not.toContain("start");
+    expect(world.state.consecutiveFailures).toBe(1);
+  });
+
+  it("records the source columns before the fence, and drains even when they are unreadable", async () => {
+    world.confirm(10_000);
+    const read = world.readCapturedTables;
+    world.readCapturedTables = async () => {
+      expect(world.events).not.toContain("fence");
+      return read();
+    };
+    await cycle();
+    expect(world.state.sourceSchema?.tables).toEqual(await read());
+
+    world.readCapturedTables = async () => {
+      throw new Error("denied");
+    };
+    expect(await cycle()).toMatchObject({
+      kind: "drained",
+      alerts: [{ check: "columns", message: expect.stringContaining("denied") }],
+    });
+    expect(world.state.sourceSchema).toBeNull();
   });
 
   it("records a gate error as a failed cycle", async () => {

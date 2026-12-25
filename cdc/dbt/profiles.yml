@@ -5,7 +5,7 @@ maindeck_cdc:
       type: duckdb
       path: "{{ 'md:' ~ env_var('MOTHERDUCK_DATABASE') if env_var('MOTHERDUCK_TOKEN', '') and env_var('MOTHERDUCK_DATABASE', '') else env_var('CDC_DUCKDB_PATH', 'cdc.duckdb') }}"
       motherduck_token: "{{ env_var('MOTHERDUCK_TOKEN', '') if env_var('MOTHERDUCK_DATABASE', '') else '' }}"
-      schema: "{{ env_var('CDC_DBT_SCHEMA', 'current_state_' ~ env_var('CDC_SOURCE', 'docker')) }}"
+      schema: "{{ env_var('CDC_DBT_SCHEMA', 'current_state_' ~ env_var('CDC_SOURCE', 'docker') ~ ('_' ~ env_var('CDC_INSTANCE', '') if env_var('CDC_INSTANCE', '') else '')) }}"
       threads: 1
       extensions: >-
         {{ ([] if (env_var('MOTHERDUCK_TOKEN', '') and env_var('MOTHERDUCK_DATABASE', ''))
@@ -38,5 +38,5 @@ maindeck_cdc:
       user: "{{ env_var('CDC_CLICKHOUSE_USER', 'maindeck') }}"
       password: "{{ env_var('CDC_CLICKHOUSE_PASSWORD', '') }}"
       secure: "{{ (env_var('CDC_CLICKHOUSE_SECURE', 'false') | lower == 'true') | as_bool }}"
-      schema: "{{ env_var('CDC_DBT_SCHEMA', 'current_state_' ~ env_var('CDC_SOURCE', 'docker')) }}"
+      schema: "{{ env_var('CDC_DBT_SCHEMA', 'current_state_' ~ env_var('CDC_SOURCE', 'docker') ~ ('_' ~ env_var('CDC_INSTANCE', '') if env_var('CDC_INSTANCE', '') else '')) }}"
       threads: 1

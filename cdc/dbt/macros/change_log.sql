@@ -1,5 +1,7 @@
 {% macro iceberg_namespace() %}
-  {{ return(env_var('CDC_ICEBERG_NAMESPACE', 'maindeck_' ~ env_var('CDC_SOURCE', 'docker'))) }}
+  {% set instance = env_var('CDC_INSTANCE', '') %}
+  {% set pipeline = env_var('CDC_SOURCE', 'docker') ~ ('_' ~ instance if instance else '') %}
+  {{ return(env_var('CDC_ICEBERG_NAMESPACE', 'maindeck_' ~ pipeline)) }}
 {% endmacro %}
 
 {% macro change_log(table, schema='public') %}

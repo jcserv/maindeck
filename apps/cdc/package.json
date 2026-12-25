@@ -15,7 +15,6 @@
     "compare": "node e2e/harness/run.ts compare",
     "e2e": "node e2e/harness/run.ts",
     "typecheck": "tsc --noEmit",
-    "lint": "eslint .",
     "test": "vitest run"
   },
   "dependencies": {

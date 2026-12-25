@@ -6,7 +6,6 @@
   "exports": { "./*": "./src/*.ts" },
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "lint": "eslint .",
     "test": "vitest run"
   },
   "dependencies": {

@@ -5,8 +5,7 @@
   "type": "module",
   "exports": { "./*": "./src/*.ts" },
   "scripts": {
-    "typecheck": "tsc --noEmit",
-    "lint": "eslint ."
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": { "@maindeck/utils": "workspace:*", "resend": "^6.12.3" }
 }

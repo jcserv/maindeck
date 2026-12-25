@@ -9,6 +9,9 @@
       "dependsOn": ["transit"],
       "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/tsconfig.base.json"]
     },
+    "//#typecheck:root": {
+      "inputs": ["tsconfig.json", "tsconfig.base.json", "vitest.config.ts", "test/**"]
+    },
     "test": {
       "dependsOn": ["transit"],
       "inputs": [

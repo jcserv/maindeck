@@ -6,6 +6,9 @@
   "engines": {
     "node": ">=22.0.0"
   },
+  "imports": {
+    "#cdc/*": "./lib/cdc/*.ts"
+  },
   "scripts": {
     "dev": "next dev",
     "wf:dev": "pnpm workflow web",
@@ -27,7 +30,12 @@
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate dev",
     "db:migrate:deploy": "PGOPTIONS='-c lock_timeout=5s -c statement_timeout=600000ms' prisma migrate deploy",
-    "db:studio": "prisma studio"
+    "db:studio": "prisma studio",
+    "cdc:cycle": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON cdc/run.ts cycle",
+    "cdc:daemon": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON cdc/run.ts daemon",
+    "cdc:resume": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON cdc/run.ts resume",
+    "cdc:setup": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON cdc/run.ts setup",
+    "cdc:status": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON cdc/run.ts status"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1045.0",
@@ -83,6 +91,7 @@
     "eslint-plugin-import": "^2.32.0",
     "husky": "^9.1.7",
     "jsdom": "^29.1.1",
+    "libpg-query": "18.3.0",
     "lint-staged": "^17.0.5",
     "prisma": "^7.8.0",
     "tailwindcss": "^4.2.4",

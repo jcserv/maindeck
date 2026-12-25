@@ -346,7 +346,7 @@ export async function getPublicDecksWithPreview({
   decks: PublicDeckWithPreview[];
   total: number;
 }> {
-  "use cache";
+  "use cache: remote";
   cacheLife("minutes");
   cacheTag(publicDecksTag());
 
@@ -433,7 +433,7 @@ export interface DeckStripItem {
 export async function getRecentPublicDecksForStrip(
   limit: number,
 ): Promise<DeckStripItem[]> {
-  "use cache";
+  "use cache: remote";
   cacheLife("minutes");
   cacheTag(publicDecksTag());
 
@@ -530,7 +530,7 @@ export async function hasViewerLikedDeck(
 }
 
 export async function getDeckById(id: string) {
-  "use cache";
+  "use cache: remote";
   cacheLife("minutes");
   cacheTag(deckTag(id));
   cacheTag(deckLikesTag(id));

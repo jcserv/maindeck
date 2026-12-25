@@ -40,7 +40,7 @@ export async function getForkAncestry(
   deckId: string,
   maxDepth = 5,
 ): Promise<ForkAncestor[]> {
-  "use cache";
+  "use cache: remote";
   cacheLife("minutes");
   cacheTag(deckTag(deckId));
 
@@ -126,7 +126,7 @@ export async function getPublicForks(
   deckId: string,
   page: number,
 ): Promise<{ forks: PublicForkSummary[]; total: number }> {
-  "use cache";
+  "use cache: remote";
   cacheLife("minutes");
   cacheTag(forkLineageTag(deckId));
 

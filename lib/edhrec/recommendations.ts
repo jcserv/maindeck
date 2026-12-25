@@ -122,7 +122,7 @@ async function fetchEdhrecPage(slug: string): Promise<RawEdhrecPage> {
 export async function getEdhrecSuggestions(
   slug: string,
 ): Promise<EdhrecSuggestion[]> {
-  "use cache";
+  "use cache: remote";
   cacheLife("hours");
   cacheTag("edhrec", `edhrec:${slug}`);
 

@@ -23,7 +23,7 @@ export async function getTokensForDeck(deckId: string): Promise<
     producedBy: string[];
   }>
 > {
-  "use cache";
+  "use cache: remote";
   cacheLife("minutes");
   cacheTag(deckTokensTag(deckId));
 

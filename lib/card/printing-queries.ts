@@ -6,7 +6,7 @@ import { serializePrintings, type ClientPrinting } from "@/lib/card/printing-typ
 // Cached aggressively — printings rarely change. Decimal price columns are coerced
 // to number *inside* the cache boundary; Prisma Decimal can't cross `'use cache'`.
 export async function getPrintingsForCard(cardId: number): Promise<ClientPrinting[]> {
-  "use cache";
+  "use cache: remote";
   cacheLife("hours");
   cacheTag(`card-printings:${cardId}`);
 

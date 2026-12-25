@@ -62,7 +62,7 @@ export async function getLandCandidates(
   deckIdentity: string[],
   format: Format,
 ): Promise<Record<LandCycleId, LandCandidate[]>> {
-  "use cache";
+  "use cache: remote";
   cacheLife("weeks");
   cacheTag("manabase-candidates");
 
@@ -143,7 +143,7 @@ export async function getLandCandidates(
 export async function getBasicLandCardIds(): Promise<
   Record<"W" | "U" | "B" | "R" | "G" | "C", number>
 > {
-  "use cache";
+  "use cache: remote";
   cacheLife("weeks");
   cacheTag("manabase-candidates");
 
@@ -181,7 +181,7 @@ const BASIC_COLOR_BY_NAME: Record<string, "W" | "U" | "B" | "R" | "G" | "C"> = {
 export async function getBasicLandImages(): Promise<
   Record<"W" | "U" | "B" | "R" | "G" | "C", string>
 > {
-  "use cache";
+  "use cache: remote";
   cacheLife("weeks");
   cacheTag("manabase-candidates");
 

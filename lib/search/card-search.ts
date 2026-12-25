@@ -274,7 +274,7 @@ export async function searchCardsBySyntax(
  * Results are cached for a day so the empty-state load is free.
  */
 export async function getDefaultCards(limit = 25): Promise<CardSearchResult[]> {
-  "use cache";
+  "use cache: remote";
   cacheLife("days");
   cacheTag("card-search");
 
@@ -335,7 +335,7 @@ const MAX_NAMES = 500;
 export async function findCardsByNames(
   names: string[],
 ): Promise<CardSearchResult[]> {
-  "use cache";
+  "use cache: remote";
   cacheLife("hours");
   cacheTag("card-search");
 

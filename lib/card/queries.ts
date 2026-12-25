@@ -39,7 +39,7 @@ type DeckContainingCard = {
  * Card data is immutable; cache for weeks.
  */
 export async function getCardBySlug(slug: string): Promise<CardDetail | null> {
-  "use cache";
+  "use cache: remote";
   cacheLife("weeks");
   cacheTag(`card:${slug}`);
 
@@ -91,7 +91,7 @@ export async function getCardBySlug(slug: string): Promise<CardDetail | null> {
 export async function getCardImagesByNames(
   names: readonly string[],
 ): Promise<Record<string, string>> {
-  "use cache";
+  "use cache: remote";
   cacheLife("weeks");
   cacheTag("card-images-by-names");
 

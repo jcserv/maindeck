@@ -1,4 +1,4 @@
-import { Redis } from "@upstash/redis";
+import { getRateLimitClient } from "@/lib/rate-limit/client";
 import { logWarn } from "@/lib/telemetry";
 
 interface RateLimitResult {
@@ -6,17 +6,6 @@ interface RateLimitResult {
   limit: number;
   remaining: number;
   resetSeconds: number;
-}
-
-let cachedClient: Redis | null = null;
-
-function getClient(): Redis | null {
-  if (cachedClient) return cachedClient;
-  const url = process.env["UPSTASH_KV_REST_API_URL"];
-  const token = process.env["UPSTASH_KV_REST_API_TOKEN"];
-  if (!url || !token) return null;
-  cachedClient = new Redis({ url, token });
-  return cachedClient;
 }
 
 /**
@@ -31,7 +20,7 @@ export async function rateLimit(
   limit: number,
   windowSeconds: number,
 ): Promise<RateLimitResult> {
-  const client = getClient();
+  const client = getRateLimitClient();
   if (!client) {
     return { success: true, limit, remaining: limit, resetSeconds: windowSeconds };
   }

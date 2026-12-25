@@ -1,0 +1,118 @@
+name: maindeck-cdc
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    command:
+      - postgres
+      - -c
+      - wal_level=logical
+      - -c
+      - max_slot_wal_keep_size=10GB
+    ports:
+      - "127.0.0.1:5433:5432"
+    environment:
+      POSTGRES_USER: maindeck
+      POSTGRES_PASSWORD: maindeck
+      POSTGRES_DB: maindeck_cdc
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U maindeck -d maindeck_cdc"]
+      interval: 2s
+      retries: 30
+
+  minio:
+    image: pgsty/silo:RELEASE.2026-09-16T00-00-00Z@sha256:635197cb9f36d01bee221d34d1c7d7960f6a95c48b0b6c01d99cd13bdae51a46
+    entrypoint: ["/bin/sh", "-c", "mkdir -p /data/warehouse && exec silo server /data"]
+    ports:
+      - "127.0.0.1:9000:9000"
+    environment:
+      MINIO_ROOT_USER: maindeck
+      MINIO_ROOT_PASSWORD: maindeck-local
+    volumes:
+      - minio_data:/data
+
+  catalog:
+    image: apache/iceberg-rest-fixture:1.10.1
+    depends_on:
+      - minio
+    ports:
+      - "127.0.0.1:8181:8181"
+    environment:
+      CATALOG_URI: jdbc:sqlite:/home/iceberg/catalog.db
+      CATALOG_CLIENTS: "1"
+      CATALOG_WAREHOUSE: s3://warehouse/
+      CATALOG_IO__IMPL: org.apache.iceberg.aws.s3.S3FileIO
+      CATALOG_S3_ENDPOINT: http://minio:9000
+      CATALOG_S3_PATH__STYLE__ACCESS: "true"
+      AWS_REGION: us-east-1
+      AWS_ACCESS_KEY_ID: maindeck
+      AWS_SECRET_ACCESS_KEY: maindeck-local
+    volumes:
+      - catalog_data:/home/iceberg
+
+  debezium:
+    image: ghcr.io/memiiso/debezium-server-iceberg:1.3.0.Final
+    platform: linux/amd64
+    profiles: ["debezium"]
+    entrypoint: ["/bin/bash", "/debezium/config/start.sh"]
+    stop_grace_period: 90s
+    env_file:
+      - config.env
+    environment:
+      CDC_SOURCE_HOST: ${CDC_SOURCE_HOST:-postgres}
+      CDC_SOURCE_PORT: ${CDC_SOURCE_PORT:-5432}
+      CDC_SOURCE_DB: ${CDC_SOURCE_DB:-maindeck_cdc}
+      CDC_SOURCE_USER: ${CDC_SOURCE_USER:-debezium}
+      CDC_SOURCE_PASSWORD: ${CDC_SOURCE_PASSWORD:-debezium}
+      CDC_SOURCE_SSLMODE: ${CDC_SOURCE_SSLMODE:-disable}
+      CDC_SLOT_NAME: ${CDC_SLOT_NAME:-maindeck_cdc_${CDC_SOURCE:-docker}${CDC_INSTANCE:+_${CDC_INSTANCE}}}
+      CDC_PUBLICATION_NAME: ${CDC_PUBLICATION_NAME:-maindeck_cdc_${CDC_SOURCE:-docker}${CDC_INSTANCE:+_${CDC_INSTANCE}}}
+      CDC_OFFSET_FILE: ${CDC_OFFSET_FILE:-offsets-${CDC_SOURCE:-docker}${CDC_INSTANCE:+_${CDC_INSTANCE}}.dat}
+      CDC_ICEBERG_NAMESPACE: ${CDC_ICEBERG_NAMESPACE:-maindeck_${CDC_SOURCE:-docker}${CDC_INSTANCE:+_${CDC_INSTANCE}}}
+      CDC_SNAPSHOT_MODE: ${CDC_SNAPSHOT_MODE:-initial}
+      CDC_MAX_WAIT_MS: ${CDC_MAX_WAIT_MS:-300000}
+      CDC_CATALOG_URI: ${CDC_CATALOG_URI:-http://catalog:8181}
+      CDC_CATALOG_WAREHOUSE: ${CDC_CATALOG_WAREHOUSE:-s3://warehouse/}
+      CDC_CATALOG_TOKEN: ${CDC_CATALOG_TOKEN:-}
+      QUARKUS_PROFILE: ${CDC_CATALOG:-local}
+    volumes:
+      - ./debezium/application.properties:/debezium/config/application.properties:ro
+      - ./debezium/start.sh:/debezium/config/start.sh:ro
+      - debezium_data:/debezium/data
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "--max-time", "4", "http://localhost:9000/q/health/live"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+  clickhouse:
+    image: clickhouse/clickhouse-server:26.12.6.9-ubuntu
+    depends_on:
+      - catalog
+    ports:
+      - "127.0.0.1:8123:8123"
+    environment:
+      CLICKHOUSE_USER: maindeck
+      CLICKHOUSE_PASSWORD: maindeck
+      CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT: "1"
+      CDC_CATALOG: ${CDC_CATALOG:-local}
+      CDC_CATALOG_URI: ${CDC_CATALOG_URI:-http://catalog:8181}
+      CDC_CATALOG_WAREHOUSE: ${CDC_CATALOG_WAREHOUSE:-s3://warehouse/}
+      CDC_CATALOG_READ_TOKEN: ${CDC_CATALOG_READ_TOKEN:-}
+    volumes:
+      - ./clickhouse/create-iceberg-database.sh:/docker-entrypoint-initdb.d/create-iceberg-database.sh:ro
+      - clickhouse_data:/var/lib/clickhouse
+    healthcheck:
+      test: ["CMD-SHELL", "clickhouse-client --user maindeck --password maindeck --query 'EXISTS DATABASE raw' | grep -qx 1"]
+      interval: 5s
+      retries: 30
+
+volumes:
+  postgres_data:
+  minio_data:
+  catalog_data:
+  debezium_data:
+  clickhouse_data:

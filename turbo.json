@@ -12,6 +12,13 @@
     "//#typecheck:root": {
       "inputs": ["tsconfig.json", "tsconfig.base.json", "vitest.config.ts", "test/**"]
     },
+    "//#lint:root": {
+      "inputs": ["$TURBO_DEFAULT$", "!**/*.md", "!docs/**", "!dbt/**"]
+    },
+    "//#test:coverage:root": {
+      "inputs": ["$TURBO_DEFAULT$", "!**/*.md", "!docs/**", "!dbt/**"],
+      "outputs": ["coverage/**"]
+    },
     "test": {
       "dependsOn": ["transit"],
       "inputs": [

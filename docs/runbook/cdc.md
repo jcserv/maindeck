@@ -2,10 +2,9 @@
 
 Reference for the operator.
 Each section is terse by design.
-The design and its open questions (**OQ**) are in [`docs/CDC_ICEBERG_SPEC.md`](../CDC_ICEBERG_SPEC.md).
 
 **Rehearsed on the local Docker stack only (measured):** setup, the wrapper commands, the halt and resume, the view rebuild, a backfill, a new table, the recovery from an incompatible type change, and the full re-snapshot.
-The [end-to-end tests](../../cdc/test/README.md) cover them, and take some commands of sections 7 and 8 from this file, so run those tests after you edit either section.
+The [end-to-end tests](../../cdc/e2e/README.md) cover them, and take some commands of sections 7 and 8 from this file, so run those tests after you edit either section.
 The commands that drop Iceberg tables ran against the local catalog only **(measured)**.
 **Not yet rehearsed:** anything on Neon, Basin, or MotherDuck, the recovery after a branch restore, and loading the LaunchAgent.
 
@@ -72,9 +71,23 @@ Every command that reads the state refuses to run if they differ from the config
 | `pnpm cdc:status` | Print the wrapper state, check the warehouses and R2 usage, and exit 1 on any alert; it never connects to Postgres, so it cannot wake Neon |
 
 `pnpm cdc:status` checks that the newest fence and every source column have reached each warehouse, and that R2 usage is within its limits.
-[Section 8 of the spec](../CDC_ICEBERG_SPEC.md#8-monitoring) lists the alert rules.
+The wrapper raises these alerts.
+Source-side checks run only inside a cycle or the daemon; `pnpm cdc:status` runs the warehouse and R2 checks.
 
-- The DuckDB and MotherDuck checks need the dbt environment: run `uv sync --project dbt` once.
+| Check | Side | Alert at |
+|---|---|---|
+| Newest fence row in each warehouse | Warehouse | `daemon`: over 15 minutes old. `drain`: the last drained fence is not visible |
+| Last completed drain | Local state | Over 30 hours ago |
+| Cycle hit its cap, failed, or died | Local state | Immediately |
+| Pipeline halted | Local state | 3 failed cycles in a row |
+| WAL retained by the slot (`pg_replication_slots`) | Source | 2 GB |
+| Slot missing, or `wal_status` not `reserved` or `extended` | Source | Immediately |
+| Debezium running without a wrapper | Local state | At the next wrapper run that takes the lock |
+| Debezium not running | Local state | `daemon` only: immediately |
+| Source columns missing from Iceberg, per table and warehouse | Local state and warehouse | A column is missing although a later row arrived, or a table with rows has no change log |
+| R2 storage; Class A operations over the last 30 days | Cloud | 8 GB; 700,000 |
+
+- The DuckDB and MotherDuck checks need the Python environment in `cdc/`: run `uv sync --project cdc` once.
 - The R2 check runs only with `CDC_CATALOG=basin`, and needs `CDC_CLOUDFLARE_ANALYTICS_TOKEN` with the Account Analytics Read permission.
 - `Not run: ...` means that a check is not configured, and does not change the exit code.
 - `Pending: ...` means that no later row has arrived that could carry a new column, or that a table is empty.
@@ -101,7 +114,7 @@ It prints an action for every finding that is not a pass.
 To run it locally:
 
 ```bash
-node cdc/check-migrations.ts origin/main
+node cdc/bin/check-migrations.ts origin/main
 ```
 
 - Captured tables are everything in `public` except `CDC_EXCLUDED_TABLES` in `cdc/config.env`.
@@ -247,7 +260,7 @@ Run `pnpm cdc:status` once a day as a second LaunchAgent, because the drain cycl
 
 - Copy the property list above to a new file, and change only the label, the command (`cdc:status`), and the interval (one `StartCalendarInterval` entry with an `Hour` and a `Minute`).
 - Turn it on and off with the same `launchctl` commands, using the new label and file.
-- Run `uv sync --project dbt` in the same checkout first.
+- Run `uv sync --project cdc` in the same checkout first.
 - It writes to the same log.
   An exit code of 1 means that the log has an alert; nothing sends a notification.
 - It does not take the wrapper lock, so it can run beside a cycle.
@@ -695,8 +708,8 @@ Starting again with empty change logs avoids all four problems:
 
 Unverified:
 
-- **OQ8:** whether a slot survives a compute that stays suspended for longer than 40 hours.
-- **OQ10:** how much WAL a Neon slot can retain, and how it is billed.
+- Whether a slot survives a compute that stays suspended for longer than 40 hours.
+- How much WAL a Neon slot can retain, and how it is billed.
 
 ---
 
@@ -732,16 +745,16 @@ Follow the change and the first run below against the throwaway project, with th
 
 
 - [x] The 20-cycle drain test (test 7) passes against Docker **(measured)**.
-- [ ] **OQ1** is settled: Debezium and ClickHouse can use Basin, and a change has reached both warehouses through it.
+- [ ] Settled: Debezium and ClickHouse can use Basin, and a change has reached both warehouses through it.
 - [ ] A rehearsal on a throwaway Neon project is complete, and tests 8 and 9 pass there.
       It follows [Rehearse on a Throwaway Project](#rehearse-on-a-throwaway-project).
-- [ ] **OQ7** is settled: the activity check does not wake the compute, the time it reports is current enough, and Debezium's own connection does not trigger the next cycle.
+- [ ] Settled: the activity check does not wake the compute, the time it reports is current enough, and Debezium's own connection does not trigger the next cycle.
       The slot peek narrows the gap in the gate but does not settle this.
 - [ ] The query that peeks at the slot has run on the throwaway project with the Debezium role.
-- [ ] **OQ8** is settled: the forced daily drain is known to be needed or not.
-- [ ] **OQ11** is settled: the privileges the Debezium role needs on Neon are known, and `pnpm cdc:setup` grants them.
-- [ ] **OQ6** is settled: the production Postgres version is known, and the setup script has run on that version.
-- [ ] The Neon API key is project-scoped, and its Editor access is accepted (**OQ9**).
+- [ ] Settled: the forced daily drain is known to be needed or not.
+- [ ] Settled: the privileges the Debezium role needs on Neon are known, and `pnpm cdc:setup` grants them.
+- [ ] Settled: the production Postgres version is known, and the setup script has run on that version.
+- [ ] The Neon API key is project-scoped, and its Editor access is accepted.
 - [ ] The [rollback](#11-roll-back-production-neon) has been rehearsed on the throwaway project.
 - [ ] The production settings are in the gitignored file `cdc/.env.neon`, in the permanent checkout that will run the schedule.
       Every `pnpm cdc:*` command below runs there with `CDC_ENV_FILE=cdc/.env.neon` in front.
@@ -926,4 +939,4 @@ For a rehearsal, use `maindeck_cdc_neon_rehearsal` in place of `maindeck_cdc_neo
    ```
 
 - `DROP OWNED BY` also drops any object the role owns, so confirm first that it owns no application tables.
-- Whether the Neon admin role may run `DROP OWNED BY` for another role is unverified and belongs in the rehearsal (**OQ11**).
+- Whether the Neon admin role may run `DROP OWNED BY` for another role is unverified and belongs in the rehearsal.

@@ -1,7 +1,7 @@
 # CDC PoC Learnings
 
 What we learned from running the Debezium to Iceberg pipeline against production Neon on 2026-12-25.
-The design is in [`docs/CDC_ICEBERG_SPEC.md`](../docs/CDC_ICEBERG_SPEC.md) and the operating steps are in [`docs/runbook/cdc.md`](../docs/runbook/cdc.md).
+The operating steps are in [`docs/runbook/cdc.md`](../docs/runbook/cdc.md).
 
 - [Summary](#summary)
 - [What Worked](#what-worked)
@@ -76,7 +76,7 @@ All of these were measured on production.
 - **Schema changes, truncates, crash recovery, and backfills on production.**
   These are only tested on the local stack.
 - **The full local suite on the new dbt layout.**
-  The offline dbt fixture and four end-to-end tests passed (`3-transaction-order`, `3-row-changes`, `1a-incompatible-type`, `1a-live-backfill`).
+  The offline dbt fixture and four end-to-end tests passed (`transaction-order`, `row-changes`, `incompatible-type`, `live-backfill`).
   The rest of `pnpm cdc:test all` was stopped before it finished.
 - **Real change volume.**
   The production database was almost idle during the test.

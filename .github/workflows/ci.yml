@@ -114,7 +114,7 @@ jobs:
         if: steps.deps.outputs.cache-hit != 'true'
         env:
           DATABASE_URL: postgresql://user:pass@localhost:5432/db
-      - run: node cdc/check-migrations.ts HEAD^1
+      - run: node cdc/bin/check-migrations.ts HEAD^1
 
   migrate:
     needs: [lint, typecheck, test]

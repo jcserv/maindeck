@@ -1,8 +1,21 @@
 # Maindeck CDC
 
 This stack streams Postgres changes into append-only Iceberg tables with Debezium Server, and reads them with ClickHouse and DuckDB.
-The design is in [`docs/CDC_ICEBERG_SPEC.md`](../docs/CDC_ICEBERG_SPEC.md).
 Operating procedures are in [`docs/runbook/cdc.md`](../docs/runbook/cdc.md).
+
+## Layout
+
+| Path | Contents |
+| --- | --- |
+| `bin/` | Entry points: the wrapper (`run.ts`), the migration check for CI, and the DuckDB query helper |
+| `docker-compose.yml` | The local stack and the Debezium container |
+| `debezium/`, `clickhouse/`, `sql/` | Configuration and scripts for Debezium, the ClickHouse lake database, and the source database |
+| `e2e/` | End-to-end tests, one file per behavior, and their runner in `e2e/harness/` |
+| `config.env`, `.env.example` | Committed settings, and the template for the gitignored `.env` files |
+| `pyproject.toml` | The Python environment for the DuckDB and MotherDuck status checks |
+
+The logic that these entry points call is in `lib/cdc/`, with its unit tests.
+The dbt project that reads the change logs is in `dbt/` at the repository root.
 
 ## Start From Nothing
 
@@ -39,7 +52,7 @@ Two more commands help when something goes wrong:
 
 - `pnpm cdc:status` prints the wrapper state, checks that the warehouses are up to date, and exits 1 if there is an alert.
   It never connects to Postgres.
-  Its DuckDB check needs `uv sync --project dbt` once.
+  Its DuckDB check needs `uv sync --project cdc` once.
 - `pnpm cdc:resume` lets cycles run again after three failed or capped cycles in a row have halted them.
   Only failures after the wrapper has connected to the source count.
 

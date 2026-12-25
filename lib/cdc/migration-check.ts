@@ -64,7 +64,7 @@ const CHECK_COLUMN =
 const UPDATE_PRIMARY_KEY =
   "Update primary_key in the table's dbt model in dbt/models/staging/, then rebuild views";
 const EXTEND_CHECK =
-  "Section 6 of docs/CDC_ICEBERG_SPEC.md has no rule for this: decide how the change log handles it, then add the rule to lib/cdc/migration-check.ts";
+  "The migration check has no rule for this: decide how the change log handles it, then add the rule to lib/cdc/migration-check.ts";
 
 const HARMLESS_TABLE_ACTIONS: ReadonlySet<AlterTableType> = new Set<AlterTableType>([
   "AT_ColumnDefault",
@@ -490,8 +490,8 @@ async function classifySql(ctx: Context, sql: string): Promise<StatementOutcome[
 }
 
 /**
- * Classifies every statement by its effect on the change log, per section 6 of
- * docs/CDC_ICEBERG_SPEC.md. `migrations` must be the full history in order: a
+ * Classifies every statement by its effect on the change log.
+ * `migrations` must be the full history in order: a
  * type change can only be judged against the type earlier migrations gave the
  * column. `isCaptured` and `hasModel` receive schema-qualified table names.
  */

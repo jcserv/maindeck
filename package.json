@@ -31,13 +31,13 @@
     "db:migrate": "prisma migrate dev",
     "db:migrate:deploy": "PGOPTIONS='-c lock_timeout=5s -c statement_timeout=600000ms' prisma migrate deploy",
     "db:studio": "prisma studio",
-    "cdc:cycle": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON cdc/run.ts cycle",
-    "cdc:daemon": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON cdc/run.ts daemon",
-    "cdc:resume": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON cdc/run.ts resume",
-    "cdc:setup": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON cdc/run.ts setup",
-    "cdc:status": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON cdc/run.ts status",
-    "cdc:compare": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON cdc/test/run.ts compare",
-    "cdc:test": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON cdc/test/run.ts"
+    "cdc:cycle": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON cdc/bin/run.ts cycle",
+    "cdc:daemon": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON cdc/bin/run.ts daemon",
+    "cdc:resume": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON cdc/bin/run.ts resume",
+    "cdc:setup": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON cdc/bin/run.ts setup",
+    "cdc:status": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON cdc/bin/run.ts status",
+    "cdc:compare": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON cdc/e2e/harness/run.ts compare",
+    "cdc:test": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON cdc/e2e/harness/run.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1045.0",

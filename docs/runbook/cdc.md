@@ -54,7 +54,8 @@ CDC_ENV_FILE=cdc/.env.neon pnpm cdc:status
 | Offset file | `/debezium/data/offsets-<source>.dat` on the `debezium_data` volume |
 | Wrapper state | `~/.local/state/maindeck-cdc/state-<source>.json`, unless `CDC_STATE_DIR` is set |
 | Wrapper locks | `debezium.lock.<uuid>` in the same directory, one per running process, shared by all sources and instances |
-| dbt schema for the views | `current_state_<source>`, unless `CDC_DBT_SCHEMA` is set |
+| Change logs in each warehouse | Database `raw`, unless `CDC_CLICKHOUSE_LAKE_DATABASE` or `CDC_DUCKDB_LAKE_DATABASE` is set |
+| dbt schema for the staging views | `staging`, unless `DBT_SCHEMA` is set |
 
 The Neon state file also records the Neon project and endpoint ids.
 Every command that reads the state refuses to run if they differ from the configuration.
@@ -73,7 +74,7 @@ Every command that reads the state refuses to run if they differ from the config
 `pnpm cdc:status` checks that the newest fence and every source column have reached each warehouse, and that R2 usage is within its limits.
 [Section 8 of the spec](../CDC_ICEBERG_SPEC.md#8-monitoring) lists the alert rules.
 
-- The DuckDB and MotherDuck checks need the dbt environment: run `uv sync --project cdc/dbt` once.
+- The DuckDB and MotherDuck checks need the dbt environment: run `uv sync --project dbt` once.
 - The R2 check runs only with `CDC_CATALOG=basin`, and needs `CDC_CLOUDFLARE_ANALYTICS_TOKEN` with the Account Analytics Read permission.
 - `Not run: ...` means that a check is not configured, and does not change the exit code.
 - `Pending: ...` means that no later row has arrived that could carry a new column, or that a table is empty.
@@ -246,7 +247,7 @@ Run `pnpm cdc:status` once a day as a second LaunchAgent, because the drain cycl
 
 - Copy the property list above to a new file, and change only the label, the command (`cdc:status`), and the interval (one `StartCalendarInterval` entry with an `Hour` and a `Minute`).
 - Turn it on and off with the same `launchctl` commands, using the new label and file.
-- Run `uv sync --project cdc/dbt` in the same checkout first.
+- Run `uv sync --project dbt` in the same checkout first.
 - It writes to the same log.
   An exit code of 1 means that the log has an alert; nothing sends a notification.
 - It does not take the wrapper lock, so it can run beside a cycle.
@@ -288,14 +289,17 @@ The views fix their column list when they are created.
 Run it too once `__source_snapshot` first appears in a change log, because until then that table's view ignores backfill rows.
 
 ```bash
-cd cdc/dbt
+cd dbt
 uv run dbt run --target duckdb
 uv run dbt run --target clickhouse
 uv run dbt test --target duckdb
 uv run dbt test --target clickhouse
 ```
 
-- Load the variables that `cdc/dbt/profiles.yml` reads first, including `CDC_SOURCE`, and `CDC_INSTANCE` if it is set.
+- Load the variables that `dbt/profiles.yml` reads first.
+- Set `CDC_ICEBERG_NAMESPACE` to the namespace to read, for example `maindeck_neon`.
+  dbt fails without it, so that a run never reads another pipeline's change logs by default.
+- The views are named `stg_<table>` and read the change logs through the dbt source `raw`, declared in `dbt/models/staging/_sources.yml`.
 - An added column reaches Iceberg only when a row in that table next changes, or when a backfill runs.
 - dbt fails until `cdc.table_event` has a change log, which needs at least one row in that table.
   `pnpm cdc:setup` inserts a `bootstrap` row if the table is empty.
@@ -374,7 +378,7 @@ A new table in `public` is captured by default, but no events arrive until the s
 
 1. Decide whether the table may leave Postgres.
    If it holds credentials, sessions, or other data that must stay, add it to `CDC_EXCLUDED_TABLES` in `cdc/config.env`, deploy the migration, run `pnpm cdc:setup`, and stop here.
-2. Add a dbt model with the table's primary key in `cdc/dbt/models/`, following an existing model.
+2. Add a dbt model named `stg_<table>.sql` with the table's primary key in `dbt/models/staging/`, following an existing model, and add its change log `public_<table>` to `dbt/models/staging/_sources.yml`.
 3. Deploy the migration.
 4. [Stop the pipeline](#3-stop-and-start-the-pipeline).
 5. Run the setup script, which sets `REPLICA IDENTITY FULL`, adds the truncate trigger, grants access, and updates the publication:
@@ -717,8 +721,8 @@ Follow the change and the first run below against the throwaway project, with th
 | Iceberg catalog | Namespace `maindeck_neon_rehearsal` | [Drop its tables](#drop-iceberg-tables); on Basin, use `NAMESPACE=maindeck_neon_rehearsal` and `TABLES=all` |
 | `debezium_data` volume | `offsets-neon_rehearsal.dat` | Step 5 of [section 8](#8-full-re-snapshot) |
 | Wrapper state directory | `state-neon_rehearsal.json` | Step 7 of [section 8](#8-full-re-snapshot) |
-| ClickHouse, and DuckDB or MotherDuck | dbt schema `current_state_neon_rehearsal` | Drop the schema (a database in ClickHouse) in each warehouse |
-| MotherDuck, if attached | The `basin_iceberg` secret and the `iceberg` database | Run `DROP DATABASE iceberg;`, then attach production as below |
+| ClickHouse, and DuckDB or MotherDuck | The dbt schema the rehearsal used (`DBT_SCHEMA`, default `staging`) | Drop the schema (a database in ClickHouse) in each warehouse |
+| MotherDuck, if attached | The `basin_iceberg` secret and the `raw` database | Run `DROP DATABASE raw;`, then attach production as below |
 
 - [Stop the pipeline](#3-stop-and-start-the-pipeline) before you remove anything.
 - In the queries and commands below, replace `maindeck_cdc_neon` with `maindeck_cdc_neon_rehearsal`, and `maindeck_neon` with `maindeck_neon_rehearsal`.
@@ -786,7 +790,7 @@ Confirm each item by hand:
 
       ```bash
       docker compose -f cdc/docker-compose.yml exec clickhouse clickhouse-client --user maindeck --password maindeck \
-        --query 'SELECT count() FROM iceberg.`maindeck_neon.cdc_table_event`'
+        --query 'SELECT count() FROM raw.`maindeck_neon.cdc_table_event`'
       ```
 
 - [ ] [Attach Basin in MotherDuck](#attach-basin-in-motherduck), which works only now, because the namespace must exist first.
@@ -803,13 +807,13 @@ Stop and [roll back](#11-roll-back-production-neon) if the application does not 
 ### Attach Basin in MotherDuck
 
 **Not run.**
-MotherDuck cannot use the `ATTACH` statement that local DuckDB uses in `cdc/dbt/profiles.yml`.
+MotherDuck cannot use the `ATTACH` statement that local DuckDB uses in `dbt/profiles.yml`.
 It attaches the catalog once, on its own servers, with `CREATE DATABASE` ([MotherDuck Iceberg](https://motherduck.com/docs/integrations/file-formats/apache-iceberg/), [DuckDB Iceberg catalogs](https://duckdb.org/docs/2.0/core_extensions/iceberg/catalogs.html)).
 The attachment stays in the account, so this is a one-time step.
 
 - The namespace `maindeck_neon` must already exist, so run the first cycle before this.
   In a rehearsal, load `cdc/.env.rehearsal` instead and use `maindeck_neon_rehearsal` in every step.
-- The database must be named `iceberg`, because the dbt models read that name unless `CDC_DUCKDB_LAKE_DATABASE` changes it.
+- The database must be named `raw`, because the dbt models read that name unless `CDC_DUCKDB_LAKE_DATABASE` changes it.
 - The token needs read access to both the catalog and R2 storage; an R2 object-only token fails with 401 or 403.
 - MotherDuck's own example uses a read-write token.
   Using the read-only token together with `read_only true` is untested.
@@ -824,7 +828,7 @@ The attachment stays in the account, so this is a one-time step.
 2. Create the secret, the Iceberg database, and the normal database that holds the views:
 
    ```bash
-   uv run --project cdc/dbt python - <<'PY'
+   uv run --project dbt python - <<'PY'
    import os
    import duckdb
 
@@ -837,7 +841,7 @@ The attachment stays in the account, so this is a one-time step.
        )
    """)
    connection.execute(f"""
-       CREATE DATABASE iceberg (
+       CREATE DATABASE raw (
            TYPE ICEBERG,
            "secret" basin_iceberg,
            endpoint '{env["CDC_CATALOG_URI"]}',
@@ -853,18 +857,18 @@ The attachment stays in the account, so this is a one-time step.
 3. In the MotherDuck UI, confirm that this returns at least 1:
 
    ```sql
-   SELECT count(*) FROM iceberg.maindeck_neon.cdc_table_event;
+   SELECT count(*) FROM raw.maindeck_neon.cdc_table_event;
    ```
 
 - dbt then finds both databases, because an `md:<database>` connection attaches the whole workspace by default ([attach modes](https://motherduck.com/docs/key-tasks/authenticating-and-connecting-to-motherduck/attach-modes)).
 - After a table is created, or dropped and created again, open a new connection or run:
 
   ```sql
-  DETACH iceberg;
-  ATTACH 'md:iceberg';
+  DETACH raw;
+  ATTACH 'md:raw';
   ```
 
-- To change the endpoint, the warehouse, or `read_only`, run `DROP DATABASE iceberg;` and repeat step 2 without the `CREATE SECRET` statement.
+- To change the endpoint, the warehouse, or `read_only`, run `DROP DATABASE raw;` and repeat step 2 without the `CREATE SECRET` statement.
   This removes only the attachment, not the data in Basin.
 - Never run `DROP TABLE` in this database, because it runs against the catalog.
 

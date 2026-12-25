@@ -1,0 +1,42 @@
+version: 2
+
+sources:
+  - name: raw
+    description: Append-only change logs that the CDC pipeline writes to Iceberg. One row per change, not one row per source row.
+    database: "{{ env_var('CDC_DUCKDB_LAKE_DATABASE', 'raw') if target.type == 'duckdb' else none }}"
+    schema: "{{ env_var('CDC_ICEBERG_NAMESPACE') if target.type == 'duckdb' else env_var('CDC_CLICKHOUSE_LAKE_DATABASE', 'raw') }}"
+    tables:
+      - name: cdc_table_event
+        identifier: "{{ env_var('CDC_ICEBERG_NAMESPACE') ~ '.cdc_table_event' if target.type == 'clickhouse' else 'cdc_table_event' }}"
+      - name: public_card
+        identifier: "{{ env_var('CDC_ICEBERG_NAMESPACE') ~ '.public_card' if target.type == 'clickhouse' else 'public_card' }}"
+      - name: public_card_tokens
+        identifier: "{{ env_var('CDC_ICEBERG_NAMESPACE') ~ '.public_card_tokens' if target.type == 'clickhouse' else 'public_card_tokens' }}"
+      - name: public_deck
+        identifier: "{{ env_var('CDC_ICEBERG_NAMESPACE') ~ '.public_deck' if target.type == 'clickhouse' else 'public_deck' }}"
+      - name: public_deck_card
+        identifier: "{{ env_var('CDC_ICEBERG_NAMESPACE') ~ '.public_deck_card' if target.type == 'clickhouse' else 'public_deck_card' }}"
+      - name: public_deck_card_category
+        identifier: "{{ env_var('CDC_ICEBERG_NAMESPACE') ~ '.public_deck_card_category' if target.type == 'clickhouse' else 'public_deck_card_category' }}"
+      - name: public_deck_category
+        identifier: "{{ env_var('CDC_ICEBERG_NAMESPACE') ~ '.public_deck_category' if target.type == 'clickhouse' else 'public_deck_category' }}"
+      - name: public_deck_like
+        identifier: "{{ env_var('CDC_ICEBERG_NAMESPACE') ~ '.public_deck_like' if target.type == 'clickhouse' else 'public_deck_like' }}"
+      - name: public_deck_proposal
+        identifier: "{{ env_var('CDC_ICEBERG_NAMESPACE') ~ '.public_deck_proposal' if target.type == 'clickhouse' else 'public_deck_proposal' }}"
+      - name: public_deck_revision
+        identifier: "{{ env_var('CDC_ICEBERG_NAMESPACE') ~ '.public_deck_revision' if target.type == 'clickhouse' else 'public_deck_revision' }}"
+      - name: public_follow
+        identifier: "{{ env_var('CDC_ICEBERG_NAMESPACE') ~ '.public_follow' if target.type == 'clickhouse' else 'public_follow' }}"
+      - name: public_holding
+        identifier: "{{ env_var('CDC_ICEBERG_NAMESPACE') ~ '.public_holding' if target.type == 'clickhouse' else 'public_holding' }}"
+      - name: public_ingest_deck_failure
+        identifier: "{{ env_var('CDC_ICEBERG_NAMESPACE') ~ '.public_ingest_deck_failure' if target.type == 'clickhouse' else 'public_ingest_deck_failure' }}"
+      - name: public_printing
+        identifier: "{{ env_var('CDC_ICEBERG_NAMESPACE') ~ '.public_printing' if target.type == 'clickhouse' else 'public_printing' }}"
+      - name: public_saved_deck
+        identifier: "{{ env_var('CDC_ICEBERG_NAMESPACE') ~ '.public_saved_deck' if target.type == 'clickhouse' else 'public_saved_deck' }}"
+      - name: cdc_heartbeat
+        identifier: "{{ env_var('CDC_ICEBERG_NAMESPACE') ~ '.cdc_heartbeat' if target.type == 'clickhouse' else 'cdc_heartbeat' }}"
+      - name: cdc_signal
+        identifier: "{{ env_var('CDC_ICEBERG_NAMESPACE') ~ '.cdc_signal' if target.type == 'clickhouse' else 'cdc_signal' }}"

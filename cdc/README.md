@@ -39,7 +39,7 @@ Two more commands help when something goes wrong:
 
 - `pnpm cdc:status` prints the wrapper state, checks that the warehouses are up to date, and exits 1 if there is an alert.
   It never connects to Postgres.
-  Its DuckDB check needs `uv sync --project cdc/dbt` once.
+  Its DuckDB check needs `uv sync --project dbt` once.
 - `pnpm cdc:resume` lets cycles run again after three failed or capped cycles in a row have halted them.
   Only failures after the wrapper has connected to the source count.
 
@@ -103,7 +103,7 @@ ClickHouse treats the namespace and table as one name:
 ```bash
 docker compose -f cdc/docker-compose.yml exec clickhouse \
   clickhouse-client --user maindeck --password maindeck \
-  --query 'SELECT id, name, __op, __source_lsn FROM iceberg.`maindeck_docker.public_card` ORDER BY __source_lsn'
+  --query 'SELECT id, name, __op, __source_lsn FROM raw.`maindeck_docker.public_card` ORDER BY __source_lsn'
 ```
 
 DuckDB on the host:
@@ -113,13 +113,13 @@ INSTALL iceberg;
 LOAD iceberg;
 CREATE SECRET (TYPE s3, KEY_ID 'maindeck', SECRET 'maindeck-local', ENDPOINT 'localhost:9000', URL_STYLE 'path', USE_SSL false, REGION 'us-east-1');
 ATTACH 's3://warehouse/' AS iceberg (TYPE iceberg, ENDPOINT 'http://localhost:8181', AUTHORIZATION_TYPE 'none');
-SELECT id, name, __op, __source_lsn FROM iceberg.maindeck_docker.public_card ORDER BY __source_lsn;
+SELECT id, name, __op, __source_lsn FROM raw.maindeck_docker.public_card ORDER BY __source_lsn;
 ```
 
 - ClickHouse reads a null array as an empty array, and DuckDB reads it as null.
   `pnpm cdc:compare` tolerates this for ClickHouse only.
 - Backfill rows have `__source_snapshot = 'incremental'` and a null `__source_lsn`, so do not use the LSN alone to find the current row.
-  The dbt views in `cdc/dbt` do this correctly.
+  The `stg_*` views in the top-level `dbt` project do this correctly.
 
 ## Configuration
 
@@ -131,7 +131,7 @@ Direct `docker compose` commands ignore `CDC_ENV_FILE`; pass `--env-file <file>`
 `config.env` holds `CDC_EXCLUDED_TABLES`, the only list of tables that are not captured.
 Every other table in `public` is captured.
 
-- `CDC_INSTANCE` is optional and is added as `_<instance>` to the slot, publication, offset file, namespace, state file, and dbt schema.
+- `CDC_INSTANCE` is optional and is added as `_<instance>` to the slot, publication, offset file, namespace, and state file.
   Use it to keep a rehearsal apart from production, which runs with it unset.
 - For Neon, the wrapper state records the project and endpoint ids, and the wrapper refuses to use that state with any others.
 - With `CDC_SOURCE=neon`, the wrapper requires `CDC_CATALOG=basin` and rejects `CDC_WRAPPER_HOST` and `CDC_WRAPPER_PORT`.

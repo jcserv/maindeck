@@ -41,6 +41,7 @@ services:
       - "127.0.0.1:8181:8181"
     environment:
       CATALOG_URI: jdbc:sqlite:/home/iceberg/catalog.db
+      CATALOG_CLIENTS: "1"
       CATALOG_WAREHOUSE: s3://warehouse/
       CATALOG_IO__IMPL: org.apache.iceberg.aws.s3.S3FileIO
       CATALOG_S3_ENDPOINT: http://minio:9000
@@ -105,7 +106,7 @@ services:
       - ./clickhouse/create-iceberg-database.sh:/docker-entrypoint-initdb.d/create-iceberg-database.sh:ro
       - clickhouse_data:/var/lib/clickhouse
     healthcheck:
-      test: ["CMD-SHELL", "clickhouse-client --user maindeck --password maindeck --query 'EXISTS DATABASE iceberg' | grep -qx 1"]
+      test: ["CMD-SHELL", "clickhouse-client --user maindeck --password maindeck --query 'EXISTS DATABASE raw' | grep -qx 1"]
       interval: 5s
       retries: 30
 

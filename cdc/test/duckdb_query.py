@@ -4,7 +4,7 @@ import sys
 
 import duckdb
 
-lake = os.environ.get("CDC_DUCKDB_LAKE_DATABASE", "iceberg")
+lake = os.environ.get("CDC_DUCKDB_LAKE_DATABASE", "raw")
 key_id = os.environ.get("CDC_LOCAL_S3_KEY_ID", "maindeck")
 secret = os.environ["CDC_LOCAL_S3_SECRET"].replace("'", "''")
 

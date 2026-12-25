@@ -9,7 +9,7 @@ import type { CdcConfig } from "#cdc/config";
 const testDir = import.meta.dirname;
 const cdcDir = path.dirname(testDir);
 export const repoDir = path.dirname(cdcDir);
-const dbtDir = path.join(cdcDir, "dbt");
+const dbtDir = path.join(cdcDir, "../dbt");
 const composeFile = path.join(cdcDir, "docker-compose.yml");
 
 const COMMAND_TIMEOUT_MS = 5 * 60_000;
@@ -126,8 +126,7 @@ function createWarehouses(config: CdcConfig) {
     dbtDir,
     process.env["CDC_DUCKDB_PATH"] ?? "cdc.duckdb",
   );
-  const schema =
-    process.env["CDC_DBT_SCHEMA"] ?? `current_state_${config.pipeline}`;
+  const schema = process.env["DBT_SCHEMA"] ?? `staging_${config.pipeline}`;
 
   async function clickhouse(text: string): Promise<Row[]> {
     const host = process.env["CDC_CLICKHOUSE_HOST"] ?? "localhost";
@@ -173,8 +172,8 @@ function createWarehouses(config: CdcConfig) {
 
   function changeLog(warehouse: Warehouse, name: string): string {
     return warehouse === "clickhouse"
-      ? `${process.env["CDC_CLICKHOUSE_LAKE_DATABASE"] ?? "iceberg"}.\`${config.icebergNamespace}.${name}\``
-      : `${process.env["CDC_DUCKDB_LAKE_DATABASE"] ?? "iceberg"}.${config.icebergNamespace}.${name}`;
+      ? `${process.env["CDC_CLICKHOUSE_LAKE_DATABASE"] ?? "raw"}.\`${config.icebergNamespace}.${name}\``
+      : `${process.env["CDC_DUCKDB_LAKE_DATABASE"] ?? "raw"}.${config.icebergNamespace}.${name}`;
   }
 
   async function dbt(
@@ -196,9 +195,14 @@ function createWarehouses(config: CdcConfig) {
         });
       }
       for (const { name, primaryKey } of testTables) {
+        const changeLogName = `public_${name}`;
         await fs.writeFile(
-          path.join(projectDir, "models", `${name}.sql`),
-          `{{ config(meta={'primary_key': ${JSON.stringify(primaryKey)}}) }}\n{{ current_state() }}\n`,
+          path.join(projectDir, "models/staging", `stg_${name}.sql`),
+          `{{ config(meta={'primary_key': ${JSON.stringify(primaryKey)}}) }}\n{{ current_state(source('raw', '${changeLogName}')) }}\n`,
+        );
+        await fs.appendFile(
+          path.join(projectDir, "models/staging/_sources.yml"),
+          `      - name: ${changeLogName}\n        identifier: "{{ env_var('CDC_ICEBERG_NAMESPACE') ~ '.${changeLogName}' if target.type == 'clickhouse' else '${changeLogName}' }}"\n`,
         );
       }
     }
@@ -221,7 +225,7 @@ function createWarehouses(config: CdcConfig) {
               projectDir,
             ],
             cwd: dbtDir,
-            env: { ...env, CDC_DUCKDB_PATH: duckdbFile },
+            env: { ...env, CDC_DUCKDB_PATH: duckdbFile, DBT_SCHEMA: schema },
           }).finished;
           if (result.code === 0) return true;
           if (result.output.includes("Could not set lock")) return false;
@@ -236,7 +240,7 @@ function createWarehouses(config: CdcConfig) {
   }
 
   async function dropView(name: string): Promise<void> {
-    await clickhouse(`drop view if exists ${schema}.${name}`);
+    await clickhouse(`drop view if exists ${schema}.stg_${name}`);
     await run("uv", {
       args: [
         "run",
@@ -248,7 +252,7 @@ function createWarehouses(config: CdcConfig) {
         "import duckdb, sys; duckdb.connect(sys.argv[1]).execute(f'drop view if exists {sys.argv[2]}.{sys.argv[3]}')",
         duckdbFile,
         schema,
-        name,
+        `stg_${name}`,
       ],
     });
   }

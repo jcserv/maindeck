@@ -159,7 +159,7 @@ describe("checkMigrations", () => {
     [`ALTER TYPE "zone" RENAME VALUE 'MAINBOARD' TO 'MAIN';`, "Backfill"],
     [
       `CREATE TABLE "sale" ("id" INTEGER);`,
-      "Run pnpm cdc:setup right after the migration and add a dbt model in cdc/dbt/models/, as section 6 of docs/runbook/cdc.md describes; to keep the table out, add it to CDC_EXCLUDED_TABLES in cdc/config.env",
+      "Run pnpm cdc:setup right after the migration and add a dbt model in dbt/models/staging/, as section 6 of docs/runbook/cdc.md describes; to keep the table out, add it to CDC_EXCLUDED_TABLES in cdc/config.env",
     ],
   ])("flags %s", async (sql, action) => {
     const [finding, ...rest] = await check(sql);
@@ -191,7 +191,7 @@ describe("checkMigrations", () => {
   ])("flags a primary key change, however the key was named: %s", async (sql, expected) => {
     const findings = await check(sql);
     expect(findings.map((f) => f.classification)).toEqual(expected);
-    expect(findings.at(-1)?.action).toMatch(/primary_key.*cdc\/dbt\/models\//);
+    expect(findings.at(-1)?.action).toMatch(/primary_key.*dbt\/models\/staging\//);
   });
 
   it("passes primary key changes on uncaptured tables", async () => {

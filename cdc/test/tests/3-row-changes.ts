@@ -86,7 +86,7 @@ async function run(h: Harness): Promise<void> {
       await h.verify();
       await h.expectInViews(
         `select note, case when amount = 7 then 'seven' when amount is not null then 'other' end
-         from {schema}.${table} order by id`,
+         from {schema}.stg_${table} order by id`,
         [
           [null, null],
           [null, null],

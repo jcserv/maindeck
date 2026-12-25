@@ -266,6 +266,14 @@ Test 3 covers both cases: a primary key change, and several changes to one row i
 ## 5. dbt model design
 
 One macro, one view per table, two targets.
+The dbt project lives in the top-level `dbt/` directory, outside `cdc/`, and is the only place that knows about layers above the change logs.
+
+- **`raw`.** The change logs that Debezium lands, attached in each warehouse as the database `raw` and declared as the dbt source `raw`.
+  The CDC project ends here.
+- **`staging`.** One `stg_<table>` view per captured table, which collapses its change log to the current state.
+- **Marts.** Analytics models go in the same project and select from the `stg_*` views, never from `raw`.
+
+The namespace to read comes from `CDC_ICEBERG_NAMESPACE`, which is required.
 The primary key comes from model config and may be composite.
 
 ```sql
@@ -299,7 +307,7 @@ with changes as (
 select {{ columns }} from ranked where final_rank = 1 and __op <> 'd'
 ```
 
-This is a simplified form of `cdc/dbt/macros/current_state.sql`.
+This is a simplified form of `dbt/macros/current_state.sql`.
 
 - **Three kinds of row.**
   Inserts, updates, and deletes are `streamed`.
@@ -324,7 +332,7 @@ This is a simplified form of `cdc/dbt/macros/current_state.sql`.
   - The others check for deleted keys, duplicate keys, unavailable-value placeholders, and views that do not match their change logs.
 - **Evidence.** `dbt run` and `dbt test` pass on both targets against the local stack, with equal checksums afterwards **(measured)**.
   A transaction open across a whole backfill wins over the backfill rows, and a full re-snapshot is correct with transactions open while its slot was created **(measured)**.
-  The offline fixture in `cdc/dbt/fixture/check.py` covers the same ranking without the stack.
+  The offline fixture in `dbt/fixture/check.py` covers the same ranking without the stack.
 - **`{{ columns }}`** is read from the warehouse at build time. Views may fix their column list when created, so `dbt run` follows every migration, and also the first appearance of `__source_snapshot` in a change log.
 - **Views, not incremental tables.** Under 1 GB, recomputing is cheap and removes a scheduler and a class of state bugs. Switch a model to incremental if a query exceeds 5 seconds or MotherDuck compute passes 5 hours a month.
 
@@ -425,7 +433,7 @@ In `drain` mode they therefore run only inside a cycle, while the compute is alr
 `pnpm cdc:cycle` does not, so `status` needs its own schedule, for example daily.
 
 - **Warehouses.** ClickHouse is read over HTTP, read-only.
-  DuckDB or MotherDuck is read through the Python in `cdc/dbt/.venv`, which `uv sync --project cdc/dbt` creates.
+  DuckDB or MotherDuck is read through the Python in `dbt/.venv`, which `uv sync --project dbt` creates.
 - **Columns.** The check compares each change log with the table and column list that a completed cycle or the daemon saved in the state file.
   A missing column with no later row prints `Pending`, because nothing could have carried it to Iceberg yet.
 - **R2.** With `CDC_CATALOG=basin`, the check reads Cloudflare's GraphQL Analytics API with `CDC_CLOUDFLARE_ANALYTICS_TOKEN`.

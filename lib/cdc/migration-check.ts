@@ -57,9 +57,9 @@ const REPLACE_COLUMN = "Add a new column, backfill, drop the old one";
 const DECLARE_PRECISION = "Declare the numeric with a precision and scale";
 const EXCLUDE_COLUMN = "Add the column to debezium.source.column.exclude.list";
 const CAPTURE_TABLE =
-  "Run pnpm cdc:setup right after the migration and add a dbt model in cdc/dbt/models/, as section 6 of docs/runbook/cdc.md describes; to keep the table out, add it to CDC_EXCLUDED_TABLES in cdc/config.env";
+  "Run pnpm cdc:setup right after the migration and add a dbt model in dbt/models/staging/, as section 6 of docs/runbook/cdc.md describes; to keep the table out, add it to CDC_EXCLUDED_TABLES in cdc/config.env";
 const UPDATE_PRIMARY_KEY =
-  "Update primary_key in the table's dbt model in cdc/dbt/models/, then rebuild views";
+  "Update primary_key in the table's dbt model in dbt/models/staging/, then rebuild views";
 const EXTEND_CHECK =
   "Section 6 of docs/CDC_ICEBERG_SPEC.md has no rule for this: decide how the change log handles it, then add the rule to lib/cdc/migration-check.ts";
 

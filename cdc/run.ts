@@ -223,9 +223,9 @@ async function runDuckDbQuery(
   request: DuckDbRequest,
   timeout: number,
 ): Promise<string> {
-  const python = path.join(cdcDir, "dbt/.venv/bin/python");
+  const python = path.join(cdcDir, "../dbt/.venv/bin/python");
   if (!existsSync(python)) {
-    throw new Error(`${python} is missing; run uv sync --project cdc/dbt`);
+    throw new Error(`${python} is missing; run uv sync --project dbt`);
   }
   const query = execFileAsync(python, [path.join(cdcDir, "duckdb-query.py")], {
     timeout,

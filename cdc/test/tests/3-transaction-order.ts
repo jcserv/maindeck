@@ -24,7 +24,7 @@ async function run(h: Harness): Promise<void> {
   await h.drain();
   await h.verify();
   await h.expectInViews(
-    "select oracle_text from {schema}.card where id between 900001 and 900004 order by id",
+    "select oracle_text from {schema}.stg_card where id between 900001 and 900004 order by id",
     [["five"], ["reinserted"], ["v0"]],
   );
 }

@@ -10,7 +10,7 @@ describe("createClickHouseWarehouse", () => {
     url: "http://localhost:8123/",
     user: "reader",
     password: "secret",
-    lakeDatabase: "iceberg",
+    lakeDatabase: "raw",
   };
   const respondingWith = (respond: () => Response) =>
     createClickHouseWarehouse(settings, "maindeck_docker_a", async () =>
@@ -72,7 +72,7 @@ describe("createClickHouseWarehouse", () => {
 describe("createDuckDbWarehouse", () => {
   const local = {
     lake: "local",
-    lakeDatabase: "iceberg",
+    lakeDatabase: "raw",
     s3KeyId: "key",
     s3Secret: "it's",
   } as const;
@@ -98,7 +98,7 @@ describe("createDuckDbWarehouse", () => {
       new Map([["public_card", new Set(["id"])]]),
     );
     expect(requests[1]?.sql).toContain(
-      '(DESCRIBE "iceberg"."ns"."public_card") UNION ALL ',
+      '(DESCRIBE "raw"."ns"."public_card") UNION ALL ',
     );
     const empty = recording([]);
     expect(
@@ -109,7 +109,7 @@ describe("createDuckDbWarehouse", () => {
   it("attaches every direct catalog read-only and escapes its secret", async () => {
     const basin = {
       lake: "basin",
-      lakeDatabase: "iceberg",
+      lakeDatabase: "raw",
       catalogUri: "https://catalog.cloudflarestorage.com/a/b",
       warehouse: "a_b",
       token: "it's",
@@ -127,7 +127,7 @@ describe("createDuckDbWarehouse", () => {
   it("connects to MotherDuck without naming a database it could create", async () => {
     const { requests, run } = recording([]);
     await createDuckDbWarehouse(
-      { lake: "motherduck", lakeDatabase: "iceberg", token: "md-secret" },
+      { lake: "motherduck", lakeDatabase: "raw", token: "md-secret" },
       "ns",
       run,
     ).newestFence();
@@ -140,7 +140,7 @@ describe("createDuckDbWarehouse", () => {
 
   it("removes the secret from a failure", async () => {
     const warehouse = createDuckDbWarehouse(
-      { lake: "motherduck", lakeDatabase: "iceberg", token: "md-secret" },
+      { lake: "motherduck", lakeDatabase: "raw", token: "md-secret" },
       "ns",
       async () => {
         throw new Error("bad token md-secret");

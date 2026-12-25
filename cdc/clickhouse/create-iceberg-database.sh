@@ -13,7 +13,7 @@ case "$CDC_CATALOG" in
       exit 1
     fi
     engine_args="'${CDC_CATALOG_URI}'"
-    settings="catalog_credential = '${CDC_CATALOG_READ_TOKEN}', vended_credentials = true"
+    settings="auth_header = 'Authorization: Bearer ${CDC_CATALOG_READ_TOKEN}', vended_credentials = true"
     ;;
   *)
     echo "CDC_CATALOG must be local or basin, got '$CDC_CATALOG'" >&2
@@ -21,10 +21,26 @@ case "$CDC_CATALOG" in
     ;;
 esac
 
-clickhouse-client --user "$CLICKHOUSE_USER" --password "$CLICKHOUSE_PASSWORD" --multiquery <<SQL
-SET allow_database_iceberg = 1;
-DROP DATABASE IF EXISTS iceberg;
-CREATE DATABASE iceberg
+database="${CDC_CLICKHOUSE_LAKE_DATABASE:-raw}"
+drop_sql="DROP DATABASE IF EXISTS \`${database}\`"
+create_sql="CREATE DATABASE \`${database}\`
 ENGINE = DataLakeCatalog($engine_args)
-SETTINGS catalog_type = 'rest', warehouse = '${CDC_CATALOG_WAREHOUSE}', $settings;
+SETTINGS catalog_type = 'rest', warehouse = '${CDC_CATALOG_WAREHOUSE}', $settings"
+
+if [[ -n "${CDC_CLICKHOUSE_HOST:-}" ]]; then
+  : "${CDC_CLICKHOUSE_PASSWORD:?is required when CDC_CLICKHOUSE_HOST is set}"
+  scheme=http
+  if [[ "${CDC_CLICKHOUSE_SECURE:-false}" == "true" ]]; then scheme=https; fi
+  url="${scheme}://${CDC_CLICKHOUSE_HOST}:${CDC_CLICKHOUSE_PORT:-8123}/?allow_database_iceberg=1"
+  for sql in "$drop_sql" "$create_sql"; do
+    curl --silent --show-error --fail-with-body --max-time 60 \
+      --config <(printf 'user = "%s:%s"\n' "${CDC_CLICKHOUSE_USER:-maindeck}" "$CDC_CLICKHOUSE_PASSWORD") \
+      --data-binary "$sql" "$url"
+  done
+else
+  clickhouse-client --user "$CLICKHOUSE_USER" --password "$CLICKHOUSE_PASSWORD" --multiquery <<SQL
+SET allow_database_iceberg = 1;
+$drop_sql;
+$create_sql;
 SQL
+fi

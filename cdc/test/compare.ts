@@ -220,7 +220,7 @@ function relation(
   table: CapturedTable,
   lastFenceId: string | null,
 ): string {
-  if (table.schema === "public") return `${stack.schema}.${table.name}`;
+  if (table.schema === "public") return `${stack.schema}.stg_${table.name}`;
   const columns = table.columns.map(({ name }) => name).join(", ");
   return `(select distinct ${columns} from ${stack.changeLog(warehouse, `${table.schema}_${table.name}`)}${fenceFilter(table, lastFenceId)}) as log`;
 }

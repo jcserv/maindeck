@@ -41,6 +41,9 @@ Copy `.env.example` to `.env` and fill in at minimum:
 - `RESEND_API_KEY`, `EMAIL_FROM`
 - `BLOB_READ_WRITE_TOKEN` (only if `STAGING_DRIVER=blob`)
 
+The app loads this root `.env` from `apps/maindeck/next.config.ts`.
+Restart `pnpm dev` after editing it, because the dev server only watches env files inside `apps/maindeck`.
+
 ### 2. services + deps
 
 ```bash
@@ -57,12 +60,35 @@ pnpm wf:dev             # (separate terminal) vercel workflow dev server
 curl -X POST -H "Authorization: Bearer $CRON_SECRET" http://localhost:3000/api/ingest # ingest data from scryfall
 ```
 
+## workspace layout 🗂️
+
+This is a pnpm workspace.
+Packages ship TypeScript source, so there is no build step between them.
+
+| path | package | contents |
+| ---- | ------- | -------- |
+| `apps/maindeck` | `maindeck` | the Next.js app, including the ingest workflows |
+| `apps/cdc` | `@maindeck/cdc` | change data capture from Postgres to Iceberg ([readme](./apps/cdc/README.md)) |
+| `packages/lib` | `@maindeck/lib` | core domain: cards, decks, formats, search, ingestion |
+| `packages/db` | `@maindeck/db` | Prisma schema, migrations, and client |
+| `packages/utils` | `@maindeck/utils` | env, HTTP, telemetry, and other shared helpers |
+| `packages/adapters/*` | `@maindeck/adapter-*` | one client per external service |
+| `dbt` | none | dbt models over the CDC change logs |
+
+Run scripts from the repo root.
+To run a script or add a dependency in one package, use a filter:
+
+```bash
+pnpm --filter @maindeck/lib test
+pnpm --filter maindeck add <package>
+```
+
 ## scripts 🧪
 
 ```bash
-pnpm test               # vitest
+pnpm test               # vitest, every package
 pnpm lint               # eslint
-pnpm typecheck          # tsc --noEmit
+pnpm typecheck          # tsc --noEmit in every package
 pnpm db:studio          # prisma studio
 pnpm analyze            # bundle analyzer
 ```

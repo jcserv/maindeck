@@ -1,0 +1,16 @@
+{
+  "name": "@maindeck/utils",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": { "./*": "./src/*.ts" },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "server-only": "^0.0.1",
+    "zod": "catalog:"
+  }
+}

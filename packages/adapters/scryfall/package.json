@@ -1,0 +1,19 @@
+{
+  "name": "@maindeck/adapter-scryfall",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./*": "./src/*.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@maindeck/utils": "workspace:*",
+    "stream-json": "^2.1.0",
+    "zod": "catalog:"
+  }
+}

@@ -31,5 +31,5 @@ jobs:
       - uses: actions/upload-artifact@v7
         with:
           name: bundle-analysis
-          path: .next/analyze
+          path: apps/maindeck/.next/analyze
           retention-days: 30

@@ -8,7 +8,7 @@ The North Star: **the next page should already be loaded by the time the user cl
 
 ## 1. Navigate before the click
 
-All in-app navigation must go through the wrapper at `app/_components/link.tsx`. **Never import `next/link` directly** outside that file.
+All in-app navigation must go through the wrapper at `apps/maindeck/app/_components/link.tsx`. **Never import `next/link` directly** outside that file.
 
 It does four things `next/link` doesn't:
 
@@ -19,7 +19,7 @@ It does four things `next/link` doesn't:
 
 ### Bound your client-side caches
 
-Module-level caches are fine; **unbounded** module-level caches are not. `imageCache` and `seen` in `app/_components/prefetch-image.ts` are 100-entry LRUs. Any new long-lived dedupe map you add to a SPA session should be bounded the same way.
+Module-level caches are fine; **unbounded** module-level caches are not. `imageCache` and `seen` in `apps/maindeck/app/_components/prefetch-image.ts` are 100-entry LRUs. Any new long-lived dedupe map you add to a SPA session should be bounded the same way.
 
 ### Prefer inline manifests over the prefetch endpoint
 
@@ -41,15 +41,15 @@ In hot card components (see `card-tile.tsx`), use `getImageProps` from `next/ima
 
 ## 2. Server rendering: Cache Components, not ad-hoc caches
 
-`next.config.ts` has `cacheComponents: true`. This replaces PPR + `unstable_cache` + per-segment `revalidate`. The rules:
+`apps/maindeck/next.config.ts` has `cacheComponents: true`. This replaces PPR + `unstable_cache` + per-segment `revalidate`. The rules:
 
-- **Don't use `export const revalidate`, `export const dynamic`, or `unstable_cache`.** Use `'use cache'` + `cacheLife()` + `cacheTag()` instead. (See `node_modules/next/dist/docs/01-app/03-api-reference/05-config/01-next-config-js/cacheComponents.md`.)
+- **Don't use `export const revalidate`, `export const dynamic`, or `unstable_cache`.** Use `'use cache'` + `cacheLife()` + `cacheTag()` instead. (See `apps/maindeck/node_modules/next/dist/docs/01-app/03-api-reference/05-config/01-next-config-js/cacheComponents.md`.)
 - **Wrap dynamic UI in `<Suspense>`** so the static shell flushes immediately and dynamic holes stream in.
 - **Mutations are Server Actions, not API routes.** Use `updateTag(...)` for same-request invalidation, `revalidateTag(...)` for background.
 
 We dropped a Redis cache layer in favor of this model (commit `2da6dee`). Card searches use `'use cache' + cacheTag("card-search")` and the ingest worker calls `revalidateTag("card-search")` instead of bumping a Redis version key. **Don't reach for Redis (or any external KV) for read-through caching of route data** — Cache Components fronts hot reads via `'use cache'` boundaries on route segments and is the source of truth.
 
-The image-manifest route (`app/api/prefetch-images/[...rest]/route.ts`) demonstrates the pattern for an effectively-static endpoint: an inner `'use cache'` function with `cacheLife("max")` wraps the HTML fetch + parse, and the route handler is a thin shell.
+The image-manifest route (`apps/maindeck/app/api/prefetch-images/[...rest]/route.ts`) demonstrates the pattern for an effectively-static endpoint: an inner `'use cache'` function with `cacheLife("max")` wraps the HTML fetch + parse, and the route handler is a thin shell.
 
 ---
 
@@ -63,7 +63,7 @@ Streaming dynamic content into a zero-height fallback **causes CLS**. Every `<Su
 </Suspense>
 ```
 
-The `DeckTokens` row is 240px when populated; the fallback reserves 240px. If you don't know the exact height, use a skeleton with explicit `h-[Npx]` blocks (see `app/(ui)/decks/loading.tsx`). A `h-5` placeholder is almost always wrong.
+The `DeckTokens` row is 240px when populated; the fallback reserves 240px. If you don't know the exact height, use a skeleton with explicit `h-[Npx]` blocks (see `apps/maindeck/app/(ui)/decks/loading.tsx`). A `h-5` placeholder is almost always wrong.
 
 This applies to every streaming boundary: auth chip in the header, recent-deck strip, search results, hero card fan, etc.
 
@@ -85,11 +85,11 @@ When you add a new heavy interactive feature, ask: **does every visitor need thi
 
 ### Split by intent
 
-For interactive UI that is _present_ for everyone but rarely _used_ on first paint (header search, command palettes, complex dialogs), wrap a deferred client shell that lazy-imports the real component on `focus` / `mousedown` / global keybind. See `app/_components/header-search-bar-deferred.tsx`. The fallback is a static input that looks identical; the ~150 KiB interactive bar loads only on intent.
+For interactive UI that is _present_ for everyone but rarely _used_ on first paint (header search, command palettes, complex dialogs), wrap a deferred client shell that lazy-imports the real component on `focus` / `mousedown` / global keybind. See `apps/maindeck/app/_components/header-search-bar-deferred.tsx`. The fallback is a static input that looks identical; the ~150 KiB interactive bar loads only on intent.
 
 ### Defer expensive computation to on-demand
 
-Don't compute on render what the user might never see. Deck export serialization (`toPlainText`, `toArena`, `toMaindeckJson`) ran on every deck page render even though most users never open the export dialog. We moved it into a server action that runs on first dialog open (`lib/deck-io/export-action.ts`). Apply the same lens to: PDF generation, CSV builds, "share" previews, anything serializing >1KB of derived state.
+Don't compute on render what the user might never see. Deck export serialization (`toPlainText`, `toArena`, `toMaindeckJson`) ran on every deck page render even though most users never open the export dialog. We moved it into a server action that runs on first dialog open (`apps/maindeck/app/_actions/deck/export.ts`). Apply the same lens to: PDF generation, CSV builds, "share" previews, anything serializing >1KB of derived state.
 
 ---
 
@@ -101,7 +101,7 @@ Don't compute on render what the user might never see. Deck export serialization
 
 ## 6. Images and assets
 
-`next.config.ts` settings, all required:
+`apps/maindeck/next.config.ts` settings, all required:
 
 ```ts
 images: {
@@ -137,7 +137,7 @@ Including thumbnails. Even small images benefit from format negotiation, respons
 
 ## 7. Third-party hops, fonts, and chrome
 
-- **Proxy analytics through same-origin rewrites** (`next.config.ts → rewrites`). `/insights/vitals.js`, `/insights/events.js`, `/hfi/*` all proxy to `vercel-insights.com`. No extra DNS / TLS handshake, bypasses ad blockers, no third-party render-blocking script.
+- **Proxy analytics through same-origin rewrites** (`apps/maindeck/next.config.ts → rewrites`). `/insights/vitals.js`, `/insights/events.js`, `/hfi/*` all proxy to `vercel-insights.com`. No extra DNS / TLS handshake, bypasses ad blockers, no third-party render-blocking script.
 - **Fonts via `next/font`** — Geist Sans + Mono are self-hosted, subset, and loaded with `font-display: swap`. Zero CLS, zero FOIT, no third-party hostname. Don't `<link>` to Google Fonts directly.
 - **Fixed header / footer with explicit heights** — when content streams in below, the chrome doesn't shift.
 
@@ -147,7 +147,7 @@ Including thumbnails. Even small images benefit from format negotiation, respons
 
 When the answer to any of these is "no" or "I don't know," stop and fix it.
 
-- [ ] Did I import `<Link>` from `app/_components/link.tsx`?
+- [ ] Did I import `<Link>` from `apps/maindeck/app/_components/link.tsx`?
 - [ ] If the destination has predictable images, am I passing a `prefetchManifest`?
 - [ ] If this is a hot card-style component on a listing, am I pre-warming the next page's hero with `getImageProps`?
 - [ ] Are my `<Suspense fallback>` heights matching the rendered content (no CLS)?

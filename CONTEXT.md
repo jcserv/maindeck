@@ -24,11 +24,11 @@ A **Card** Wizards has flagged as power-shifting in Commander. The boolean drive
 The set of mana symbols (W/U/B/R/G) a **Card** is permitted to play under in singleton formats. Distinct from `colors`, which is just what's printed in the cost.
 
 **Universes Beyond**:
-Wizards' branding for **Printings** built around non-Magic IP (Lord of the Rings, Warhammer 40K, Fallout, …). Scryfall exposes no single flag and `Printing` doesn't store `set_type`, so maindeck detects it by a curated set of UB set codes (`lib/card/universes-beyond.ts`); `sld` (Secret Lair) is deliberately excluded as a mixed product. Drives the "No Universes Beyond" **printing heuristic**.
+Wizards' branding for **Printings** built around non-Magic IP (Lord of the Rings, Warhammer 40K, Fallout, …). Scryfall exposes no single flag and `Printing` doesn't store `set_type`, so maindeck detects it by a curated set of UB set codes (`packages/lib/src/card/universes-beyond.ts`); `sld` (Secret Lair) is deliberately excluded as a mixed product. Drives the "No Universes Beyond" **printing heuristic**.
 _Avoid_: UB (in prose), non-Magic.
 
 **Printing heuristic**:
-A rule for bulk-reselecting the pinned **Printing** of every **DeckCard** in a **Deck**: `cheapest`, `most-expensive`, or `no-universes-beyond` (`lib/card/printing-heuristics.ts`). Cards with no matching alternative are left untouched, and price heuristics only repin **DeckCards** that already pin a **Printing**.
+A rule for bulk-reselecting the pinned **Printing** of every **DeckCard** in a **Deck**: `cheapest`, `most-expensive`, or `no-universes-beyond` (`packages/lib/src/card/printing-heuristics.ts`). Cards with no matching alternative are left untouched, and price heuristics only repin **DeckCards** that already pin a **Printing**.
 
 ### Decks
 
@@ -46,7 +46,7 @@ Where a **DeckCard** sits inside a **Deck**: `MAINBOARD`, `SIDEBOARD`, `CONSIDER
 _Avoid_: maybeboard (use `CONSIDERING`), board (ambiguous with mainboard).
 
 **Companion**:
-A **Card** placed in the `COMPANION` **Zone** whose deckbuilding restriction the rest of the deck (`MAINBOARD` + `COMMANDER`) must satisfy. There is a fixed set of ten companions; each restriction is a condition from the card's oracle text (e.g. Lurrus: every permanent has mana value ≤ 2). The restrictions are **not** present in Scryfall's structured data — only the `Companion` keyword is — so they are encoded as a name-keyed predicate registry in `lib/deck/legality/companions.ts` and validated as part of `fullLegality`.
+A **Card** placed in the `COMPANION` **Zone** whose deckbuilding restriction the rest of the deck (`MAINBOARD` + `COMMANDER`) must satisfy. There is a fixed set of ten companions; each restriction is a condition from the card's oracle text (e.g. Lurrus: every permanent has mana value ≤ 2). The restrictions are **not** present in Scryfall's structured data — only the `Companion` keyword is — so they are encoded as a name-keyed predicate registry in `packages/lib/src/deck/legality/companions.ts` and validated as part of `fullLegality`.
 
 **Category**:
 A user-defined free-text grouping within the `MAINBOARD` **Zone** (e.g. "Ramp", "Removal").

@@ -59,6 +59,11 @@ export function assertSlotUsable(
       `Replication slot is ${missing ? "missing" : "lost"}; follow "Full Re-snapshot" in docs/runbook/cdc.md, which includes moving the wrapper state file for this source aside`,
     );
   }
+  if (state.slotSeen && !state.snapshotCompleted) {
+    throw new Error(
+      'The first snapshot did not complete, and repeating it can keep rows that were deleted in between; follow "Full Re-snapshot" in docs/runbook/cdc.md',
+    );
+  }
 }
 
 export function haltReason(state: CdcState): string | null {

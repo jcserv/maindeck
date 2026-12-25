@@ -48,10 +48,17 @@ const migrations = readdirSync(join(ROOT, MIGRATIONS), { withFileTypes: true })
     sql: readFileSync(join(ROOT, MIGRATIONS, name, "migration.sql"), "utf8"),
   }));
 
+const models = new Set(
+  readdirSync(join(ROOT, "dbt/models/staging"))
+    .filter((file) => file.startsWith("stg_") && file.endsWith(".sql"))
+    .map((file) => `public.${file.slice("stg_".length, -".sql".length)}`),
+);
+
 const findings = (
   await checkMigrations(
     migrations,
     (table) => table.startsWith("public.") && !excluded.has(table),
+    (table) => models.has(table),
   )
 ).filter(({ migration }) => changed.has(migration));
 

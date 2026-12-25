@@ -32,15 +32,23 @@ if [[ -n "${CDC_CLICKHOUSE_HOST:-}" ]]; then
   scheme=http
   if [[ "${CDC_CLICKHOUSE_SECURE:-false}" == "true" ]]; then scheme=https; fi
   url="${scheme}://${CDC_CLICKHOUSE_HOST}:${CDC_CLICKHOUSE_PORT:-8123}/?allow_database_iceberg=1"
-  for sql in "$drop_sql" "$create_sql"; do
+  run_sql() {
     curl --silent --show-error --fail-with-body --max-time 60 \
       --config <(printf 'user = "%s:%s"\n' "${CDC_CLICKHOUSE_USER:-maindeck}" "$CDC_CLICKHOUSE_PASSWORD") \
-      --data-binary "$sql" "$url"
-  done
+      --data-binary "$1" "$url"
+  }
 else
-  clickhouse-client --user "$CLICKHOUSE_USER" --password "$CLICKHOUSE_PASSWORD" --multiquery <<SQL
-SET allow_database_iceberg = 1;
-$drop_sql;
-$create_sql;
-SQL
+  run_sql() {
+    clickhouse-client --user "$CLICKHOUSE_USER" --password "$CLICKHOUSE_PASSWORD" \
+      --allow_database_iceberg=1 --query "$1"
+  }
 fi
+
+engine="$(run_sql "SELECT engine FROM system.databases WHERE name = '${database}'")"
+if [[ -n "$engine" && "$engine" != "DataLakeCatalog" ]]; then
+  echo "Database '${database}' has engine ${engine}, not DataLakeCatalog, so it will not be dropped; set CDC_CLICKHOUSE_LAKE_DATABASE to another name" >&2
+  exit 1
+fi
+
+run_sql "$drop_sql"
+run_sql "$create_sql"

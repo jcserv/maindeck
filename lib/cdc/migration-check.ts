@@ -45,6 +45,7 @@ interface PrimaryKey {
 
 interface Context {
   isCaptured: (table: string) => boolean;
+  hasModel: (table: string) => boolean;
   columns: Map<string, Map<string, ColumnType>>;
   enums: Set<string>;
   primaryKeys: Map<string, PrimaryKey>;
@@ -58,6 +59,8 @@ const DECLARE_PRECISION = "Declare the numeric with a precision and scale";
 const EXCLUDE_COLUMN = "Add the column to debezium.source.column.exclude.list";
 const CAPTURE_TABLE =
   "Run pnpm cdc:setup right after the migration and add a dbt model in dbt/models/staging/, as section 6 of docs/runbook/cdc.md describes; to keep the table out, add it to CDC_EXCLUDED_TABLES in cdc/config.env";
+const CHECK_COLUMN =
+  "Confirm the column may leave Postgres; if not, add it to debezium.source.column.exclude.list";
 const UPDATE_PRIMARY_KEY =
   "Update primary_key in the table's dbt model in dbt/models/staging/, then rebuild views";
 const EXTEND_CHECK =
@@ -249,7 +252,7 @@ function addColumn(ctx: Context, table: string, column: ColumnDef): Outcome {
     );
   }
   if (isPrimaryKey) return flag(`${label}: add primary key column`, UPDATE_PRIMARY_KEY);
-  return pass(`${label}: add column`);
+  return flag(`${label}: add column`, CHECK_COLUMN);
 }
 
 function changeColumnType(ctx: Context, table: string, name: string, column: ColumnDef): Outcome {
@@ -340,7 +343,7 @@ function classifyCreateTable(ctx: Context, statement: CreateStmt): Outcome[] {
     ...blocked,
     inheritsColumns
       ? unclassified(`${table}: create table with columns defined elsewhere`)
-      : flag(`${table}: create table`, CAPTURE_TABLE),
+      : (ctx.hasModel(table) ? flag : block)(`${table}: create table`, CAPTURE_TABLE),
   ];
 }
 
@@ -490,15 +493,17 @@ async function classifySql(ctx: Context, sql: string): Promise<StatementOutcome[
  * Classifies every statement by its effect on the change log, per section 6 of
  * docs/CDC_ICEBERG_SPEC.md. `migrations` must be the full history in order: a
  * type change can only be judged against the type earlier migrations gave the
- * column. `isCaptured` receives schema-qualified table names.
+ * column. `isCaptured` and `hasModel` receive schema-qualified table names.
  */
 export async function checkMigrations(
   migrations: readonly Migration[],
   isCaptured: (table: string) => boolean,
+  hasModel: (table: string) => boolean,
 ): Promise<Finding[]> {
   const temporaryTables = new Set<string>();
   const ctx: Context = {
     isCaptured: (table) => !temporaryTables.has(table) && isCaptured(table),
+    hasModel,
     columns: new Map(),
     enums: new Set(),
     primaryKeys: new Map(),

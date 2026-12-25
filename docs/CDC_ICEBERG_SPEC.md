@@ -354,7 +354,7 @@ The alternative, running translated migrations against Iceberg from CI, was reje
 
 | Change | What happens | Action |
 |---|---|---|
-| Add column, no default | Column added on the next changed row | None |
+| Add column, no default | Column added on the next changed row | CI flags it, so someone confirms the column may leave Postgres |
 | Add column with default | Same, but Postgres does not rewrite existing rows, so older log rows read null until a backfill **(measured)** | Backfill |
 | Rename column | New column added; old one stays and goes null [3] | Backfill, rebuild views |
 | Drop column | Column stays, null for new rows [3] | Rebuild views |
@@ -362,7 +362,7 @@ The alternative, running translated migrations against Iceberg from CI, was reje
 | Incompatible type change | **The sink rejects it (measured)** and Debezium stops streaming; the wrapper stops the container and fails the cycle | CI blocks it: add a new column, backfill, drop the old one. If one gets through, [runbook section 7](runbook/cdc.md#7-recover-from-an-incompatible-type-change) recovers the table **(measured)** |
 | Enum `ADD VALUE` | New string appears **(measured)** | None |
 | Enum `RENAME VALUE` | No row events, so old rows keep the old label until a backfill **(measured)** | Backfill |
-| Create table | Captured by default, but **no table is written after the next Debezium start until `pnpm cdc:setup` has run** **(measured)** | Run setup right after the migration, add a dbt model, reattach MotherDuck |
+| Create table | Captured by default, but **no table is written after the next Debezium start until `pnpm cdc:setup` has run** **(measured)** | Run setup right after the migration, add a dbt model, reattach MotherDuck; CI blocks a new table with neither a model nor an exclusion |
 | Truncate | Event dropped [2]; marker row written | None, unless a backfill of the table is running; see section 5 |
 | Add or drop a primary key constraint | The view still groups by the old key | Update `primary_key` in the dbt model, rebuild views |
 | Drop or rename a primary key column | As for any other column, and the view still groups by the old key | Update `primary_key` in the dbt model, rebuild views; after a rename, also backfill |
@@ -389,7 +389,7 @@ Any column drop or rename on that table therefore carries the `primary_key` acti
 | Three failed or capped cycles in a row, counted from the connection to the source | Fix the cause, then run `pnpm cdc:resume` **(measured)**. |
 | Sink stopped by a bad type change | The wrapper stops Debezium. Insert a reset marker under a `SHARE` lock, drop the Iceberg table, restart, backfill **(measured)**. That table's history is lost. |
 | Slot lost, or WAL cap exceeded | Full re-snapshot, below. |
-| Initial snapshot interrupted and restarted | Full re-snapshot, below, because keys deleted in between can remain **(inferred)**. |
+| Initial snapshot interrupted and restarted | Full re-snapshot, below, because keys deleted in between can remain **(inferred)**. The wrapper refuses to repeat the snapshot. |
 
 **Full re-snapshot**, in this order:
 

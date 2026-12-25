@@ -28,10 +28,12 @@ const BASE: Migration = {
 async function check(
   sql: string,
   isCaptured: (table: string) => boolean = () => true,
+  hasModel: (table: string) => boolean = () => true,
 ): Promise<Finding[]> {
   const findings = await checkMigrations(
     [BASE, { name: "1_change", sql }],
     isCaptured,
+    hasModel,
   );
   return findings.filter((f) => f.migration === "1_change");
 }
@@ -131,7 +133,7 @@ describe("checkMigrations", () => {
       "unclassified",
       "pass",
       "block",
-      "pass",
+      "flag",
       "pass",
     ]);
   });
@@ -165,6 +167,15 @@ describe("checkMigrations", () => {
     const [finding, ...rest] = await check(sql);
     expect(finding).toMatchObject({ classification: "flag", action });
     expect(rest).toEqual([]);
+  });
+
+  it("blocks a new captured table that has no dbt model", async () => {
+    const sql = `CREATE TABLE "api_token" ("id" INTEGER);`;
+    const [finding] = await check(sql, () => true, () => false);
+    expect(finding?.classification).toBe("block");
+    expect(await check(sql, () => false, () => false)).toMatchObject([
+      { classification: "pass" },
+    ]);
   });
 
   it.each([
@@ -208,7 +219,7 @@ describe("checkMigrations", () => {
       ALTER TABLE "card" ADD COLUMN "é" TEXT, DROP COLUMN "qty", ALTER COLUMN "price" TYPE TEXT;
       ALTER TYPE "zone" ADD VALUE 'COMPANION';`);
     expect(findings.map((f) => [f.change, f.classification])).toEqual([
-      ["public.card.é: add column", "pass"],
+      ["public.card.é: add column", "flag"],
       ["public.card.qty: drop column", "flag"],
       ["public.card.price: incompatible type change", "block"],
       ["AlterEnumStmt", "pass"],
@@ -311,7 +322,7 @@ describe("checkMigrations", () => {
         sql: readFileSync(join(root, name, "migration.sql"), "utf8"),
       }));
 
-    const findings = await checkMigrations(history, () => true);
+    const findings = await checkMigrations(history, () => true, () => true);
 
     expect(findings.length).toBeGreaterThan(history.length);
     expect(

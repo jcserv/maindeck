@@ -230,8 +230,18 @@ describe("runCycle", () => {
     expect(world.events).not.toContain("start");
   });
 
+  it("refuses to repeat a snapshot that was interrupted after the slot existed", async () => {
+    world.state = emptyState;
+    world.onSleep = () => (world.running = false);
+    await expect(cycle()).rejects.toThrow(/not running/);
+    world.events = [];
+    await expect(cycle()).rejects.toThrow(/snapshot did not complete.*Full Re-snapshot/);
+    expect(world.events).not.toContain("start");
+  });
+
   it("asks for a snapshot until a drain has completed, and never again", async () => {
     world.state = emptyState;
+    world.slot = null;
     world.startError = new Error("compose failed");
     await expect(cycle()).rejects.toThrow("compose failed");
     world.startError = null;

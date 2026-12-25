@@ -378,6 +378,7 @@ A new table in `public` is captured by default, but no events arrive until the s
 
 1. Decide whether the table may leave Postgres.
    If it holds credentials, sessions, or other data that must stay, add it to `CDC_EXCLUDED_TABLES` in `cdc/config.env`, deploy the migration, run `pnpm cdc:setup`, and stop here.
+   CI blocks a migration that creates a table with neither an exclusion nor the model in step 2.
 2. Add a dbt model named `stg_<table>.sql` with the table's primary key in `dbt/models/staging/`, following an existing model, and add its change log `public_<table>` to `dbt/models/staging/_sources.yml`.
 3. Deploy the migration.
 4. [Stop the pipeline](#3-stop-and-start-the-pipeline).
@@ -784,6 +785,7 @@ Confirm each item by hand:
 - [ ] Run `CDC_ENV_FILE=cdc/.env.neon pnpm cdc:cycle` by hand; it carries the initial snapshot and has a 2-hour cap.
       Do it right after the setup, and keep the machine awake until it ends.
       If it fails or hits the cap before the snapshot completes, do a [full re-snapshot](#8-full-re-snapshot).
+      The wrapper refuses to start again until you do.
 - [ ] Confirm that it exited 0, and that `CDC_ENV_FILE=cdc/.env.neon pnpm cdc:status` shows a time for `lastCompletedDrain`.
 - [ ] Confirm that the slot exists and `wal_status` is `reserved` or `extended`, with the query in [section 9](#9-lost-slot-on-neon).
 - [ ] Confirm that ClickHouse reads `cdc_table_event` and returns at least 1, because dbt fails without that table:

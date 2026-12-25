@@ -139,29 +139,30 @@ async function DeckContent({
   if (deck.visibility === "PRIVATE" && !isOwner) notFound();
   if (deck.kind === "PACKAGE") redirect(`/packages/${deck.id}`);
 
-  const initialSaved = session
-    ? await isDeckSavedByUser({ userId: session.userId, deckId: deck.id })
-    : false;
-
   const { legal, issues } = validateDeck(deck);
   const bracket = resolveDeckBracket(deck);
 
   const canLike = session !== null && deck.visibility === "PUBLIC";
-  const viewerLiked = canLike
-    ? await hasViewerLikedDeck(deck.id, session?.userId)
-    : false;
 
-  const viewerHoldings = session
-    ? await getViewerHoldingsForDeck(deck.id, session.userId)
-    : [];
-
-  const pendingProposalCount = isOwner
-    ? await prisma.deckProposal.count({
-        where: { deckId: deck.id, status: ProposalStatus.PENDING },
-      })
-    : 0;
-  const canCollaborate =
-    !isOwner && (await canCollaborateOnDeck(deck, session?.userId));
+  const [
+    initialSaved,
+    viewerLiked,
+    viewerHoldings,
+    pendingProposalCount,
+    canCollaborate,
+  ] = await Promise.all([
+    session
+      ? isDeckSavedByUser({ userId: session.userId, deckId: deck.id })
+      : false,
+    canLike ? hasViewerLikedDeck(deck.id, session?.userId) : false,
+    session ? getViewerHoldingsForDeck(deck.id, session.userId) : [],
+    isOwner
+      ? prisma.deckProposal.count({
+          where: { deckId: deck.id, status: ProposalStatus.PENDING },
+        })
+      : 0,
+    isOwner ? false : canCollaborateOnDeck(deck, session?.userId),
+  ]);
 
   return (
     <div className="flex flex-col gap-8">

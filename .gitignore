@@ -19,6 +19,9 @@ coverage
 
 # next.js
 .next/
+
+# turborepo
+.turbo
 /apps/maindeck/out/
 
 # production

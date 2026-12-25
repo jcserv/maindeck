@@ -60,6 +60,12 @@ jobs:
         if: steps.deps.outputs.cache-hit != 'true'
         env:
           DATABASE_URL: postgresql://user:pass@localhost:5432/db
+      - uses: actions/cache@v6
+        with:
+          path: .turbo
+          key: ${{ runner.os }}-turbo-typecheck-${{ github.sha }}
+          restore-keys: |
+            ${{ runner.os }}-turbo-typecheck-
       - run: pnpm typecheck
 
   test:

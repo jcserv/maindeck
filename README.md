@@ -86,9 +86,9 @@ pnpm --filter maindeck add <package>
 ## scripts 🧪
 
 ```bash
-pnpm test               # vitest, every package
+pnpm test               # vitest per package, cached by turbo
 pnpm lint               # eslint
-pnpm typecheck          # tsc --noEmit in every package
+pnpm typecheck          # tsc --noEmit per package, cached by turbo
 pnpm db:studio          # prisma studio
 pnpm analyze            # bundle analyzer
 ```

@@ -5,10 +5,8 @@ import { username } from "better-auth/plugins";
 import { prisma } from "@/lib/db";
 import { getEnv } from "@/lib/env";
 import { sendEmail } from "@/lib/email/mailer";
-import {
-  betterAuthRateLimitStorage,
-  isUpstashConfigured,
-} from "@/lib/rate-limit/better-auth-storage";
+import { betterAuthRateLimitStorage } from "@/lib/rate-limit/better-auth-storage";
+import { isUpstashConfigured } from "@/lib/rate-limit/client";
 
 const env = getEnv();
 

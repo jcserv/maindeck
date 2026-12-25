@@ -1,4 +1,4 @@
-import { Redis } from "@upstash/redis";
+import { getRateLimitClient } from "@/lib/rate-limit/client";
 import { logWarn } from "@/lib/telemetry";
 
 interface BetterAuthRateLimitRecord {
@@ -22,21 +22,6 @@ interface BetterAuthRateLimitStorage {
 const KEY_TTL_SECONDS = 60 * 60;
 const KEY_PREFIX = "betterauth:ratelimit:";
 
-let cachedClient: Redis | null = null;
-
-function getClient(): Redis | null {
-  if (cachedClient) return cachedClient;
-  const url = process.env["UPSTASH_KV_REST_API_URL"];
-  const token = process.env["UPSTASH_KV_REST_API_TOKEN"];
-  if (!url || !token) return null;
-  cachedClient = new Redis({ url, token });
-  return cachedClient;
-}
-
-export function isUpstashConfigured(): boolean {
-  return Boolean(process.env["UPSTASH_KV_REST_API_URL"] && process.env["UPSTASH_KV_REST_API_TOKEN"]);
-}
-
 /**
  * Better-auth rate-limit storage backed by Upstash Redis.
  *
@@ -46,7 +31,7 @@ export function isUpstashConfigured(): boolean {
  */
 export const betterAuthRateLimitStorage: BetterAuthRateLimitStorage = {
   async get(key) {
-    const client = getClient();
+    const client = getRateLimitClient();
     if (!client) return null;
     try {
       return await client.get<BetterAuthRateLimitRecord>(`${KEY_PREFIX}${key}`);
@@ -61,7 +46,7 @@ export const betterAuthRateLimitStorage: BetterAuthRateLimitStorage = {
   },
 
   async set(key, value) {
-    const client = getClient();
+    const client = getRateLimitClient();
     if (!client) return;
     try {
       await client.set(`${KEY_PREFIX}${key}`, value, { ex: KEY_TTL_SECONDS });

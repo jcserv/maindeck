@@ -2,6 +2,7 @@ import { cacheLife } from "next/cache";
 import { cacheTag } from "next/cache";
 import { prisma } from "@/lib/db";
 import type { Prisma } from "@/lib/generated/prisma/client";
+import { getFirstPrintings } from "@/lib/card/first-printing";
 import { IMAGE_PRINTING_FRAGMENT, resolveCardImage } from "@/lib/card/image";
 import {
   deckLikesTag,
@@ -579,17 +580,6 @@ export async function getDeckById(id: string) {
               legalities: true,
               gameChanger: true,
               keywords: true,
-              printings: {
-                take: 1,
-                orderBy: { id: "asc" },
-                select: {
-                  id: true,
-                  imageUri: true,
-                  backImageUri: true,
-                  priceUsd: true,
-                  priceUsdFoil: true,
-                },
-              },
             },
           },
           printing: {
@@ -630,28 +620,24 @@ export async function getDeckById(id: string) {
 
   if (!deck) return null;
 
+  const firstPrintings = await getFirstPrintings(
+    deck.cards.map((dc) => dc.cardId),
+  );
+
   const { _count, ...rest } = deck;
   return {
     ...rest,
     likeCount: _count?.likes ?? 0,
-    cards: deck.cards.map(({ categoryLinks, ...dc }) => ({
+    cards: deck.cards.map(({ categoryLinks, card, ...dc }) => ({
       ...dc,
       // Ordered memberships; `[0]` is the primary category.
       categories: categoryLinks.map((l) => l.deckCategory.name),
-      ...(dc.card
-        ? {
-            card: {
-              ...dc.card,
-              printings: dc.card.printings.map((p) => ({
-                id: p.id,
-                imageUri: p.imageUri,
-                backImageUri: p.backImageUri,
-                priceUsd: p.priceUsd ? Number(p.priceUsd) : null,
-                priceUsdFoil: p.priceUsdFoil ? Number(p.priceUsdFoil) : null,
-              })),
-            },
-          }
-        : {}),
+      card: card && {
+        ...card,
+        printings: [firstPrintings.get(dc.cardId)].filter(
+          (p) => p !== undefined,
+        ),
+      },
       printing: dc.printing
         ? {
             imageUri: dc.printing.imageUri,

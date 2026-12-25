@@ -17,8 +17,13 @@ vi.mock("@/lib/db", () => ({
   },
 }));
 
+vi.mock("@/lib/card/first-printing", () => ({
+  getFirstPrintings: vi.fn(async () => new Map()),
+}));
+
 import { cacheTag } from "next/cache";
 import { prisma } from "@/lib/db";
+import { getFirstPrintings } from "@/lib/card/first-printing";
 import {
   getDeckById,
   getDecksByUser,
@@ -856,53 +861,40 @@ describe("getDeckById", () => {
     expect(result!.cards[1]!.printing).toBeNull();
   });
 
-  it("serializes Decimal-like card.printings prices to plain numbers", async () => {
-    const decimal = (n: number) => ({
-      toString: () => String(n),
-      valueOf: () => n,
-    });
-
+  it("attaches each card's first printing and leaves cards without one empty", async () => {
     mockFindUnique.mockResolvedValue({
       id: DECK_ID,
       cards: [
         {
           id: "dc-1",
+          cardId: 7,
           categoryLinks: [],
-          card: {
-            id: 7,
-            name: "Lightning Bolt",
-            printings: [
-              {
-                id: 100,
-                imageUri: "bolt.jpg",
-                backImageUri: null,
-                priceUsd: decimal(0.5),
-                priceUsdFoil: decimal(2.0),
-              },
-              {
-                id: 101,
-                imageUri: "bolt2.jpg",
-                backImageUri: null,
-                priceUsd: null,
-                priceUsdFoil: null,
-              },
-            ],
-          },
+          card: { id: 7, name: "Lightning Bolt" },
+          printing: null,
+        },
+        {
+          id: "dc-2",
+          cardId: 8,
+          categoryLinks: [],
+          card: { id: 8, name: "Unprinted" },
           printing: null,
         },
       ],
     } as never);
+    const first = {
+      id: 100,
+      imageUri: "bolt.jpg",
+      backImageUri: null,
+      priceUsd: 0.5,
+      priceUsdFoil: 2,
+    };
+    vi.mocked(getFirstPrintings).mockResolvedValueOnce(new Map([[7, first]]));
 
     const result = await getDeckById(DECK_ID);
 
-    expect(result).not.toBeNull();
-    const printings = result!.cards[0]!.card!.printings;
-    expect(printings).toHaveLength(2);
-    expect(printings[0]!.priceUsd).toBe(0.5);
-    expect(printings[0]!.priceUsdFoil).toBe(2.0);
-    expect(printings[0]!.imageUri).toBe("bolt.jpg");
-    expect(printings[1]!.priceUsd).toBeNull();
-    expect(printings[1]!.priceUsdFoil).toBeNull();
+    expect(vi.mocked(getFirstPrintings)).toHaveBeenCalledWith([7, 8]);
+    expect(result!.cards[0]!.card.printings).toEqual([first]);
+    expect(result!.cards[1]!.card.printings).toEqual([]);
   });
 
   it("converts all non-null price fields when every price is present", async () => {

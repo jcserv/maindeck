@@ -12,7 +12,7 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { cn } from "@/lib/utils";
+import { cn } from "@/components/cn";
 import { toTitleCase } from "@maindeck/utils/text";
 import { stripCommentHeaders } from "@maindeck/lib/deck/io/serialize";
 import { getDeckExports, type DeckExports } from "@/app/_actions/deck/export";

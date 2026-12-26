@@ -12,7 +12,7 @@ import {
   InputGroupInput,
 } from "@/components/ui/input-group";
 import { Kbd } from "@/components/ui/kbd";
-import { cn } from "@/lib/utils";
+import { cn } from "@/components/cn";
 import type { ClientPrinting } from "@maindeck/lib/card/printing-types";
 import {
   buildSetSuggestions,

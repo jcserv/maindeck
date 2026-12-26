@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 import { CheckSquare, ChevronRight, Search } from "lucide-react";
 import { Eyebrow } from "@/components/ui/eyebrow";
-import { cn } from "@/lib/utils";
+import { cn } from "@/components/cn";
 import type { BrowserState } from "./browser-state";
 import { useDeckBrowser } from "./deck-browser-context";
 import { ModeTabs } from "./mode-tabs";

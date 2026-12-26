@@ -17,7 +17,7 @@ import {
   type CardActionsTab,
   type DeckCardMutations,
 } from "@/app/_components/builder/card-actions-panel";
-import { cn } from "@/lib/utils";
+import { cn } from "@/components/cn";
 import { toTitleCase } from "@maindeck/utils/text";
 import type { Zone } from "@maindeck/db/generated/prisma/client";
 

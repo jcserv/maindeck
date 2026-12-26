@@ -10,7 +10,7 @@ import {
 } from "react";
 import dynamic from "next/dynamic";
 import { CardBrowser } from "@/app/_components/builder/card-browser/card-browser";
-import { cn } from "@/lib/utils";
+import { cn } from "@/components/cn";
 import {
   DeckPreviewPane,
   DeckPreviewProvider,

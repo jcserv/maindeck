@@ -2,7 +2,7 @@
 
 import { useState, useMemo, useRef } from "react";
 import { Search, X, GripVertical } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { cn } from "@/components/cn";
 import {
   DropdownMenu,
   DropdownMenuContent,

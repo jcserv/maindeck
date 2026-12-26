@@ -1,4 +1,4 @@
-import { cn } from "@/lib/utils";
+import { cn } from "@/components/cn";
 
 interface ColorPipsProps {
   data: { W: number; U: number; B: number; R: number; G: number; C: number };

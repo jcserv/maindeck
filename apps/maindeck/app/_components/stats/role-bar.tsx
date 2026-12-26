@@ -2,7 +2,7 @@
 
 import { groupCards, type GroupBy, type GroupSortCard } from "@maindeck/lib/deck/group-sort";
 import { Eyebrow } from "@/components/ui/eyebrow";
-import { cn } from "@/lib/utils";
+import { cn } from "@/components/cn";
 import { toTitleCase } from "@maindeck/utils/text";
 
 type RoleBarCard = GroupSortCard & { quantity: number };

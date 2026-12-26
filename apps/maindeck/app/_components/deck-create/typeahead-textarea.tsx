@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef } from "react";
 import { Textarea } from "@/components/ui/textarea";
-import { cn } from "@/lib/utils";
+import { cn } from "@/components/cn";
 
 interface TypeaheadTextareaProps
   extends Omit<React.ComponentProps<"textarea">, "onChange"> {

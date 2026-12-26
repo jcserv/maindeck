@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { Textarea } from "@/components/ui/textarea";
-import { cn } from "@/lib/utils";
+import { cn } from "@/components/cn";
 import { Visibility } from "@maindeck/db/generated/prisma/enums";
 import { FieldLabel } from "./field-label";
 import { VISIBILITY_OPTIONS } from "./constants";

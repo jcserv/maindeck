@@ -17,7 +17,6 @@ export default defineConfig({
       include: [
         "apps/maindeck/app/**/*.ts",
         "apps/maindeck/app/**/*.tsx",
-        "apps/maindeck/lib/**/*.ts",
         "apps/maindeck/workflows/**/*.ts",
         "apps/maindeck/components/**/*.ts",
         "apps/maindeck/components/**/*.tsx",

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Eyebrow } from "@/components/ui/eyebrow";
-import { cn } from "@/lib/utils";
+import { cn } from "@/components/cn";
 import {
   serializeWhere,
   type ParsedWhere,

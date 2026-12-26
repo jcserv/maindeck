@@ -50,10 +50,8 @@ const eslintConfig = defineConfig([
           missingExports: false,
           src: [
             "apps/maindeck/app/**/*.{ts,tsx}",
-            "apps/maindeck/lib/**/*.{ts,tsx}",
             "apps/maindeck/components/**/*.{ts,tsx}",
             "apps/maindeck/workflows/**/*.{ts,tsx}",
-            "apps/maindeck/test/**/*.{ts,tsx}",
             "apps/cdc/src/**/*.ts",
             "packages/*/src/**/*.ts",
             "packages/clients/*/src/**/*.ts",

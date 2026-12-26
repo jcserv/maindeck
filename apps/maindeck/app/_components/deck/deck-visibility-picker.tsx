@@ -11,7 +11,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { updateDeckVisibility } from "@/app/_actions/deck/crud";
 import type { Visibility } from "@maindeck/db/generated/prisma/enums";
-import { cn } from "@/lib/utils";
+import { cn } from "@/components/cn";
 
 const OPTIONS = {
   PRIVATE: {

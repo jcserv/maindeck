@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { axe } from "@/test/a11y";
+import { axe } from "@maindeck/testutils/a11y";
 
 // The dialog calls a server action + telemetry helper. Mock both so the
 // component renders in jsdom without server-only imports.

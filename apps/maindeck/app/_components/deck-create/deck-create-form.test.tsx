@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { axe } from "@/test/a11y";
+import { axe } from "@maindeck/testutils/a11y";
 
 // Mocks — the form hits server actions and a next/navigation router.
 const createDeckMock = vi.fn();

@@ -4,7 +4,7 @@ import Image from "next/image";
 import { ManaCost } from "@/app/_components/card/mana-cost";
 import { GameChangerChip } from "@/app/_components/builder/card-row";
 import type { CardSearchResult } from "@maindeck/lib/search/card-search";
-import { cn } from "@/lib/utils";
+import { cn } from "@/components/cn";
 import { useDeckBrowser } from "./deck-browser-context";
 import { AddControls } from "./add-controls";
 import { SelectCheck } from "./select-check";

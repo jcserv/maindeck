@@ -7,7 +7,7 @@ import {
   type ShortcutEntry,
 } from "@/app/_components/hotkeys/registry";
 import { Kbd } from "@/components/ui/kbd";
-import { cn } from "@/lib/utils";
+import { cn } from "@/components/cn";
 
 export type ShortcutNavItem =
   | { kind: "entry"; entry: ShortcutEntry }

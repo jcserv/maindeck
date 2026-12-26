@@ -1,5 +1,5 @@
 import { Info } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { cn } from "@/components/cn";
 
 interface StatSummaryProps {
   avgMV: number;

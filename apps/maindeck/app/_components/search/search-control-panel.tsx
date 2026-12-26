@@ -2,7 +2,7 @@
 
 import type { RefObject } from "react";
 import { Kbd } from "@/components/ui/kbd";
-import { cn } from "@/lib/utils";
+import { cn } from "@/components/cn";
 
 export type SearchMode = "simple" | "syntax" | "ai";
 

@@ -19,7 +19,8 @@
     "**/*.tsx",
     ".next/types/**/*.ts",
     ".next/dev/types/**/*.ts",
-    "**/*.mts"
+    "**/*.mts",
+    "../../packages/testutils/src/setup.client.ts"
   ],
   "exclude": [
     "node_modules"

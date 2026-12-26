@@ -3,7 +3,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { Zone } from "@maindeck/db/generated/prisma/enums";
 import type { DeckCard } from "@maindeck/lib/deck/zone-view";
-import { axe } from "@/test/a11y";
+import { axe } from "@maindeck/testutils/a11y";
 import { DrawHand } from "./draw-hand";
 
 // next/image renders fine in jsdom — no mock needed for the attributes we check.

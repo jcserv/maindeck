@@ -8,7 +8,7 @@ import {
 } from "@/components/ui/popover";
 import { updateDeckManualBracket } from "@/app/_actions/deck/crud";
 import { BRACKETS, type ResolvedBracket, getBracketInfo } from "@maindeck/lib/deck/brackets";
-import { cn } from "@/lib/utils";
+import { cn } from "@/components/cn";
 
 interface DeckBracketBadgeProps {
   deckId: string;

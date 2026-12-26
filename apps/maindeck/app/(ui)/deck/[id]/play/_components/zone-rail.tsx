@@ -3,7 +3,7 @@
 import { useState, useRef, useCallback } from "react";
 import { Plus, RefreshCw, Eye, Glasses, Trash2, RotateCcw, SkipForward, Undo2, RotateCw, Shuffle } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
+import { cn } from "@/components/cn";
 import type { PlaytestState, PlaytestZone } from "../playtest-reducer";
 import { CommandZone } from "./command-zone";
 import { ManaPool } from "./mana-pool";

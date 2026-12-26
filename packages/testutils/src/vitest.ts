@@ -1,7 +1,7 @@
 import { resolve } from "node:path";
 import { defineProject, mergeConfig } from "vitest/config";
 
-export const serverOnlyAlias = {
+const serverOnlyAlias = {
   "server-only": resolve(import.meta.dirname, "stubs/server-only.ts"),
 };
 
@@ -14,6 +14,14 @@ export const serverProject = defineProject({
   test: {
     environment: "node",
     setupFiles: [resolve(import.meta.dirname, "setup.ts")],
+  },
+});
+
+export const clientProject = defineProject({
+  resolve: { alias: serverOnlyAlias },
+  test: {
+    environment: "jsdom",
+    setupFiles: [resolve(import.meta.dirname, "setup.client.ts")],
   },
 });
 

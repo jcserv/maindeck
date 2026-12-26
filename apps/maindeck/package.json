@@ -59,7 +59,6 @@
     "@workflow/vitest": "4.0.5",
     "babel-plugin-react-compiler": "^1.0.0",
     "jsdom": "^29.1.1",
-    "tailwindcss": "^4.2.4",
-    "vitest-axe": "1.0.0-pre.5"
+    "tailwindcss": "^4.2.4"
   }
 }

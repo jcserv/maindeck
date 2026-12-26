@@ -11,7 +11,7 @@ import {
 } from "@maindeck/lib/deck/queries";
 import { buttonVariants } from "@/components/ui/button";
 import { Eyebrow } from "@/components/ui/eyebrow";
-import { cn } from "@/lib/utils";
+import { cn } from "@/components/cn";
 
 interface DecksPageProps {
   searchParams: Promise<{ view?: string }>;

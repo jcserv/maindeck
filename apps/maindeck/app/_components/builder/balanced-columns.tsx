@@ -1,7 +1,7 @@
 "use client";
 
 import { useSyncExternalStore, type ReactNode } from "react";
-import { cn } from "@/lib/utils";
+import { cn } from "@/components/cn";
 
 // Tailwind breakpoints: md=768 (2 cols), xl=1280 (3 cols), base=1 col.
 const MD_QUERY = "(min-width: 768px)";

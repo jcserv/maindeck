@@ -2,7 +2,7 @@
 
 import { useRef, useState, useTransition, type ReactNode } from "react";
 import { Check, Layers, Minus, Plus, Star } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { cn } from "@/components/cn";
 import { toTitleCase } from "@maindeck/utils/text";
 import { moveCardTo, setCardCategories } from "@/app/_actions/deck/categories";
 import {

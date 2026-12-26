@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { DndContext } from "@dnd-kit/core";
 import type { ReactNode } from "react";
 import type { Deck, DeckCard } from "@maindeck/lib/deck/zone-view";
-import { axe } from "@/test/a11y";
+import { axe } from "@maindeck/testutils/a11y";
 
 const renameCategoryMock = vi.fn();
 const deleteCategoryMock = vi.fn();

@@ -14,7 +14,7 @@ import {
   useDeckCardMutations,
 } from "@/app/_components/builder/card-actions-panel";
 import { CardActionsMenuContent } from "@/app/_components/builder/card-actions-menu";
-import { cn } from "@/lib/utils";
+import { cn } from "@/components/cn";
 import type { ZoneAction } from "@maindeck/lib/deck/zone-view";
 import type { OwnershipState } from "@maindeck/lib/inventory/state";
 import type { Zone } from "@maindeck/db/generated/prisma/client";

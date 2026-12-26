@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { useRouter, useSearchParams, usePathname } from "next/navigation";
 import { Eyebrow } from "@/components/ui/eyebrow";
 import { Kbd } from "@/components/ui/kbd";
-import { cn } from "@/lib/utils";
+import { cn } from "@/components/cn";
 import { toNameSlug } from "@maindeck/utils/text";
 import type { CardSearchResult } from "@maindeck/lib/search/card-search";
 import { translateAndSearch } from "@/app/_actions/search-ai-stub";

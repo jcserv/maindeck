@@ -1,6 +1,6 @@
 import { getCardTypeMeta } from "@maindeck/lib/card/types-meta";
 import { type CardType } from "@maindeck/db/generated/prisma/client";
-import { cn } from "@/lib/utils";
+import { cn } from "@/components/cn";
 
 interface TypeBreakdownProps {
   data: Record<string, number>;

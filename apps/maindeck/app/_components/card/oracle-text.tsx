@@ -1,5 +1,5 @@
 import { Fragment } from "react";
-import { cn } from "@/lib/utils";
+import { cn } from "@/components/cn";
 import { parseOracle } from "@maindeck/lib/card/oracle-symbols";
 
 interface OracleTextProps {

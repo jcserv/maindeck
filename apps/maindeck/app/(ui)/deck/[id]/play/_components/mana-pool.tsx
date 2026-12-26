@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { ChevronDown, ChevronUp } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { cn } from "@/components/cn";
 
 type ManaColor = "w" | "u" | "b" | "r" | "g" | "c";
 

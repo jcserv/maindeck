@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useRef, useCallback, useMemo, useEffect } from "react";
-import { cn } from "@/lib/utils";
+import { cn } from "@/components/cn";
 import type { PlaytestCard, PlaytestZone } from "../playtest-reducer";
 import { CardTile } from "./card-tile";
 import { ActionSheet } from "./action-sheet";

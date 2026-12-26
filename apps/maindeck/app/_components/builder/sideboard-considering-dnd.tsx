@@ -24,7 +24,7 @@ import {
   type DeckViewOptions,
 } from "@/app/_components/builder/decklist";
 import type { ViewerHolding } from "@maindeck/lib/inventory/state";
-import { cn } from "@/lib/utils";
+import { cn } from "@/components/cn";
 
 interface SideboardConsideringDndProps {
   deck: Deck;

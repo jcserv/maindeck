@@ -15,7 +15,7 @@ import {
 } from "@maindeck/lib/stats/compute";
 import { getCardTypeMeta } from "@maindeck/lib/card/types-meta";
 import { type GroupBy } from "@maindeck/lib/deck/group-sort";
-import { cn } from "@/lib/utils";
+import { cn } from "@/components/cn";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Eyebrow } from "@/components/ui/eyebrow";
 import { ManaCurve } from "@/app/_components/stats/mana-curve";

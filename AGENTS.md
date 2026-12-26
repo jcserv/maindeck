@@ -13,6 +13,7 @@ This version has breaking changes — APIs, conventions, and file structure may 
 - **The card browser (`apps/maindeck/app/_components/builder/card-browser/`) has pluggable data sources** selected via `source-picker.tsx` (`scryfall` = local DB browse; `edhrec` = commander suggestions). Each source feeds the shared `BrowserState` from its own hook, but every result is a `CardSearchResult` so the add-to-deck flow is source-agnostic. External sources must be fetched server-side behind a rate-limited route with a timeout (see `packages/adapters/edhrec`, `packages/lib/src/edhrec/recommendations.ts`, and `apps/maindeck/app/api/cards/edhrec/route.ts`) and map names→cards via `findCardsByNames` — never block the UI on the upstream call.
 - **External service clients live in `packages/adapters/<name>`** (`@maindeck/adapter-<name>`), one package per service.
   An adapter may depend on `@maindeck/utils` and no other workspace package.
+  The one exception is `@maindeck/testutils`, as a dev dependency for its vitest config.
   Domain logic, caching, and database access belong in `packages/lib`.
 - **Package names map to directories.** `@maindeck/lib/*` is `packages/lib/src/*`, `@maindeck/db` is `packages/db`, `@maindeck/utils/*` is `packages/utils/src/*`, and `@/*` works only inside `apps/maindeck`.
 

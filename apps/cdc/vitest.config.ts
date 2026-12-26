@@ -1,5 +1,4 @@
-import { defineProject } from "vitest/config";
+import { packageProject } from "@maindeck/testutils/vitest";
+import { defineProject, mergeConfig } from "vitest/config";
 
-export default defineProject({
-  test: { name: "cdc", environment: "node", include: ["src/**/*.test.ts"] },
-});
+export default mergeConfig(packageProject, defineProject({ test: { name: "cdc" } }));

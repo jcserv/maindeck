@@ -1,6 +1,16 @@
 import "server-only";
-import { prisma } from "@maindeck/db";
 import type { Prisma } from "@maindeck/db/generated/prisma/client";
+import { withTransaction, type DbClient } from "@maindeck/lib/db/repo";
+import {
+  createDeckCardReturningId,
+  deleteDeckCard,
+  updateDeckCard,
+} from "@maindeck/lib/deck/card-repo";
+import {
+  createCategoryLinks,
+  deleteCategoryLinks,
+  findCategoryIdsByNames,
+} from "@maindeck/lib/deck/category-repo";
 import {
   deckCardMutationTags,
   invalidateTags,
@@ -19,7 +29,7 @@ import type { PlannedChange } from "./types";
  * rather than silently drop a membership.
  */
 async function resolveCategoryIds(
-  tx: Prisma.TransactionClient,
+  tx: DbClient,
   deckId: string,
   ops: readonly DbOp[],
 ): Promise<Map<string, string>> {
@@ -31,10 +41,7 @@ async function resolveCategoryIds(
   }
   if (names.size === 0) return new Map();
 
-  const rows = await tx.deckCategory.findMany({
-    where: { deckId, name: { in: [...names] } },
-    select: { id: true, name: true },
-  });
+  const rows = await findCategoryIdsByNames(deckId, [...names], tx);
   const byName = new Map(rows.map((r) => [r.name, r.id]));
   for (const name of names) {
     if (!byName.has(name)) {
@@ -50,24 +57,25 @@ async function resolveCategoryIds(
  * cascade deletes never accumulate.
  */
 async function replaceCategoryLinks(
-  tx: Prisma.TransactionClient,
+  tx: DbClient,
   deckCardId: string,
   categories: readonly string[],
   categoryIdByName: Map<string, string>,
 ): Promise<void> {
-  await tx.deckCardCategory.deleteMany({ where: { deckCardId } });
+  await deleteCategoryLinks(deckCardId, tx);
   if (categories.length === 0) return;
-  await tx.deckCardCategory.createMany({
-    data: categories.map((name, position) => ({
+  await createCategoryLinks(
+    categories.map((name, position) => ({
       deckCardId,
       deckCategoryId: categoryIdByName.get(name)!,
       position,
     })),
-  });
+    tx,
+  );
 }
 
 async function applyOps(
-  tx: Prisma.TransactionClient,
+  tx: DbClient,
   deckId: string,
   ops: readonly DbOp[],
 ): Promise<void> {
@@ -75,8 +83,8 @@ async function applyOps(
 
   for (const op of ops) {
     if (op.kind === "create") {
-      const created = await tx.deckCard.create({
-        data: {
+      const created = await createDeckCardReturningId(
+        {
           deckId,
           cardId: op.cardId,
           quantity: op.quantity,
@@ -84,8 +92,8 @@ async function applyOps(
           printingId: op.printingId,
           isFoil: op.isFoil,
         },
-        select: { id: true },
-      });
+        tx,
+      );
       if (op.categories.length > 0) {
         await replaceCategoryLinks(
           tx,
@@ -95,7 +103,7 @@ async function applyOps(
         );
       }
     } else if (op.kind === "delete") {
-      await tx.deckCard.delete({ where: { id: op.deckCardId } });
+      await deleteDeckCard(op.deckCardId, tx);
     } else {
       const data: Prisma.DeckCardUpdateInput = {};
       if (op.quantity !== undefined) data.quantity = op.quantity;
@@ -111,7 +119,7 @@ async function applyOps(
         op.zone !== undefined ||
         op.categories !== undefined
       ) {
-        await tx.deckCard.update({ where: { id: op.deckCardId }, data });
+        await updateDeckCard(op.deckCardId, data, tx);
       }
       if (op.categories !== undefined) {
         await replaceCategoryLinks(
@@ -148,7 +156,7 @@ export async function applyChanges(
      * already hold a `tx` (e.g. proposal approval, which needs the plan and
      * the apply to commit or roll back together) must pass it through here.
      */
-    tx?: Prisma.TransactionClient;
+    tx?: DbClient;
   },
 ): Promise<void> {
   if (changes.length === 0) return;
@@ -170,7 +178,7 @@ export async function applyChanges(
     throw new Error("Not found or unauthorized");
   }
 
-  const run = async (tx: Prisma.TransactionClient) => {
+  const run = async (tx: DbClient) => {
     await applyOps(tx, deckId, ops);
     if (deltas.length > 0) {
       await recordDeckRevisionTx(
@@ -186,7 +194,7 @@ export async function applyChanges(
   if (opts?.tx) {
     await run(opts.tx);
   } else {
-    await prisma.$transaction(run);
+    await withTransaction(run);
   }
 
   // Bulk callers (workflows) skip per-deck invalidation and fan out

@@ -1,6 +1,9 @@
 import "server-only";
 import { notFound } from "next/navigation";
-import { prisma } from "@maindeck/db";
+import {
+  findComparableCardsByIds,
+  findComparableCardsByNames,
+} from "@maindeck/lib/card/repo";
 import { type Format } from "@maindeck/db/generated/prisma/enums";
 import { detectFormat, parseDecklist } from "./io/parse";
 import { resolveCardNames } from "./io/card-resolver";
@@ -17,19 +20,7 @@ async function resolveEntriesToCards(
 ): Promise<ComparableDeckCard[]> {
   const names = [...new Set(entries.map((e) => e.name))];
 
-  const dbCards = await prisma.card.findMany({
-    where: { name: { in: names } },
-    select: {
-      id: true,
-      name: true,
-      mainType: true,
-      typeLine: true,
-      oracleText: true,
-      manaCost: true,
-      cmc: true,
-      colors: true,
-    },
-  });
+  const dbCards = await findComparableCardsByNames(names);
 
   const byName = new Map(dbCards.map((c) => [c.name, c]));
 
@@ -93,19 +84,7 @@ export async function buildComparableDeckFromText(text: string): Promise<Compara
     ...new Set(resolved.filter((r) => r.cardId !== null).map((r) => r.cardId as number)),
   ];
 
-  const dbCards = await prisma.card.findMany({
-    where: { id: { in: cardIds } },
-    select: {
-      id: true,
-      name: true,
-      mainType: true,
-      typeLine: true,
-      oracleText: true,
-      manaCost: true,
-      cmc: true,
-      colors: true,
-    },
-  });
+  const dbCards = await findComparableCardsByIds(cardIds);
 
   const byId = new Map(dbCards.map((c) => [c.id, c]));
 

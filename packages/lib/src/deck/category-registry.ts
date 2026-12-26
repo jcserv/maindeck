@@ -1,4 +1,5 @@
-import type { Prisma } from "@maindeck/db/generated/prisma/client";
+import type { DbClient } from "@maindeck/lib/db/repo";
+import { createCategories, findCategoryOrders } from "./category-repo";
 
 /**
  * Create any missing `DeckCategory` rows for `names`, appended after the
@@ -7,24 +8,21 @@ import type { Prisma } from "@maindeck/db/generated/prisma/client";
  * commits or rolls back with the writes that depend on it.
  */
 export async function ensureDeckCategories(
-  tx: Prisma.TransactionClient,
+  tx: DbClient,
   deckId: string,
   names: readonly string[],
 ): Promise<void> {
   if (names.length === 0) return;
 
-  const existing = await tx.deckCategory.findMany({
-    where: { deckId },
-    select: { name: true, sortOrder: true },
-  });
+  const existing = await findCategoryOrders(deckId, tx);
   const known = new Set(existing.map((c) => c.name));
   const missing = [...new Set(names)].filter((name) => !known.has(name));
   if (missing.length === 0) return;
 
   let nextOrder =
     existing.reduce((max, c) => Math.max(max, c.sortOrder), -1) + 1;
-  await tx.deckCategory.createMany({
-    data: missing.map((name) => ({ deckId, name, sortOrder: nextOrder++ })),
-    skipDuplicates: true,
-  });
+  await createCategories(
+    missing.map((name) => ({ deckId, name, sortOrder: nextOrder++ })),
+    tx,
+  );
 }

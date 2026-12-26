@@ -1,4 +1,7 @@
-import { prisma } from "@maindeck/db";
+import {
+  findCheckpointUpdatedAt,
+  upsertCheckpoint,
+} from "@maindeck/lib/ingest/repo";
 
 // Generic ingest-pipeline primitives parameterized by `source`. Callers
 // supply their own `source` constant (e.g. `SCRYFALL_SOURCE`,
@@ -13,10 +16,7 @@ export async function getLastCheckpoint(
   source: string,
 ): Promise<string | null> {
   "use step";
-  const row = await prisma.ingestCheckpoint.findUnique({
-    where: { source },
-    select: { updatedAt: true },
-  });
+  const row = await findCheckpointUpdatedAt(source);
   return row?.updatedAt ?? null;
 }
 
@@ -25,9 +25,5 @@ export async function writeCheckpoint(
   updatedAt: string,
 ): Promise<void> {
   "use step";
-  await prisma.ingestCheckpoint.upsert({
-    where: { source },
-    create: { source, updatedAt },
-    update: { updatedAt },
-  });
+  await upsertCheckpoint(source, updatedAt);
 }

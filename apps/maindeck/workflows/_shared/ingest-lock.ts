@@ -1,5 +1,9 @@
 import { Prisma } from "@maindeck/db/generated/prisma/client";
-import { prisma } from "@maindeck/db";
+import {
+  createIngestLock,
+  deleteIngestLock,
+  stealStaleIngestLock,
+} from "@maindeck/lib/ingest/repo";
 
 // Ingest can run for many minutes; this gates how long another run will wait
 // before assuming the holder crashed and stealing the lock.
@@ -22,7 +26,7 @@ export async function acquireIngestLock(
 ): Promise<boolean> {
   "use step";
   try {
-    await prisma.ingestLock.create({ data: { source, workflowId } });
+    await createIngestLock(source, workflowId);
     return true;
   } catch (err) {
     if (
@@ -32,10 +36,11 @@ export async function acquireIngestLock(
       throw err;
     }
     const staleBefore = new Date(Date.now() - INGEST_LOCK_STALE_MS);
-    const { count } = await prisma.ingestLock.updateMany({
-      where: { source, acquiredAt: { lt: staleBefore } },
-      data: { workflowId, acquiredAt: new Date() },
-    });
+    const { count } = await stealStaleIngestLock(
+      source,
+      workflowId,
+      staleBefore,
+    );
     return count > 0;
   }
 }
@@ -49,5 +54,5 @@ export async function releaseIngestLock(
   workflowId: string,
 ): Promise<void> {
   "use step";
-  await prisma.ingestLock.deleteMany({ where: { source, workflowId } });
+  await deleteIngestLock(source, workflowId);
 }

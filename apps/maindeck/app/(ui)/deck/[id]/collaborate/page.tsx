@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { ChevronLeft, PencilLine } from "lucide-react";
 import Link from "@/app/_components/link";
 import { Button } from "@/components/ui/button";
-import { prisma } from "@maindeck/db";
+import { findDeckForCollaboratePage } from "@maindeck/lib/deck/repo";
 import { getSession } from "@maindeck/lib/auth/session";
 import { canCollaborateOnDeck } from "@maindeck/lib/auth/deck-access";
 import { listDeckProposals } from "@/app/_actions/deck/collaboration";
@@ -15,15 +15,7 @@ interface DeckCollaboratePageProps {
 
 async function DeckCollaborateContent({ id }: { id: string }) {
   const [deck, session] = await Promise.all([
-    prisma.deck.findUnique({
-      where: { id },
-      select: {
-        id: true,
-        name: true,
-        userId: true,
-        collaborationEnabled: true,
-      },
-    }),
+    findDeckForCollaboratePage(id),
     getSession(),
   ]);
   if (!deck) notFound();

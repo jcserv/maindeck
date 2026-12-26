@@ -1,7 +1,7 @@
 "use server";
 
 import { Zone } from "@maindeck/db/generated/prisma/client";
-import { prisma } from "@maindeck/db";
+import { getDeckFormatAndColorIdentity } from "@maindeck/lib/deck/service";
 import {
   applyChanges,
   runOwnerDeckMutation,
@@ -86,23 +86,11 @@ export async function getLandCandidatesAction(
 ): Promise<LandCandidatesResult> {
   await requireDeckOwner(deckId);
 
-  const [deck, rows] = await Promise.all([
-    prisma.deck.findUniqueOrThrow({
-      where: { id: deckId },
-      select: { format: true },
-    }),
-    prisma.deckCard.findMany({
-      where: { deckId, zone: { in: [Zone.MAINBOARD, Zone.COMMANDER] } },
-      select: { card: { select: { colorIdentity: true } } },
-    }),
-  ]);
-
-  const colorIdentity = [
-    ...new Set(rows.flatMap((r) => r.card.colorIdentity)),
-  ];
+  const { format, colorIdentity } =
+    await getDeckFormatAndColorIdentity(deckId);
 
   const [candidates, basicImages] = await Promise.all([
-    getLandCandidates(colorIdentity, deck.format),
+    getLandCandidates(colorIdentity, format),
     getBasicLandImages(),
   ]);
 

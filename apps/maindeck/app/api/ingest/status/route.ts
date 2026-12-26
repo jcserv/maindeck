@@ -1,6 +1,6 @@
 import { getWorld } from "workflow/runtime";
 import { parseWorkflowName } from "workflow/observability";
-import { prisma } from "@maindeck/db";
+import { findCheckpoints } from "@maindeck/lib/ingest/repo";
 import { getEnv } from "@maindeck/utils/env";
 import { PRECON_SOURCE } from "@/workflows/precon/steps";
 import { SCRYFALL_SOURCE } from "@/workflows/scryfall/steps";
@@ -60,9 +60,7 @@ export async function GET(req: Request) {
       pagination: { limit: SCAN_LIMIT, sortOrder: "desc" },
       resolveData: "none",
     }),
-    prisma.ingestCheckpoint.findMany({
-      where: { source: { in: Object.values(CHECKPOINT_SOURCES) } },
-    }),
+    findCheckpoints(Object.values(CHECKPOINT_SOURCES)),
   ]);
 
   const grouped: Record<string, RunSummary[]> = Object.fromEntries(

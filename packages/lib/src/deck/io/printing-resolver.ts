@@ -1,4 +1,4 @@
-import { prisma } from "@maindeck/db";
+import { findPrintingsByCollectorLookups } from "@maindeck/lib/card/repo";
 
 export type PrintingPinRequest = {
   cardId: number;
@@ -47,16 +47,9 @@ export async function resolvePrintings(
     collectorNumber: r.collectorNumber,
   }));
 
-  const printings = (await prisma.printing.findMany({
-    where: { OR: lookups },
-    select: {
-      id: true,
-      cardId: true,
-      setCode: true,
-      collectorNumber: true,
-      finishes: true,
-    },
-  })) as PrintingRow[];
+  const printings = (await findPrintingsByCollectorLookups(
+    lookups,
+  )) as PrintingRow[];
 
   const byKey = new Map<string, PrintingRow>();
   for (const p of printings) {

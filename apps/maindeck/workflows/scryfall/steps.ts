@@ -8,8 +8,6 @@ import {
 } from "@maindeck/client-scryfall/client";
 import { parseScryfallCard } from "@maindeck/client-scryfall/parse";
 import type { ScryfallCard } from "@maindeck/client-scryfall/types";
-import { Prisma } from "@maindeck/db/generated/prisma/client";
-import { prisma } from "@maindeck/db";
 import {
   type CardDiff,
   type PrintingDiff,
@@ -20,6 +18,18 @@ import {
 import { withWorkflowErrors } from "@/workflows/_shared/workflow-errors";
 import { filterCard, isPaperPlayable } from "@maindeck/lib/ingest/filter";
 import { JP_COLLECTOR_QUERIES } from "@maindeck/lib/ingest/jp-collector-queries";
+import {
+  findCardIdsByNames,
+  findExistingCardsForDiff,
+  findPrintingVersions,
+  insertCards,
+  insertPrintings,
+  updateCardSlug,
+  upsertCardRows,
+  upsertCardTokenRows,
+  upsertCheckpoint,
+  upsertPrintingRows,
+} from "@maindeck/lib/ingest/repo";
 import {
   type CardCreateData,
   type PrintingCreateData,
@@ -230,11 +240,7 @@ export async function commitScryfallCheckpoint(
   updatedAt: string,
 ): Promise<void> {
   "use step";
-  await prisma.ingestCheckpoint.upsert({
-    where: { source },
-    create: { source, updatedAt },
-    update: { updatedAt },
-  });
+  await upsertCheckpoint(source, updatedAt);
   revalidateTag("card-search", "max");
 }
 
@@ -272,10 +278,7 @@ export async function ingestCollectorPrintings(): Promise<PrintingStats> {
   // Resolve cardIds by English name. `buildPrintings` skips any card whose name
   // has no matching Card row.
   const names = [...new Set(cards.map((c) => c.name))];
-  const existing = await prisma.card.findMany({
-    where: { name: { in: names } },
-    select: { id: true, name: true },
-  });
+  const existing = await findCardIdsByNames(names);
   const idByName = new Map(existing.map((r) => [r.name, r.id] as const));
 
   const printings = buildPrintings(cards, idByName, stats);
@@ -304,16 +307,7 @@ async function loadExistingCards(
   const slugs = [...cardByName.values()]
     .map((c) => c.nameSlug)
     .filter((s): s is string => typeof s === "string" && s.length > 0);
-  return prisma.card.findMany({
-    where: { OR: [{ name: { in: names } }, { nameSlug: { in: slugs } }] },
-    select: {
-      id: true,
-      name: true,
-      version: true,
-      nameSlug: true,
-      legalities: true,
-    },
-  });
+  return findExistingCardsForDiff(names, slugs);
 }
 
 async function applyCardWrites(
@@ -326,7 +320,7 @@ async function applyCardWrites(
   ]);
 
   for (const { id, previousSlug, nameSlug } of diff.reslugs) {
-    await prisma.card.update({ where: { id }, data: { nameSlug } });
+    await updateCardSlug(id, nameSlug);
     revalidateTag(`card:${previousSlug}`, "max");
   }
 
@@ -344,17 +338,11 @@ async function applyCardWrites(
     // event log will memoize. See `node_modules/workflow/docs/foundations/idempotency.mdx`.
     const toInsert = sortByName(diff.toInsert);
     for (let i = 0; i < toInsert.length; i += WRITE_CHUNK) {
-      await prisma.card.createMany({
-        data: toInsert.slice(i, i + WRITE_CHUNK),
-        skipDuplicates: true,
-      });
+      await insertCards(toInsert.slice(i, i + WRITE_CHUNK));
     }
     stats.cardsInserted += toInsert.length;
     const insertedNames = toInsert.map((c) => c.name);
-    const rows = await prisma.card.findMany({
-      where: { name: { in: insertedNames } },
-      select: { id: true, name: true },
-    });
+    const rows = await findCardIdsByNames(insertedNames);
     for (const row of rows) idByName.set(row.name, row.id);
     const missing = insertedNames.filter((name) => !idByName.has(name));
     if (missing.length > 0) {
@@ -371,41 +359,7 @@ async function applyCardWrites(
     const toUpdate = sortByName(diff.toUpdate);
     for (let i = 0; i < toUpdate.length; i += WRITE_CHUNK) {
       const chunk = toUpdate.slice(i, i + WRITE_CHUNK);
-      const rows = chunk.map(
-        (c) =>
-          Prisma.sql`(${c.name}, ${c.nameSlug}, ${c.mainType}::"CardType",
-            ${c.typeLine}, ${c.oracleText}, ${c.manaCost}, ${c.cmc},
-            ${c.colors}::text[], ${c.colorIdentity}::text[], ${c.keywords}::text[],
-            ${c.power}, ${c.toughness}, ${c.games}::text[],
-            ${JSON.stringify(c.legalities)}::jsonb,
-            ${c.reserved}, ${c.gameChanger}, ${c.version}, now())`,
-      );
-      await prisma.$executeRaw`
-        INSERT INTO card (name, name_slug, main_type, type_line, oracle_text,
-          mana_cost, cmc, colors, color_identity, keywords, power, toughness,
-          games, legalities, reserved, game_changer, version, updated_at)
-        VALUES ${Prisma.join(rows)}
-        ON CONFLICT (name) DO UPDATE SET
-          name_slug      = EXCLUDED.name_slug,
-          main_type      = EXCLUDED.main_type,
-          type_line      = EXCLUDED.type_line,
-          oracle_text    = EXCLUDED.oracle_text,
-          mana_cost      = EXCLUDED.mana_cost,
-          cmc            = EXCLUDED.cmc,
-          colors         = EXCLUDED.colors,
-          color_identity = EXCLUDED.color_identity,
-          keywords       = EXCLUDED.keywords,
-          power          = EXCLUDED.power,
-          toughness      = EXCLUDED.toughness,
-          games          = EXCLUDED.games,
-          legalities     = EXCLUDED.legalities,
-          reserved       = EXCLUDED.reserved,
-          game_changer   = EXCLUDED.game_changer,
-          version        = EXCLUDED.version,
-          updated_at     = now()
-        WHERE card.version IS DISTINCT FROM EXCLUDED.version
-          OR card.name_slug IS DISTINCT FROM EXCLUDED.name_slug
-      `;
+      await upsertCardRows(chunk);
     }
     stats.cardsUpdated += diff.toUpdate.length;
   }
@@ -440,10 +394,7 @@ function buildPrintings(
 
 async function loadExistingPrintings(printings: PrintingCreateData[]) {
   const scryfallIds = printings.map((p) => p.scryfallId);
-  return prisma.printing.findMany({
-    where: { scryfallId: { in: scryfallIds } },
-    select: { scryfallId: true, version: true },
-  });
+  return findPrintingVersions(scryfallIds);
 }
 
 async function applyPrintingWrites(
@@ -455,10 +406,7 @@ async function applyPrintingWrites(
     // scryfallId without one crashing the batch. Stats credit the pre-DB diff
     // size for the same reason as Cards above (idempotent under retry).
     for (let i = 0; i < diff.toInsert.length; i += WRITE_CHUNK) {
-      await prisma.printing.createMany({
-        data: diff.toInsert.slice(i, i + WRITE_CHUNK),
-        skipDuplicates: true,
-      });
+      await insertPrintings(diff.toInsert.slice(i, i + WRITE_CHUNK));
     }
     stats.printingsInserted += diff.toInsert.length;
   }
@@ -466,43 +414,7 @@ async function applyPrintingWrites(
   if (diff.toUpdate.length > 0) {
     for (let i = 0; i < diff.toUpdate.length; i += WRITE_CHUNK) {
       const chunk = diff.toUpdate.slice(i, i + WRITE_CHUNK);
-      const rows = chunk.map(
-        (p) =>
-          Prisma.sql`(${p.cardId}, ${p.scryfallId}, ${p.setCode}, ${p.setName},
-            ${p.collectorNumber}, ${p.isSerialized}, ${p.finishes}::text[],
-            ${p.imageUri}, ${p.backImageUri},
-            ${p.priceUsd}::decimal(10,2), ${p.priceUsdFoil}::decimal(10,2),
-            ${p.priceUsdEtched}::decimal(10,2), ${p.priceEur}::decimal(10,2),
-            ${p.priceEurFoil}::decimal(10,2), ${p.priceEurEtched}::decimal(10,2),
-            ${p.rarity}::"rarity", ${p.lang}, ${p.printedName}, ${p.version})`,
-      );
-      await prisma.$executeRaw`
-        INSERT INTO printing (card_id, scryfall_id, set_code, set_name,
-          collector_number, is_serialized, finishes, image_uri, back_image_uri,
-          price_usd, price_usd_foil, price_usd_etched, price_eur,
-          price_eur_foil, price_eur_etched, rarity, lang, printed_name, version)
-        VALUES ${Prisma.join(rows)}
-        ON CONFLICT (scryfall_id) DO UPDATE SET
-          card_id          = EXCLUDED.card_id,
-          set_code         = EXCLUDED.set_code,
-          set_name         = EXCLUDED.set_name,
-          collector_number = EXCLUDED.collector_number,
-          is_serialized    = EXCLUDED.is_serialized,
-          finishes         = EXCLUDED.finishes,
-          image_uri        = EXCLUDED.image_uri,
-          back_image_uri   = EXCLUDED.back_image_uri,
-          price_usd        = EXCLUDED.price_usd,
-          price_usd_foil   = EXCLUDED.price_usd_foil,
-          price_usd_etched = EXCLUDED.price_usd_etched,
-          price_eur        = EXCLUDED.price_eur,
-          price_eur_foil   = EXCLUDED.price_eur_foil,
-          price_eur_etched = EXCLUDED.price_eur_etched,
-          rarity           = EXCLUDED.rarity,
-          lang             = EXCLUDED.lang,
-          printed_name     = EXCLUDED.printed_name,
-          version          = EXCLUDED.version
-        WHERE printing.version IS DISTINCT FROM EXCLUDED.version
-      `;
+      await upsertPrintingRows(chunk);
     }
     stats.printingsUpdated += diff.toUpdate.length;
   }
@@ -545,17 +457,7 @@ async function upsertTokens(
 
   for (let i = 0; i < dedupedRows.length; i += WRITE_CHUNK) {
     const chunk = dedupedRows.slice(i, i + WRITE_CHUNK);
-    const rows = chunk.map(
-      (r) =>
-        Prisma.sql`(${r.cardId}, ${r.tokenName}, ${r.tokenScryfallId})`,
-    );
-    await prisma.$executeRaw`
-      INSERT INTO card_tokens (card_id, token_name, token_scryfall_id)
-      VALUES ${Prisma.join(rows)}
-      ON CONFLICT (card_id, token_scryfall_id) DO UPDATE SET
-        token_name = EXCLUDED.token_name
-      WHERE card_tokens.token_name IS DISTINCT FROM EXCLUDED.token_name
-    `;
+    await upsertCardTokenRows(chunk);
   }
 }
 

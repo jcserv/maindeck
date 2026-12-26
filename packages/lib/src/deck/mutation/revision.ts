@@ -1,5 +1,12 @@
 import "server-only";
 import type { Prisma } from "@maindeck/db/generated/prisma/client";
+import type { DbClient } from "@maindeck/lib/db/repo";
+import {
+  createRevision,
+  deleteRevision,
+  findLatestRevision,
+  updateRevisionChanges,
+} from "@maindeck/lib/deck/revision-repo";
 import {
   mergeDeltas,
   parseRevisionDeltas,
@@ -13,7 +20,7 @@ import {
 type JsonCompatible = Prisma.InputJsonValue;
 
 export async function recordDeckRevisionTx(
-  tx: Prisma.TransactionClient,
+  tx: DbClient,
   deckId: string,
   userId: string,
   deltas: RevisionDelta[],
@@ -22,21 +29,18 @@ export async function recordDeckRevisionTx(
   if (deltas.length === 0) return;
 
   if (opts?.skipMerge) {
-    await tx.deckRevision.create({
-      data: {
+    await createRevision(
+      {
         deckId,
         userId,
         changes: deltas satisfies JsonCompatible,
       },
-    });
+      tx,
+    );
     return;
   }
 
-  const latest = await tx.deckRevision.findFirst({
-    where: { deckId, userId },
-    orderBy: { updatedAt: "desc" },
-    select: { id: true, updatedAt: true, changes: true },
-  });
+  const latest = await findLatestRevision(deckId, userId, tx);
 
   const now = Date.now();
   const withinWindow =
@@ -46,21 +50,23 @@ export async function recordDeckRevisionTx(
     const existing = parseRevisionDeltas(latest.changes);
     const merged: RevisionDelta[] = mergeDeltas(existing, deltas);
     if (merged.length === 0) {
-      await tx.deckRevision.delete({ where: { id: latest.id } });
+      await deleteRevision(latest.id, tx);
     } else {
-      await tx.deckRevision.update({
-        where: { id: latest.id },
-        data: { changes: merged satisfies JsonCompatible },
-      });
+      await updateRevisionChanges(
+        latest.id,
+        merged satisfies JsonCompatible,
+        tx,
+      );
     }
     return;
   }
 
-  await tx.deckRevision.create({
-    data: {
+  await createRevision(
+    {
       deckId,
       userId,
       changes: deltas satisfies JsonCompatible,
     },
-  });
+    tx,
+  );
 }

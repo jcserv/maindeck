@@ -1,6 +1,5 @@
 import "server-only";
-import { Prisma } from "@maindeck/db/generated/prisma/client";
-import { prisma } from "@maindeck/db";
+import { findFirstPrintingRows } from "./repo";
 
 type FirstPrinting = {
   id: number;
@@ -9,8 +8,6 @@ type FirstPrinting = {
   priceUsd: number | null;
   priceUsdFoil: number | null;
 };
-
-type FirstPrintingRow = FirstPrinting & { cardId: number };
 
 /**
  * The canonical first **Printing** (lowest id) of each given **Card**, keyed
@@ -24,18 +21,7 @@ export async function getFirstPrintings(
   const ids = [...new Set(cardIds)];
   if (ids.length === 0) return new Map();
 
-  const rows = await prisma.$queryRaw<FirstPrintingRow[]>(Prisma.sql`
-    SELECT DISTINCT ON (card_id)
-      card_id AS "cardId",
-      id,
-      image_uri AS "imageUri",
-      back_image_uri AS "backImageUri",
-      price_usd::float8 AS "priceUsd",
-      price_usd_foil::float8 AS "priceUsdFoil"
-    FROM printing
-    WHERE card_id = ANY(${ids}::int[])
-    ORDER BY card_id, id
-  `);
+  const rows = await findFirstPrintingRows(ids);
 
   return new Map(rows.map(({ cardId, ...printing }) => [cardId, printing]));
 }

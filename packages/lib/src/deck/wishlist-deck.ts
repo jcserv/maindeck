@@ -1,5 +1,5 @@
 import "server-only";
-import { prisma } from "@maindeck/db";
+import { createDeckReturningId, findWishlistDeck } from "./repo";
 
 /**
  * Resolve the user's hidden `kind=WISHLIST` deck id, creating it lazily.
@@ -10,21 +10,15 @@ import { prisma } from "@maindeck/db";
  * `[userId, kind]` index keeps the lookup cheap.
  */
 export async function getOrCreateWishlistDeck(userId: string): Promise<string> {
-  const existing = await prisma.deck.findFirst({
-    where: { userId, kind: "WISHLIST" },
-    select: { id: true },
-  });
+  const existing = await findWishlistDeck(userId);
   if (existing) return existing.id;
 
-  const created = await prisma.deck.create({
-    data: {
-      userId,
-      name: "Wishlist",
-      format: "CASUAL",
-      visibility: "PRIVATE",
-      kind: "WISHLIST",
-    },
-    select: { id: true },
+  const created = await createDeckReturningId({
+    userId,
+    name: "Wishlist",
+    format: "CASUAL",
+    visibility: "PRIVATE",
+    kind: "WISHLIST",
   });
   return created.id;
 }

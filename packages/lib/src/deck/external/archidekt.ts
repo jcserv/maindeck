@@ -2,7 +2,6 @@ import "server-only";
 import { notFound } from "next/navigation";
 import {
   ArchidektHttpError,
-  ArchidektUnavailableError,
   fetchArchidektDeck,
   type ArchidektDeck,
 } from "@maindeck/client-archidekt/client";
@@ -63,12 +62,9 @@ export const archidektSource: ExternalDeckSource = {
           `Archidekt returned ${err.status}. Check that the deck is public.`,
         );
       }
-      if (err instanceof ArchidektUnavailableError) {
-        throw new ExternalFetchError(
-          "Could not reach Archidekt. Check that the deck is public and try again.",
-        );
-      }
-      throw err;
+      throw new ExternalFetchError(
+        "Could not reach Archidekt. Check that the deck is public and try again.",
+      );
     }
 
     return {

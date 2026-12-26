@@ -2,7 +2,6 @@ import "server-only";
 import { notFound } from "next/navigation";
 import {
   MoxfieldHttpError,
-  MoxfieldUnavailableError,
   fetchMoxfieldDeck,
   type MoxfieldDeck,
 } from "@maindeck/client-moxfield/client";
@@ -64,12 +63,9 @@ export const moxfieldSource: ExternalDeckSource = {
           `Moxfield returned ${err.status}. Check that the deck is public.`,
         );
       }
-      if (err instanceof MoxfieldUnavailableError) {
-        throw new ExternalFetchError(
-          "Could not reach Moxfield. Check that the deck is public and try again.",
-        );
-      }
-      throw err;
+      throw new ExternalFetchError(
+        "Could not reach Moxfield. Check that the deck is public and try again.",
+      );
     }
 
     const entries = [];

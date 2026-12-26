@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { DeckComparison } from "./deck-comparison";
 import { compareFromPaste } from "@/app/(ui)/decks/compare/actions";
-import type { DeckComparisonResult } from "@maindeck/lib/deck/compare/compare";
+import type { DeckComparisonResult } from "@maindeck/lib/deck/compare/comparison";
 
 export function PasteCompareLoader({
   a,

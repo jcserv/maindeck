@@ -2,7 +2,7 @@ import "server-only";
 import { notFound } from "next/navigation";
 import { getSession } from "@maindeck/lib/auth/session";
 import { getDeckById } from "@maindeck/lib/deck/queries";
-import { compareDeckCards, compareDeckStats, type DeckComparisonResult } from "@maindeck/lib/deck/compare/compare";
+import { compareDeckCards, compareDeckStats, type DeckComparisonResult } from "@maindeck/lib/deck/compare/comparison";
 import { fetchExternalComparableDeck, buildComparableDeckFromText } from "@maindeck/lib/deck/compare/external-fetch";
 
 type ViewableDeck = { userId: string; visibility: import("@maindeck/db/generated/prisma/enums").Visibility };

@@ -5,7 +5,7 @@ import { Eyebrow } from "@/components/ui/eyebrow";
 import { requireSession } from "@maindeck/lib/auth/session";
 import { getDecksByUserMinimal } from "@maindeck/lib/deck/queries";
 import { loadComparison, loadExternalComparison, loadTextComparison } from "@maindeck/lib/deck/compare/queries";
-import { compareDecks } from "@maindeck/lib/deck/compare/compare";
+import { compareDecks } from "@maindeck/lib/deck/compare/comparison";
 import { ExternalFetchError } from "@maindeck/lib/deck/compare/external-fetch";
 import { DeckComparison } from "@/app/_components/deck/deck-comparison";
 import { DeckComparePicker } from "@/app/_components/deck/deck-compare-picker";

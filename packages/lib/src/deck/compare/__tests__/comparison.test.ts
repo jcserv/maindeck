@@ -6,7 +6,7 @@ import {
   compareDeckCards,
   compareDeckStats,
   compareDecks,
-} from "../compare";
+} from "../comparison";
 
 function card(
   cardId: number,

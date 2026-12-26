@@ -6,7 +6,7 @@ Lint fails when a core module depends on the shell at runtime.
 
 This builds on [ADR 0003](0003-repository-and-service-function-modules.md) and does not change its layers.
 ADR 0003 restricts who may import the Prisma client.
-This ADR adds the wider rule that domain logic such as `packages/lib/src/deck/legality/` and `packages/lib/src/deck/compare/compare.ts` stays free of `next/*`, `server-only`, client packages, and service imports.
+This ADR adds the wider rule that domain logic such as `packages/lib/src/deck/legality/` and `packages/lib/src/deck/compare/comparison.ts` stays free of `next/*`, `server-only`, client packages, and service imports.
 
 ## Slices
 

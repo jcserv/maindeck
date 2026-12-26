@@ -1,5 +1,5 @@
 {
-  "ignoreCommand": "git diff --quiet HEAD^ HEAD -- ':(top)' ':(top,exclude)docs' ':(top,exclude)*.md' ':(top,exclude).github'",
+  "ignoreCommand": "git diff --quiet HEAD^ HEAD -- ':(top)' ':(top,exclude)docs' ':(top,exclude)*.md' ':(top,exclude).github' ':(top,exclude)apps/cdc' ':(top,exclude)dbt'",
   "crons": [
     {
       "path": "/api/ingest",

@@ -37,6 +37,8 @@ The exemptions are `*queries.ts` and repository modules in `packages/lib/src`, t
 - `packages/lib/src/auth/auth.ts` hands the Prisma client to the Better Auth adapter.
 - `packages/lib/src/search/card-search.ts`, `packages/lib/src/deck/manabase/candidates.ts`, and `packages/lib/src/user/feed.ts` are cached-read modules that predate the `*queries.ts` naming and were not renamed.
 
+The `packages/lib/src` exemptions are the entries marked `importsPrismaClient` in the shared shell lists in `eslint.config.mjs`, described in [ADR 0004](0004-deck-slices-and-pure-core.md).
+
 `apps/cdc` does not use the Prisma client and is outside the rule.
 
 ## Known gaps

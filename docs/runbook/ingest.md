@@ -76,7 +76,10 @@ The lock-skip path (`skipped: true, reason: "another ingest run holds the lock"`
 
 ## 4. Status route
 
-`GET /api/ingest/status` returns the latest 5 runs per ingest workflow as JSON. Guarded by `CRON_SECRET` (same Bearer compare as the ingest routes); it returns metadata only (no input/output payloads).
+`GET /api/ingest/status` returns the latest 5 runs per ingest workflow and each workflow's committed checkpoint as JSON.
+It returns metadata only (no input/output payloads).
+It accepts `CRON_SECRET` or `INGEST_STATUS_SECRET` as the Bearer token.
+`INGEST_STATUS_SECRET` is optional and read-only: no other route accepts it, so a holder cannot start an ingest or read a progress stream.
 
 ```bash
 curl -H "Authorization: Bearer $CRON_SECRET" \
@@ -94,16 +97,33 @@ Response shape:
     "preconIngestWorkflow": [
       { "runId": "...", "status": "running", "startedAt": "...", "completedAt": null }
     ]
+  },
+  "checkpoints": {
+    "scryfallIngestWorkflow": { "version": "...", "committedAt": "..." },
+    "preconIngestWorkflow": null
   }
 }
 ```
 
+`checkpoints` holds the `IngestCheckpoint` row for each workflow's source: `version` is the manifest version last ingested, and `committedAt` is when that ingest committed.
+It is `null` when no ingest has ever committed.
+A run that skips (`manifest unchanged`, lock held, Scryfall too stale) reports `completed` but does not move `committedAt`.
+
 `status` is one of `pending`, `running`, `completed`, `failed`, `cancelled` (per `WorkflowRunStatusSchema` in `@workflow/world`).
 
 **Monitor:** the `ingest-monitor` job in `.github/workflows/scheduled.yml` polls this route daily at 12:00 UTC against `https://maindeck.xyz`.
-It fails when either workflow's most recent run is `failed`, has no runs in the scan window, or started more than `MAX_AGE_DAYS` (8) ago.
-The age check covers a cron that stopped firing and a run stuck in `running`.
-It needs the `CRON_SECRET` repository secret set to the production value.
+It judges each workflow by its checkpoint, not by its newest run, and fails when:
+
+- no checkpoint exists,
+- a run failed after the checkpoint was last committed, or
+- the checkpoint was committed more than `MAX_AGE_DAYS` (8) ago.
+
+After a failure it stays red until an ingest commits a checkpoint.
+A retry that is still pending or running, or that skips on the lock, does not turn it green.
+The age check covers a cron that stopped firing, a run stuck in `running`, and repeated skips.
+It assumes each upstream manifest changes at least once between weekly cron runs, so a healthy week always commits.
+It needs `INGEST_STATUS_SECRET` set to the same value in the Vercel production environment and as a repository secret.
+Do not give it `CRON_SECRET`.
 Re-run it on demand with `gh workflow run scheduled.yml -f target=ingest-monitor`.
 
 GitHub sends the failure notification for a scheduled workflow to one user: whoever created the workflow, or whoever last edited its cron syntax, or whoever last re-enabled it after it was disabled.

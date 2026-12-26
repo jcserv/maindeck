@@ -10,6 +10,10 @@ const EnvSchema = z
   .object({
     DATABASE_URL: z.string().min(1, "DATABASE_URL is required but missing"),
     CRON_SECRET: z.string().min(1, "CRON_SECRET is required but missing"),
+    INGEST_STATUS_SECRET: z
+      .string()
+      .optional()
+      .transform((v) => (v === undefined || v === "" ? undefined : v)),
     STAGING_DRIVER: z
       .string()
       .optional()
@@ -57,6 +61,7 @@ const EnvSchema = z
   .transform((raw) => ({
     DATABASE_URL: raw.DATABASE_URL,
     CRON_SECRET: raw.CRON_SECRET,
+    INGEST_STATUS_SECRET: raw.INGEST_STATUS_SECRET,
     STAGING_DRIVER: raw.STAGING_DRIVER as StagingDriver | undefined,
     DB_POOL_MAX: raw.DB_POOL_MAX,
     IS_VERCEL: Boolean(raw.VERCEL),

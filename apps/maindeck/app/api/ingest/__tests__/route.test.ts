@@ -59,6 +59,16 @@ describe.each(["POST", "GET"] as const)("%s /api/ingest", (method) => {
     expect(start).not.toHaveBeenCalled();
   });
 
+  it("returns 401 for the status-only secret", async () => {
+    vi.stubEnv("INGEST_STATUS_SECRET", "status-only-token");
+    const { start } = await import("workflow/api");
+    const res = await handler(
+      req(method, { authorization: "Bearer status-only-token" }),
+    );
+    expect(res.status).toBe(401);
+    expect(start).not.toHaveBeenCalled();
+  });
+
   it("starts the workflow and returns runId when the token matches", async () => {
     const { start } = await import("workflow/api");
     const res = await handler(

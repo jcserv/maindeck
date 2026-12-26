@@ -100,6 +100,34 @@ const eslintConfig = defineConfig([
     rules: { "no-restricted-imports": "off" },
   },
   {
+    files: ["apps/maindeck/**/*.{ts,tsx}", "packages/lib/src/**/*.{ts,tsx}"],
+    ignores: [
+      "packages/lib/src/**/*queries.ts",
+      "packages/lib/src/**/repo.ts",
+      "packages/lib/src/**/*-repo.ts",
+      "**/*.test.ts",
+      "**/*.test.tsx",
+      "**/__tests__/**",
+      "packages/lib/src/auth/auth.ts",
+      "packages/lib/src/search/card-search.ts",
+      "packages/lib/src/deck/manabase/candidates.ts",
+      "packages/lib/src/user/feed.ts",
+    ],
+    rules: {
+      "@typescript-eslint/no-restricted-imports": [
+        "error",
+        {
+          paths: ["@maindeck/db", "@maindeck/db/db"].map((name) => ({
+            name,
+            allowTypeImports: true,
+            message:
+              "Only *queries.ts and repository modules (repo.ts, *-repo.ts) in packages/lib may import the Prisma client. See docs/adr/0003-repository-and-service-function-modules.md.",
+          })),
+        },
+      ],
+    },
+  },
+  {
     files: ["apps/maindeck/app/**/opengraph-image.tsx"],
     rules: { "@next/next/no-img-element": "off" },
   },

@@ -15,6 +15,11 @@ This version has breaking changes — APIs, conventions, and file structure may 
   A client package may depend on `@maindeck/utils` and no other workspace package.
   The one exception is `@maindeck/testutils`, as a dev dependency for its vitest config.
   Domain logic, caching, and database access belong in `packages/lib`.
+- **Database access is layered as function modules per domain in `packages/lib`.**
+  Cached reads live in `*queries.ts`, uncached reads and writes live in repository modules (`repo.ts` or `*-repo.ts`), and use cases live in service modules (`service.ts`, `*-service.ts`, `deck/mutation/`).
+  Only `*queries.ts` and repository modules may import the Prisma client at runtime, and ESLint enforces it; type-only imports are fine anywhere.
+  Server Actions parse input, call a service or repository function, and invalidate tags.
+  See `docs/adr/0003-repository-and-service-function-modules.md`.
 - **Package names map to directories.** `@maindeck/lib/*` is `packages/lib/src/*`, `@maindeck/db` is `packages/db`, `@maindeck/utils/*` is `packages/utils/src/*`, and `@/*` works only inside `apps/maindeck`.
 
 ## Agent skills

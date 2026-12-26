@@ -73,6 +73,11 @@ export default defineConfig({
         "packages/clients/redis/src/**",
         "packages/utils/src/request.ts",
 
+        // Repository modules: single Prisma calls with no branching, exercised
+        // through the service and action tests that assert their arguments.
+        "packages/lib/src/**/repo.ts",
+        "packages/lib/src/**/*-repo.ts",
+
         // Constants-only modules.
         "packages/lib/src/deck/constants.ts",
         "packages/lib/src/deck/legality/constants.ts",

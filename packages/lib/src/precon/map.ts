@@ -32,6 +32,7 @@ const DENIED_TYPES: ReadonlySet<string> = new Set([
   "Signature Spellbook",
   "Secret Lair Drop",
   "Land Set",
+  "Bundle Land Pack",
   "Vanguard",
   "Hero's Path",
   "Spellbook",

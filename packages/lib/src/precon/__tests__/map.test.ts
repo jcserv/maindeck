@@ -153,6 +153,13 @@ describe("classifyPrecon", () => {
     }
   });
 
+  it("rejects a Bundle Land Pack that clears the card floor as denied_type", () => {
+    const v = classifyPrecon(
+      makeDeck({ type: "Bundle Land Pack", mainBoard: bigBoard(80) }),
+    );
+    expect(v).toEqual({ ok: false, reason: "denied_type", cardCount: 80 });
+  });
+
   it("rejects an allowed type below the card-count floor as below_card_floor", () => {
     const v = classifyPrecon(
       makeDeck({ type: "Welcome Deck", mainBoard: bigBoard(10) }),

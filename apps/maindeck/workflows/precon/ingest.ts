@@ -17,6 +17,8 @@ import {
   upsertPreconBatch,
 } from "./steps";
 
+const UPSERT_CONCURRENCY = 4;
+
 export async function preconIngestWorkflow() {
   "use workflow";
   const manifest = await fetchPreconManifest();
@@ -76,13 +78,22 @@ export async function preconIngestWorkflow() {
       failedFetches: result.failedFetches,
     };
 
-    for (let i = 0; i < totalBatches; i++) {
-      const batchStats = await upsertPreconBatch(workflowRunId, i, totalBatches);
-      stats.decksInserted += batchStats.decksInserted;
-      stats.decksUpdated += batchStats.decksUpdated;
-      stats.decksUnchanged += batchStats.decksUnchanged;
-      stats.decksFailed += batchStats.decksFailed;
-      stats.cardsUnmatched += batchStats.cardsUnmatched;
+    for (let start = 0; start < totalBatches; start += UPSERT_CONCURRENCY) {
+      const size = Math.min(UPSERT_CONCURRENCY, totalBatches - start);
+      const settled = await Promise.allSettled(
+        Array.from({ length: size }, (_, offset) =>
+          upsertPreconBatch(workflowRunId, start + offset, totalBatches),
+        ),
+      );
+      for (const result of settled) {
+        if (result.status === "rejected") throw result.reason;
+        const batchStats = result.value;
+        stats.decksInserted += batchStats.decksInserted;
+        stats.decksUpdated += batchStats.decksUpdated;
+        stats.decksUnchanged += batchStats.decksUnchanged;
+        stats.decksFailed += batchStats.decksFailed;
+        stats.cardsUnmatched += batchStats.cardsUnmatched;
+      }
     }
 
     // Single atomic step so cache-invalidate failures don't strand the

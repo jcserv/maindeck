@@ -34,7 +34,9 @@ export const PRECON_SOURCE = "mtgjson:decks";
 const MTGJSON_ORIGIN = "mtgjson";
 
 const BATCH = 50;
-const FETCH_CONCURRENCY = 8;
+const FETCH_CONCURRENCY = 16;
+const STAGE_WRITE_CONCURRENCY = 8;
+const DECK_CONCURRENCY = 2;
 const SCRYFALL_FRESHNESS_MAX_MS = 14 * 24 * 60 * 60 * 1000; // 14 days
 const WOTC_USER_ID = "wotc";
 
@@ -57,6 +59,7 @@ export function emptyPreconStats(): PreconBatchStats {
 }
 
 export type PreconDeckBatch = {
+  fileName: string;
   code: string;
   name: string;
   releaseDate: string;
@@ -114,7 +117,7 @@ export async function downloadAndStagePrecons(
   type FetchResult =
     | { ok: true; batch: PreconDeckBatch }
     | { ok: false; code: string; skipped: SkipDetail }
-    | { ok: false; code: string; err: unknown };
+    | { ok: false; code: string; fileName: string; err: unknown };
 
   const results = await runWithConcurrency<MtgjsonDeckIndexEntry, FetchResult>(
     deckIndex,
@@ -144,6 +147,7 @@ export async function downloadAndStagePrecons(
         return {
           ok: true,
           batch: {
+            fileName: entry.fileName,
             code: file.code,
             name: file.name,
             releaseDate: file.releaseDate,
@@ -153,7 +157,7 @@ export async function downloadAndStagePrecons(
           },
         };
       } catch (err) {
-        return { ok: false, code: entry.code, err };
+        return { ok: false, code: entry.code, fileName: entry.fileName, err };
       }
     },
   );
@@ -169,7 +173,7 @@ export async function downloadAndStagePrecons(
     } else {
       failedFetches += 1;
       logWarn(
-        { source: "precon.steps", runId, deckCode: r.code },
+        { source: "precon.steps", runId, deckCode: r.code, fileName: r.fileName },
         "mtgjson deck fetch failed",
         r.err,
       );
@@ -179,12 +183,17 @@ export async function downloadAndStagePrecons(
   logSkipSummary(runId, skips);
   logUnknownTypes(runId, successes);
 
-  let batchIndex = 0;
+  const batches: PreconDeckBatch[][] = [];
   for (let i = 0; i < successes.length; i += BATCH) {
-    await storage.writeBatch(runId, batchIndex++, successes.slice(i, i + BATCH));
+    batches.push(successes.slice(i, i + BATCH));
   }
+  await runWithConcurrency(
+    batches.map((items, index) => ({ items, index })),
+    STAGE_WRITE_CONCURRENCY,
+    ({ items, index }) => storage.writeBatch(runId, index, items),
+  );
   return {
-    totalBatches: batchIndex,
+    totalBatches: batches.length,
     failedFetches,
     skippedNonPlayable: skips.length,
   };
@@ -299,20 +308,87 @@ type PerDeckOutcome =
   | { kind: "updated" }
   | { kind: "failed"; unmatched: number };
 
+type ExistingPrecon = {
+  id: string;
+  externalId: string | null;
+  name: string;
+  externalVersion: string | null;
+  releasedAt: Date | null;
+};
+
+type ExistingPrecons = {
+  byFileName: Map<string, ExistingPrecon>;
+  legacyByCodeAndName: Map<string, ExistingPrecon>;
+};
+
+function legacyKey(code: string, name: string): string {
+  return JSON.stringify([code, name]);
+}
+
+async function loadExistingPrecons(
+  decks: PreconDeckBatch[],
+): Promise<ExistingPrecons> {
+  const fileNames = new Set(decks.map((d) => d.fileName));
+  const codes = new Set(decks.map((d) => d.code));
+  const rows = await prisma.deck.findMany({
+    where: {
+      externalSource: MTGJSON_ORIGIN,
+      externalId: { in: [...fileNames, ...codes] },
+    },
+    select: {
+      id: true,
+      externalId: true,
+      name: true,
+      externalVersion: true,
+      releasedAt: true,
+    },
+  });
+  const byFileName = new Map<string, ExistingPrecon>();
+  const legacyByCodeAndName = new Map<string, ExistingPrecon>();
+  for (const row of rows) {
+    if (row.externalId === null) continue;
+    if (fileNames.has(row.externalId)) {
+      byFileName.set(row.externalId, row);
+    } else {
+      legacyByCodeAndName.set(legacyKey(row.externalId, row.name), row);
+    }
+  }
+  return { byFileName, legacyByCodeAndName };
+}
+
+async function adoptLegacyPrecon(
+  input: PreconDeckBatch,
+  legacy: ExistingPrecon | undefined,
+): Promise<ExistingPrecon | undefined> {
+  if (!legacy) return undefined;
+  const adopted = await prisma.deck.updateMany({
+    where: {
+      id: legacy.id,
+      externalSource: MTGJSON_ORIGIN,
+      externalId: input.code,
+    },
+    data: { externalId: input.fileName },
+  });
+  return adopted.count === 1 ? legacy : undefined;
+}
+
 async function upsertPreconDeck(
   input: PreconDeckBatch,
+  known: ExistingPrecons,
 ): Promise<PerDeckOutcome> {
   const externalKey = {
     externalSource: MTGJSON_ORIGIN,
-    externalId: input.code,
+    externalId: input.fileName,
   };
 
   const releasedAt = parseReleaseDate(input.releaseDate);
 
-  const existing = await prisma.deck.findUnique({
-    where: { externalSource_externalId: externalKey },
-    select: { id: true, externalVersion: true, releasedAt: true },
-  });
+  const existing =
+    known.byFileName.get(input.fileName) ??
+    (await adoptLegacyPrecon(
+      input,
+      known.legacyByCodeAndName.get(legacyKey(input.code, input.name)),
+    ));
 
   if (existing && existing.externalVersion === input.contentHash) {
     // Lazy backfill for rows ingested before `releasedAt` existed.
@@ -331,7 +407,7 @@ async function upsertPreconDeck(
       userId: WOTC_USER_ID,
       name: input.name,
       format: mapMtgjsonTypeToFormat(input.type),
-      visibility: Visibility.PUBLIC,
+      visibility: Visibility.PRIVATE,
       ...externalKey,
       externalVersion: input.contentHash,
       releasedAt,
@@ -360,14 +436,20 @@ async function upsertPreconDeck(
       data: { externalVersion: null },
     });
     await recordFailure({
-      externalId: input.code,
+      externalId: input.fileName,
       reason: "unmatched_cards",
       details: { unmatched: result.unmatchedNames },
     });
     return { kind: "failed", unmatched: result.unmatchedNames.length };
   }
 
-  await markFailureResolved(input.code);
+  if (deck.visibility !== Visibility.PUBLIC) {
+    await prisma.deck.update({
+      where: { id: deck.id },
+      data: { visibility: Visibility.PUBLIC },
+    });
+  }
+  await markFailureResolved(input.fileName);
   return existing ? { kind: "updated" } : { kind: "inserted" };
 }
 
@@ -423,9 +505,11 @@ export async function upsertPreconBatch(
   const decks = await storage.readBatch(runId, index);
   const stats = emptyPreconStats();
 
-  for (const deck of decks) {
+  const known = await loadExistingPrecons(decks);
+
+  await runWithConcurrency(decks, DECK_CONCURRENCY, async (deck) => {
     try {
-      const outcome = await upsertPreconDeck(deck);
+      const outcome = await upsertPreconDeck(deck, known);
       switch (outcome.kind) {
         case "inserted":
           stats.decksInserted += 1;
@@ -444,7 +528,12 @@ export async function upsertPreconBatch(
     } catch (err) {
       stats.decksFailed += 1;
       logWarn(
-        { source: "precon.steps", runId, deckCode: deck.code },
+        {
+          source: "precon.steps",
+          runId,
+          deckCode: deck.code,
+          fileName: deck.fileName,
+        },
         "precon upsert failed",
         err,
       );
@@ -455,20 +544,25 @@ export async function upsertPreconBatch(
         await prisma.deck.updateMany({
           where: {
             externalSource: MTGJSON_ORIGIN,
-            externalId: deck.code,
+            externalId: deck.fileName,
           },
           data: { externalVersion: null },
         });
       } catch (rollbackErr) {
         logWarn(
-          { source: "precon.steps", runId, deckCode: deck.code },
+          {
+            source: "precon.steps",
+            runId,
+            deckCode: deck.code,
+            fileName: deck.fileName,
+          },
           "precon externalVersion rollback failed",
           rollbackErr,
         );
       }
       try {
         await recordFailure({
-          externalId: deck.code,
+          externalId: deck.fileName,
           reason: "exception",
           details: {
             message: err instanceof Error ? err.message : String(err),
@@ -476,13 +570,18 @@ export async function upsertPreconBatch(
         });
       } catch (recordErr) {
         logWarn(
-          { source: "precon.steps", runId, deckCode: deck.code },
+          {
+            source: "precon.steps",
+            runId,
+            deckCode: deck.code,
+            fileName: deck.fileName,
+          },
           "precon failure record write failed",
           recordErr,
         );
       }
     }
-  }
+  });
 
   await emitPreconProgress({
     batchIndex: index,

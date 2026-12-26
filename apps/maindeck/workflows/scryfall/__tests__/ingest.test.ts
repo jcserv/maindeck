@@ -67,7 +67,7 @@ beforeEach(() => {
 describe("scryfallIngestWorkflow", () => {
   it("skips when manifest updatedAt matches the last checkpoint", async () => {
     mockedFetch.mockResolvedValue({
-      downloadUri: "https://d.example/file.json",
+      downloadUri: "https://d.example/file.jsonl.gz",
       updatedAt: "2026-01-01T00:00:00Z",
     });
     mockedGetCheckpoint.mockResolvedValue("2026-01-01T00:00:00Z");
@@ -88,7 +88,7 @@ describe("scryfallIngestWorkflow", () => {
 
   it("runs the full pipeline when checkpoint differs and writes checkpoint last", async () => {
     mockedFetch.mockResolvedValue({
-      downloadUri: "https://d.example/file.json",
+      downloadUri: "https://d.example/file.jsonl.gz",
       updatedAt: "2026-02-02T00:00:00Z",
     });
     mockedGetCheckpoint.mockResolvedValue("2026-01-01T00:00:00Z");
@@ -117,7 +117,7 @@ describe("scryfallIngestWorkflow", () => {
     const result = await scryfallIngestWorkflow();
 
     expect(mockedDownload).toHaveBeenCalledWith(
-      "https://d.example/file.json",
+      "https://d.example/file.jsonl.gz",
       "test-run-id",
     );
     expect(mockedUpsert).toHaveBeenCalledTimes(2);
@@ -154,7 +154,7 @@ describe("scryfallIngestWorkflow", () => {
 
   it("commits the checkpoint when JP enrichment rejects (best-effort, no strand)", async () => {
     mockedFetch.mockResolvedValue({
-      downloadUri: "https://d.example/file.json",
+      downloadUri: "https://d.example/file.jsonl.gz",
       updatedAt: "2026-02-15T00:00:00Z",
     });
     mockedGetCheckpoint.mockResolvedValue("2026-01-01T00:00:00Z");
@@ -180,7 +180,7 @@ describe("scryfallIngestWorkflow", () => {
 
   it("does not write checkpoint when a batch fails, but still cleans up staging", async () => {
     mockedFetch.mockResolvedValue({
-      downloadUri: "https://d.example/file.json",
+      downloadUri: "https://d.example/file.jsonl.gz",
       updatedAt: "2026-03-03T00:00:00Z",
     });
     mockedGetCheckpoint.mockResolvedValue(null);
@@ -201,7 +201,7 @@ describe("scryfallIngestWorkflow", () => {
 
   it("skips when another run holds the ingest lock", async () => {
     mockedFetch.mockResolvedValue({
-      downloadUri: "https://d.example/file.json",
+      downloadUri: "https://d.example/file.jsonl.gz",
       updatedAt: "2026-04-04T00:00:00Z",
     });
     mockedGetCheckpoint.mockResolvedValue("2026-01-01T00:00:00Z");

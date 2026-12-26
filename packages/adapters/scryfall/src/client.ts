@@ -1,5 +1,5 @@
-import { Readable } from "node:stream";
-import streamArray from "stream-json/streamers/stream-array.js";
+import { pipeline, Readable } from "node:stream";
+import { createGunzip } from "node:zlib";
 import { fetchWithRetry } from "@maindeck/utils/http";
 import {
   type BulkManifestEntry,
@@ -69,16 +69,24 @@ export async function downloadBulkData(
     );
   }
 
-  const nodeStream = Readable.fromWeb(res.body as never);
-  return arrayValues(nodeStream.pipe(streamArray.withParserAsStream()));
+  const gunzip = createGunzip();
+  gunzip.setEncoding("utf8");
+  pipeline(Readable.fromWeb(res.body as never), gunzip, () => {});
+  return jsonLines(gunzip);
 }
 
-async function* arrayValues(
-  pipeline: AsyncIterable<unknown>,
+async function* jsonLines(
+  chunks: AsyncIterable<string>,
 ): AsyncGenerator<unknown> {
-  for await (const chunk of pipeline) {
-    yield (chunk as { value: unknown }).value;
+  let rest = "";
+  for await (const chunk of chunks) {
+    const lines = (rest + chunk).split("\n");
+    rest = lines.pop() ?? "";
+    for (const line of lines) {
+      if (line.trim() !== "") yield JSON.parse(line);
+    }
   }
+  if (rest.trim() !== "") yield JSON.parse(rest);
 }
 
 // Paginate a Scryfall `/cards/search` query with `unique=prints`, following

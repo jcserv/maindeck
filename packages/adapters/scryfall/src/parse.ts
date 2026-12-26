@@ -3,7 +3,7 @@ import type { ScryfallCard } from "./types";
 
 export type BulkManifestEntry = {
   type: string;
-  download_uri: string;
+  jsonl_download_uri: string;
   updated_at: string;
 };
 
@@ -24,12 +24,12 @@ export function parseManifestEntries(value: unknown): BulkManifestEntry[] {
     if (
       isObject(raw) &&
       isString(raw["type"]) &&
-      isString(raw["download_uri"]) &&
+      isString(raw["jsonl_download_uri"]) &&
       isString(raw["updated_at"])
     ) {
       entries.push({
         type: raw["type"],
-        download_uri: raw["download_uri"],
+        jsonl_download_uri: raw["jsonl_download_uri"],
         updated_at: raw["updated_at"],
       });
     }

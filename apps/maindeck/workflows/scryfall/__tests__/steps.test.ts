@@ -1,3 +1,4 @@
+import { gzipSync } from "node:zlib";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { revalidateTag } from "next/cache";
 import { getWritable } from "workflow";
@@ -157,12 +158,12 @@ describe("fetchBulkManifest", () => {
           data: [
             {
               type: "default_cards",
-              download_uri: "https://d.example/file.json",
+              jsonl_download_uri: "https://d.example/file.jsonl.gz",
               updated_at: "2026-01-01T00:00:00Z",
             },
             {
               type: "oracle_cards",
-              download_uri: "https://d.example/oracle.json",
+              jsonl_download_uri: "https://d.example/oracle.jsonl.gz",
               updated_at: "2026-01-01T00:00:00Z",
             },
           ],
@@ -173,7 +174,7 @@ describe("fetchBulkManifest", () => {
 
     const out = await fetchBulkManifest();
     expect(out).toEqual({
-      downloadUri: "https://d.example/file.json",
+      downloadUri: "https://d.example/file.jsonl.gz",
       updatedAt: "2026-01-01T00:00:00Z",
     });
 
@@ -218,7 +219,7 @@ describe("fetchBulkManifest", () => {
             data: [
               {
                 type: "default_cards",
-                download_uri: "https://d.example/file.json",
+                jsonl_download_uri: "https://d.example/file.jsonl.gz",
                 updated_at: "2026-01-01T00:00:00Z",
               },
             ],
@@ -227,7 +228,7 @@ describe("fetchBulkManifest", () => {
         ),
       );
     const out = await fetchBulkManifest();
-    expect(out.downloadUri).toBe("https://d.example/file.json");
+    expect(out.downloadUri).toBe("https://d.example/file.jsonl.gz");
     expect(fetchSpy).toHaveBeenCalledTimes(2);
     fetchSpy.mockRestore();
   });
@@ -239,7 +240,7 @@ describe("fetchBulkManifest", () => {
           data: [
             {
               type: "oracle_cards",
-              download_uri: "https://d.example/oracle.json",
+              jsonl_download_uri: "https://d.example/oracle.jsonl.gz",
               updated_at: "2026-01-01T00:00:00Z",
             },
           ],
@@ -255,8 +256,9 @@ describe("fetchBulkManifest", () => {
 });
 
 describe("downloadAndStage", () => {
-  function streamCards(cards: ScryfallCard[]): Response {
-    return new Response(JSON.stringify(cards), { status: 200 });
+  function streamCards(cards: unknown[]): Response {
+    const jsonl = cards.map((c) => JSON.stringify(c)).join("\n") + "\n";
+    return new Response(gzipSync(jsonl), { status: 200 });
   }
 
   it("batches 501 paper cards into two writes (500 + 1) and counts skipped", async () => {
@@ -278,7 +280,7 @@ describe("downloadAndStage", () => {
       .spyOn(globalThis, "fetch")
       .mockResolvedValue(streamCards(cards));
 
-    const out = await downloadAndStage("https://d.example/file.json", "run-1");
+    const out = await downloadAndStage("https://d.example/file.jsonl.gz", "run-1");
 
     expect(out.totalBatches).toBe(2);
     expect(out.filterSkipped).toBe(10);
@@ -298,11 +300,9 @@ describe("downloadAndStage", () => {
   it("counts unparseable rows as filterSkipped", async () => {
     const fetchSpy = vi
       .spyOn(globalThis, "fetch")
-      .mockResolvedValue(
-        new Response(JSON.stringify([{ broken: true }]), { status: 200 }),
-      );
+      .mockResolvedValue(streamCards([{ broken: true }]));
 
-    const out = await downloadAndStage("https://d.example/file.json", "run-x");
+    const out = await downloadAndStage("https://d.example/file.jsonl.gz", "run-x");
     expect(out.totalBatches).toBe(0);
     expect(out.filterSkipped).toBe(1);
     expect(storage.writeBatch).not.toHaveBeenCalled();
@@ -318,7 +318,7 @@ describe("downloadAndStage", () => {
       .spyOn(globalThis, "fetch")
       .mockResolvedValue(streamCards(cards));
 
-    const out = await downloadAndStage("https://d.example/file.json", "run-2");
+    const out = await downloadAndStage("https://d.example/file.jsonl.gz", "run-2");
 
     expect(out.totalBatches).toBe(1);
     expect(out.filterSkipped).toBe(0);
@@ -337,7 +337,7 @@ describe("downloadAndStage", () => {
       .spyOn(globalThis, "fetch")
       .mockResolvedValue(streamCards(cards));
 
-    const out = await downloadAndStage("https://d.example/file.json", "run-3");
+    const out = await downloadAndStage("https://d.example/file.jsonl.gz", "run-3");
     expect(out.totalBatches).toBe(0);
     expect(out.filterSkipped).toBe(2);
     expect(storage.writeBatch).not.toHaveBeenCalled();
@@ -350,7 +350,7 @@ describe("downloadAndStage", () => {
       .spyOn(globalThis, "fetch")
       .mockResolvedValue(new Response("", { status: 500 }));
     await expect(
-      downloadAndStage("https://d.example/file.json", "run-4"),
+      downloadAndStage("https://d.example/file.jsonl.gz", "run-4"),
     ).rejects.toThrow("bulk download: 500");
     fetchSpy.mockRestore();
   });
@@ -362,7 +362,7 @@ describe("downloadAndStage", () => {
       body: null,
     } as unknown as Response);
     await expect(
-      downloadAndStage("https://d.example/file.json", "run-5"),
+      downloadAndStage("https://d.example/file.jsonl.gz", "run-5"),
     ).rejects.toThrow("bulk download: 200");
     fetchSpy.mockRestore();
   });
@@ -1235,7 +1235,7 @@ describe("throwForStatus 429 / parseRetryAfter (via downloadAndStage)", () => {
       new Response("", { status: 429, headers: { "retry-after": "30" } }),
     );
     await expect(
-      downloadAndStage("https://d.example/file.json", "run-429a"),
+      downloadAndStage("https://d.example/file.jsonl.gz", "run-429a"),
     ).rejects.toThrow(/429 rate limited/);
     fetchSpy.mockRestore();
   });
@@ -1246,7 +1246,7 @@ describe("throwForStatus 429 / parseRetryAfter (via downloadAndStage)", () => {
       new Response("", { status: 429, headers: { "retry-after": future } }),
     );
     await expect(
-      downloadAndStage("https://d.example/file.json", "run-429b"),
+      downloadAndStage("https://d.example/file.jsonl.gz", "run-429b"),
     ).rejects.toThrow(/429 rate limited/);
     fetchSpy.mockRestore();
   });
@@ -1256,7 +1256,7 @@ describe("throwForStatus 429 / parseRetryAfter (via downloadAndStage)", () => {
       .spyOn(globalThis, "fetch")
       .mockResolvedValue(new Response("", { status: 429 }));
     await expect(
-      downloadAndStage("https://d.example/file.json", "run-429c"),
+      downloadAndStage("https://d.example/file.jsonl.gz", "run-429c"),
     ).rejects.toThrow(/429 rate limited/);
     fetchSpy.mockRestore();
   });
@@ -1266,7 +1266,7 @@ describe("throwForStatus 429 / parseRetryAfter (via downloadAndStage)", () => {
       new Response("", { status: 429, headers: { "retry-after": "not-a-date" } }),
     );
     await expect(
-      downloadAndStage("https://d.example/file.json", "run-429d"),
+      downloadAndStage("https://d.example/file.jsonl.gz", "run-429d"),
     ).rejects.toThrow(/429 rate limited/);
     fetchSpy.mockRestore();
   });

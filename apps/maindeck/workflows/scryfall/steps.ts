@@ -54,7 +54,7 @@ export async function fetchBulkManifest(): Promise<{
   const entries = await withWorkflowErrors(fetchBulkDataEntries());
   const entry = entries.find((e) => e.type === "default_cards");
   if (!entry) throw new FatalError("default_cards entry missing");
-  return { downloadUri: entry.download_uri, updatedAt: entry.updated_at };
+  return { downloadUri: entry.jsonl_download_uri, updatedAt: entry.updated_at };
 }
 
 export type IngestStats = {

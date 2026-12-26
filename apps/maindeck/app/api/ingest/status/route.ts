@@ -1,6 +1,9 @@
 import { getWorld } from "workflow/runtime";
 import { parseWorkflowName } from "workflow/observability";
+import { prisma } from "@maindeck/db";
 import { getEnv } from "@maindeck/utils/env";
+import { PRECON_SOURCE } from "@/workflows/precon/steps";
+import { SCRYFALL_SOURCE } from "@/workflows/scryfall/steps";
 import { bearerMatches } from "../_auth";
 
 // External monitors (and operators) need to alert on ingest failures separately
@@ -15,7 +18,13 @@ import { bearerMatches } from "../_auth";
 // - node_modules/workflow/docs/api-reference/workflow-api/world/storage.mdx
 // - node_modules/workflow/docs/api-reference/workflow-api/world/observability.mdx
 
-const WORKFLOWS = ["scryfallIngestWorkflow", "preconIngestWorkflow"] as const;
+const CHECKPOINT_SOURCES = {
+  scryfallIngestWorkflow: SCRYFALL_SOURCE,
+  preconIngestWorkflow: PRECON_SOURCE,
+} as const;
+const WORKFLOWS = Object.keys(CHECKPOINT_SOURCES) as Array<
+  keyof typeof CHECKPOINT_SOURCES
+>;
 const PER_WORKFLOW_LIMIT = 5;
 // Cap how many runs we scan from storage. Recent runs come first under
 // `sortOrder: 'desc'`, so this is a hard ceiling on work, not a correctness
@@ -30,15 +39,31 @@ type RunSummary = {
   completedAt: string | null;
 };
 
+type CheckpointSummary = { version: string; committedAt: string };
+
+function isAuthorized(header: string | null): boolean {
+  const env = getEnv();
+  if (bearerMatches(header, env.CRON_SECRET)) return true;
+  return (
+    env.INGEST_STATUS_SECRET !== undefined &&
+    bearerMatches(header, env.INGEST_STATUS_SECRET)
+  );
+}
+
 export async function GET(req: Request) {
-  if (!bearerMatches(req.headers.get("authorization"), getEnv().CRON_SECRET)) {
+  if (!isAuthorized(req.headers.get("authorization"))) {
     return Response.json({ error: "unauthorized" }, { status: 401 });
   }
   const world = getWorld();
-  const result = await world.runs.list({
-    pagination: { limit: SCAN_LIMIT, sortOrder: "desc" },
-    resolveData: "none",
-  });
+  const [result, checkpointRows] = await Promise.all([
+    world.runs.list({
+      pagination: { limit: SCAN_LIMIT, sortOrder: "desc" },
+      resolveData: "none",
+    }),
+    prisma.ingestCheckpoint.findMany({
+      where: { source: { in: Object.values(CHECKPOINT_SOURCES) } },
+    }),
+  ]);
 
   const grouped: Record<string, RunSummary[]> = Object.fromEntries(
     WORKFLOWS.map((name) => [name, []]),
@@ -58,5 +83,20 @@ export async function GET(req: Request) {
     });
   }
 
-  return Response.json({ workflows: grouped });
+  const checkpoints: Record<string, CheckpointSummary | null> =
+    Object.fromEntries(
+      WORKFLOWS.map((name) => {
+        const row = checkpointRows.find(
+          (r) => r.source === CHECKPOINT_SOURCES[name],
+        );
+        return [
+          name,
+          row
+            ? { version: row.updatedAt, committedAt: row.ranAt.toISOString() }
+            : null,
+        ];
+      }),
+    );
+
+  return Response.json({ workflows: grouped, checkpoints });
 }

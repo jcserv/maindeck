@@ -2,14 +2,14 @@
 
 Reference for the operator. Each section is terse by design — expand inline if you add findings.
 
-Two ingest workflows run on cron from `vercel.json`:
+Two ingest workflows run on cron from `apps/maindeck/vercel.json`:
 
 | Path | Workflow | Schedule (UTC) |
 |---|---|---|
 | `/api/ingest` | `scryfallIngestWorkflow` | `0 10 * * *` (daily at 10:00) |
 | `/api/ingest/precons` | `preconIngestWorkflow` | `0 11 * * *` (daily at 11:00) |
 
-Both routes are guarded by `CRON_SECRET` (timing-safe Bearer compare in `app/api/ingest/_handler.ts`).
+Both routes are guarded by `CRON_SECRET` (timing-safe Bearer compare in `apps/maindeck/app/api/ingest/_handler.ts`).
 
 ---
 
@@ -20,10 +20,10 @@ The cron handler only awaits `start(workflow)` from `workflow/api`. `start()` en
 To know whether an ingest itself succeeded, you must inspect the run separately. Three options:
 
 1. Hit the status route (§4) — fast, JSON, suitable for external monitors.
-2. `npx workflow inspect runs --workflow scryfallIngestWorkflow --status failed` — CLI listing of failed runs.
-3. `npx workflow web` — open the visual dashboard, drill into the run, see step graph and errors.
+2. `pnpm --filter maindeck exec workflow inspect runs --workflow scryfallIngestWorkflow --status failed` — CLI listing of failed runs.
+3. `pnpm --filter maindeck exec workflow web` — open the visual dashboard, drill into the run, see step graph and errors.
 
-See `node_modules/workflow/docs/api-reference/workflow-api/world/observability.mdx` for the underlying observability primitives the CLI / Web UI sit on top of.
+See `apps/maindeck/node_modules/workflow/docs/api-reference/workflow-api/world/observability.mdx` for the underlying observability primitives the CLI / Web UI sit on top of.
 
 ---
 
@@ -33,17 +33,17 @@ CLI flow:
 
 ```bash
 # List recent failures for the Scryfall ingest
-npx workflow inspect runs --workflow scryfallIngestWorkflow --status failed --limit 10
+pnpm --filter maindeck exec workflow inspect runs --workflow scryfallIngestWorkflow --status failed --limit 10
 
 # Open the visual UI on a specific run
-npx workflow web
+pnpm --filter maindeck exec workflow web
 # → navigate to the run by runId; the step graph shows where it failed
 ```
 
 Things to check on a failed Scryfall run:
 
 - `fetchBulkManifest` failure → Scryfall outage or DNS, retry later.
-- `acquireIngestLock` returned `false` → another run still holds the lock; check for a stuck run via §4 and cancel it (`world.events.create(runId, { eventType: 'run_cancelled' })` per `node_modules/workflow/docs/api-reference/workflow-api/world/storage.mdx`).
+- `acquireIngestLock` returned `false` → another run still holds the lock; check for a stuck run via §4 and cancel it (`world.events.create(runId, { eventType: 'run_cancelled' })` per `apps/maindeck/node_modules/workflow/docs/api-reference/workflow-api/world/storage.mdx`).
 - `upsertBatch` failure → likely Postgres pressure; cross-reference with `docs/ops/postgres-runbook.md` §1 (pool) and §10 (last ingest).
 
 Things to check on a failed Precon run:
@@ -66,7 +66,7 @@ curl -X POST -H "Authorization: Bearer $CRON_SECRET" \
   https://<deployment>/api/ingest/precons
 ```
 
-Response is `{ "runId": "<id>" }`. The run executes asynchronously — track it via §4 or `npx workflow web`.
+Response is `{ "runId": "<id>" }`. The run executes asynchronously — track it via §4 or `pnpm --filter maindeck exec workflow web`.
 
 The Scryfall workflow will short-circuit (`skipped: true, reason: "manifest unchanged"`) if the Scryfall bulk manifest's `updatedAt` matches the stored `IngestCheckpoint`. This is expected on days Scryfall did not publish a new bulk export — see `docs/ops/postgres-runbook.md` §10 for the diagnostic.
 
@@ -102,7 +102,7 @@ Response shape:
 
 **Suggested monitor:** alert when the most recent `scryfallIngestWorkflow` run is `failed`, or when the most recent run is `running` and `startedAt` is older than ~30 min (the workflow normally finishes in single-digit minutes).
 
-The route lives at `app/api/ingest/status/route.ts` and uses `getWorld().runs.list({ resolveData: 'none', sortOrder: 'desc' })` — see `node_modules/workflow/docs/api-reference/workflow-api/world/storage.mdx` for the underlying storage interface.
+The route lives at `apps/maindeck/app/api/ingest/status/route.ts` and uses `getWorld().runs.list({ resolveData: 'none', sortOrder: 'desc' })` — see `apps/maindeck/node_modules/workflow/docs/api-reference/workflow-api/world/storage.mdx` for the underlying storage interface.
 
 ---
 
@@ -115,9 +115,9 @@ curl -N -H "Authorization: Bearer $CRON_SECRET" \
   https://<deployment>/api/ingest/<runId>/progress
 ```
 
-The route lives at `app/api/ingest/[runId]/progress/route.ts` and uses `getRun(runId).getReadable({ namespace: 'progress' })` — see `node_modules/workflow/docs/foundations/streaming.mdx` (lines 218–289) for the namespaced-stream contract.
+The route lives at `apps/maindeck/app/api/ingest/[runId]/progress/route.ts` and uses `getRun(runId).getReadable({ namespace: 'progress' })` — see `apps/maindeck/node_modules/workflow/docs/foundations/streaming.mdx` (lines 218–289) for the namespaced-stream contract.
 
-The chunk shape is owned by the workflow; check `workflows/scryfall/steps.ts` for the current `ProgressEntry` definition.
+The chunk shape is owned by the workflow; check `apps/maindeck/workflows/scryfall/steps.ts` for the current `ProgressEntry` definition.
 
 ---
 
@@ -125,7 +125,7 @@ The chunk shape is owned by the workflow; check `workflows/scryfall/steps.ts` fo
 
 The commit that added curated Japanese collector printings (`feat(scryfall): ingest curated
 Japanese collector printings`) folded `lang` and `printedName` into the printing **version**
-hash (`lib/scryfall/map.ts`). Every printing row stored before that deploy carries a hash that
+hash (`packages/lib/src/scryfall/map.ts`). Every printing row stored before that deploy carries a hash that
 predates those two fields, so the **first** post-deploy Scryfall bulk run sees every printing
 as `toUpdate` and rewrites the entire `printing` table once.
 

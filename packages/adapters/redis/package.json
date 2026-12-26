@@ -1,0 +1,11 @@
+{
+  "name": "@maindeck/adapter-redis",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": { "./*": "./src/*.ts" },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": { "@upstash/redis": "^1.38.0" }
+}

@@ -1,0 +1,13 @@
+{
+  "ignoreCommand": "git diff --quiet HEAD^ HEAD -- ':(top)' ':(top,exclude)docs' ':(top,exclude)*.md' ':(top,exclude).github' ':(top,exclude)apps/cdc' ':(top,exclude)dbt'",
+  "crons": [
+    {
+      "path": "/api/ingest",
+      "schedule": "7 10 * * 1"
+    },
+    {
+      "path": "/api/ingest/precons",
+      "schedule": "7 10 * * 1"
+    }
+  ]
+}

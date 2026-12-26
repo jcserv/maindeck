@@ -1,0 +1,40 @@
+{
+  "$schema": "https://turborepo.dev/schema.json",
+  "envMode": "loose",
+  "tasks": {
+    "transit": {
+      "dependsOn": ["^transit"]
+    },
+    "typecheck": {
+      "dependsOn": ["transit"],
+      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/tsconfig.base.json"]
+    },
+    "//#typecheck:root": {
+      "inputs": ["tsconfig.json", "tsconfig.base.json", "vitest.config.ts", "test/**"]
+    },
+    "//#lint:root": {
+      "inputs": ["$TURBO_DEFAULT$", "!**/*.md", "!docs/**", "!dbt/**"]
+    },
+    "//#test:coverage:root": {
+      "inputs": ["$TURBO_DEFAULT$", "!**/*.md", "!docs/**", "!dbt/**"],
+      "outputs": ["coverage/**"]
+    },
+    "test": {
+      "dependsOn": ["transit"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/tsconfig.base.json",
+        "$TURBO_ROOT$/vitest.config.ts",
+        "$TURBO_ROOT$/test/**"
+      ]
+    },
+    "build": {
+      "dependsOn": ["^build"],
+      "cache": false
+    },
+    "dev": {
+      "cache": false,
+      "persistent": true
+    }
+  }
+}

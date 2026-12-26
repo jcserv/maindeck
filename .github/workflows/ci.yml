@@ -18,8 +18,11 @@ jobs:
         with:
           path: |
             node_modules
-            lib/generated
-          key: ${{ runner.os }}-deps-${{ hashFiles('pnpm-lock.yaml', 'prisma/schema.prisma') }}
+            apps/*/node_modules
+            packages/*/node_modules
+            packages/adapters/*/node_modules
+            packages/db/src/generated
+          key: ${{ runner.os }}-deps-${{ hashFiles('pnpm-lock.yaml', 'packages/db/prisma/schema.prisma') }}
       - run: pnpm install --frozen-lockfile
         if: steps.deps.outputs.cache-hit != 'true'
         env:
@@ -28,6 +31,12 @@ jobs:
         if: steps.deps.outputs.cache-hit != 'true'
         env:
           DATABASE_URL: postgresql://user:pass@localhost:5432/db
+      - uses: actions/cache@v6
+        with:
+          path: .turbo
+          key: ${{ runner.os }}-turbo-lint-${{ github.sha }}
+          restore-keys: |
+            ${{ runner.os }}-turbo-lint-
       - run: pnpm lint
 
   typecheck:
@@ -44,8 +53,11 @@ jobs:
         with:
           path: |
             node_modules
-            lib/generated
-          key: ${{ runner.os }}-deps-${{ hashFiles('pnpm-lock.yaml', 'prisma/schema.prisma') }}
+            apps/*/node_modules
+            packages/*/node_modules
+            packages/adapters/*/node_modules
+            packages/db/src/generated
+          key: ${{ runner.os }}-deps-${{ hashFiles('pnpm-lock.yaml', 'packages/db/prisma/schema.prisma') }}
       - run: pnpm install --frozen-lockfile
         if: steps.deps.outputs.cache-hit != 'true'
         env:
@@ -54,6 +66,12 @@ jobs:
         if: steps.deps.outputs.cache-hit != 'true'
         env:
           DATABASE_URL: postgresql://user:pass@localhost:5432/db
+      - uses: actions/cache@v6
+        with:
+          path: .turbo
+          key: ${{ runner.os }}-turbo-typecheck-${{ github.sha }}
+          restore-keys: |
+            ${{ runner.os }}-turbo-typecheck-
       - run: pnpm typecheck
 
   test:
@@ -70,8 +88,11 @@ jobs:
         with:
           path: |
             node_modules
-            lib/generated
-          key: ${{ runner.os }}-deps-${{ hashFiles('pnpm-lock.yaml', 'prisma/schema.prisma') }}
+            apps/*/node_modules
+            packages/*/node_modules
+            packages/adapters/*/node_modules
+            packages/db/src/generated
+          key: ${{ runner.os }}-deps-${{ hashFiles('pnpm-lock.yaml', 'packages/db/prisma/schema.prisma') }}
       - run: pnpm install --frozen-lockfile
         if: steps.deps.outputs.cache-hit != 'true'
         env:
@@ -80,6 +101,12 @@ jobs:
         if: steps.deps.outputs.cache-hit != 'true'
         env:
           DATABASE_URL: postgresql://user:pass@localhost:5432/db
+      - uses: actions/cache@v6
+        with:
+          path: .turbo
+          key: ${{ runner.os }}-turbo-coverage-${{ github.sha }}
+          restore-keys: |
+            ${{ runner.os }}-turbo-coverage-
       - run: pnpm test:coverage
       - uses: actions/upload-artifact@v7
         if: always()
@@ -104,8 +131,11 @@ jobs:
         with:
           path: |
             node_modules
-            lib/generated
-          key: ${{ runner.os }}-deps-${{ hashFiles('pnpm-lock.yaml', 'prisma/schema.prisma') }}
+            apps/*/node_modules
+            packages/*/node_modules
+            packages/adapters/*/node_modules
+            packages/db/src/generated
+          key: ${{ runner.os }}-deps-${{ hashFiles('pnpm-lock.yaml', 'packages/db/prisma/schema.prisma') }}
       - run: pnpm install --frozen-lockfile
         if: steps.deps.outputs.cache-hit != 'true'
         env:
@@ -114,7 +144,7 @@ jobs:
         if: steps.deps.outputs.cache-hit != 'true'
         env:
           DATABASE_URL: postgresql://user:pass@localhost:5432/db
-      - run: node cdc/bin/check-migrations.ts HEAD^1
+      - run: node apps/cdc/bin/check-migrations.ts HEAD^1
 
   migrate:
     needs: [lint, typecheck, test]

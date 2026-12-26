@@ -26,7 +26,7 @@ Source: [`ARCHITECTURE.excalidraw`](./ARCHITECTURE.excalidraw) · [open on excal
 
 ## Data Model
 
-Current models are implemented in `prisma/schema.prisma`. Planned models are defined in [`FEATURES.md`](./FEATURES.md) and shown with dashed borders below.
+Current models are implemented in `packages/db/prisma/schema.prisma`. Planned models are defined in [`FEATURES.md`](./FEATURES.md) and shown with dashed borders below.
 
 ```mermaid
 erDiagram
@@ -142,11 +142,11 @@ erDiagram
 
 2. **Server Actions for mutations.** All writes (deck CRUD, card add/remove, category changes) use Server Actions with `updateTag` for same-request invalidation. No API routes for mutations, no client-side data libraries (no SWR, React Query, or Redux).
 
-3. **Cache Components over legacy caching.** The app uses `'use cache'` + `cacheLife()` + `cacheTag()` instead of `export const revalidate`, `export const dynamic`, or `unstable_cache`. This is enabled via `cacheComponents: true` in `next.config.ts`.
+3. **Cache Components over legacy caching.** The app uses `'use cache'` + `cacheLife()` + `cacheTag()` instead of `export const revalidate`, `export const dynamic`, or `unstable_cache`. This is enabled via `cacheComponents: true` in `apps/maindeck/next.config.ts`.
 
-4. **Custom `<Link>` wrapper.** All internal navigation uses `app/_components/link.tsx`, never `next/link` directly. The wrapper adds `onMouseDown` navigation (saves ~100ms vs click), hover prefetch, and per-route image manifest warmup via IntersectionObserver.
+4. **Custom `<Link>` wrapper.** All internal navigation uses `apps/maindeck/app/_components/link.tsx`, never `next/link` directly. The wrapper adds `onMouseDown` navigation (saves ~100ms vs click), hover prefetch, and per-route image manifest warmup via IntersectionObserver.
 
-5. **React Compiler enabled.** Automatic memoization via `reactCompiler: true` in `next.config.ts`. No manual `useMemo`/`useCallback` needed — the compiler handles it.
+5. **React Compiler enabled.** Automatic memoization via `reactCompiler: true` in `apps/maindeck/next.config.ts`. No manual `useMemo`/`useCallback` needed — the compiler handles it.
 
 6. **Scryfall ingest with staging + checkpointing.** Bulk data is fetched, written to a staging layer in batches, then diffed against existing rows using MD5 hashes. Only changed cards are upserted. `IngestCheckpoint` tracks the last successful run per source for resumability.
 

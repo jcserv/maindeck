@@ -1,7 +1,12 @@
+import { createRequire } from "node:module";
+import { join } from "node:path";
 import { defineConfig, globalIgnores } from "eslint/config";
 import nextVitals from "eslint-config-next/core-web-vitals";
 import nextTs from "eslint-config-next/typescript";
 import importPlugin from "eslint-plugin-import";
+
+const fromRoot = (path) => join(import.meta.dirname, path);
+const appRequire = createRequire(fromRoot("apps/maindeck/package.json"));
 
 const eslintConfig = defineConfig([
   ...nextVitals,
@@ -10,9 +15,19 @@ const eslintConfig = defineConfig([
     plugins: { import: importPlugin },
     settings: {
       "import/resolver": {
-        typescript: { alwaysTryTypes: true, project: "./tsconfig.json" },
+        typescript: {
+          alwaysTryTypes: true,
+          project: [
+            "apps/*/tsconfig.json",
+            "packages/*/tsconfig.json",
+            "packages/adapters/*/tsconfig.json",
+          ].map(fromRoot),
+        },
         node: true,
       },
+      "import/internal-regex": "^@maindeck/",
+      next: { rootDir: fromRoot("apps/maindeck") },
+      react: { version: appRequire("react/package.json").version },
     },
     rules: {
       "@typescript-eslint/no-unused-vars": [
@@ -34,26 +49,30 @@ const eslintConfig = defineConfig([
           unusedExports: true,
           missingExports: false,
           src: [
-            "app/**/*.{ts,tsx}",
-            "lib/**/*.{ts,tsx}",
-            "components/**/*.{ts,tsx}",
-            "workflows/**/*.{ts,tsx}",
+            "apps/maindeck/app/**/*.{ts,tsx}",
+            "apps/maindeck/lib/**/*.{ts,tsx}",
+            "apps/maindeck/components/**/*.{ts,tsx}",
+            "apps/maindeck/workflows/**/*.{ts,tsx}",
+            "apps/maindeck/test/**/*.{ts,tsx}",
+            "apps/cdc/src/**/*.ts",
+            "packages/*/src/**/*.ts",
+            "packages/adapters/*/src/**/*.ts",
             "test/**/*.{ts,tsx}",
-          ],
+          ].map(fromRoot),
           ignoreExports: [
-            "app/**/page.tsx",
-            "app/**/layout.tsx",
-            "app/**/route.ts",
-            "app/**/loading.tsx",
-            "app/**/error.tsx",
-            "app/**/global-error.tsx",
-            "app/**/opengraph-image.tsx",
-            "app/sitemap.ts",
-            "app/robots.ts",
-            "components/ui/**",
+            "apps/maindeck/app/**/page.tsx",
+            "apps/maindeck/app/**/layout.tsx",
+            "apps/maindeck/app/**/route.ts",
+            "apps/maindeck/app/**/loading.tsx",
+            "apps/maindeck/app/**/error.tsx",
+            "apps/maindeck/app/**/global-error.tsx",
+            "apps/maindeck/app/**/opengraph-image.tsx",
+            "apps/maindeck/app/sitemap.ts",
+            "apps/maindeck/app/robots.ts",
+            "apps/maindeck/components/ui/**",
             "**/*.test.ts",
             "**/*.test.tsx",
-          ],
+          ].map(fromRoot),
         },
       ],
       "no-restricted-imports": [
@@ -80,18 +99,22 @@ const eslintConfig = defineConfig([
     },
   },
   {
-    files: ["app/_components/link.tsx"],
+    files: ["apps/maindeck/app/_components/link.tsx"],
     rules: { "no-restricted-imports": "off" },
+  },
+  {
+    files: ["apps/maindeck/app/**/opengraph-image.tsx"],
+    rules: { "@next/next/no-img-element": "off" },
   },
   {
     // Large interactive UI surfaces with inherent state/branch fan-out.
     // The header-search bars are also under active iterative refactor.
     files: [
-      "app/_components/header-search/deck-mode-bar.tsx",
-      "app/_components/header-search/simple-bar.tsx",
-      "app/_components/builder/move-card-menu.tsx",
-      "app/_components/builder/printing-carousel.tsx",
-      "app/_components/search/search-form.tsx",
+      "apps/maindeck/app/_components/header-search/deck-mode-bar.tsx",
+      "apps/maindeck/app/_components/header-search/simple-bar.tsx",
+      "apps/maindeck/app/_components/builder/move-card-menu.tsx",
+      "apps/maindeck/app/_components/builder/printing-carousel.tsx",
+      "apps/maindeck/app/_components/search/search-form.tsx",
     ],
     rules: {
       "max-lines-per-function": "off",
@@ -108,14 +131,18 @@ const eslintConfig = defineConfig([
     },
   },
   globalIgnores([
-    ".next/**",
-    "out/**",
-    "build/**",
-    "next-env.d.ts",
-    "coverage/**",
+    "**/.next/**",
+    "**/out/**",
+    "**/build/**",
+    "**/next-env.d.ts",
+    "**/coverage/**",
+    "**/.venv/**",
+    "**/.workflow-data/**",
+    "**/.workflow-vitest/**",
+    "packages/db/src/generated/**",
     "docs/hifi-poc/**",
     "docs/backlog/**",
-    "app/.well-known",
+    "apps/maindeck/app/.well-known",
     ".claude/**",
   ]),
 ]);

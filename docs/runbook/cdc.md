@@ -4,7 +4,7 @@ Reference for the operator.
 Each section is terse by design.
 
 **Rehearsed on the local Docker stack only (measured):** setup, the wrapper commands, the halt and resume, the view rebuild, a backfill, a new table, the recovery from an incompatible type change, and the full re-snapshot.
-The [end-to-end tests](../../cdc/e2e/README.md) cover them, and take some commands of sections 7 and 8 from this file, so run those tests after you edit either section.
+The [end-to-end tests](../../apps/cdc/e2e/README.md) cover them, and take some commands of sections 7 and 8 from this file, so run those tests after you edit either section.
 The commands that drop Iceberg tables ran against the local catalog only **(measured)**.
 **Not yet rehearsed:** anything on Neon, Basin, or MotherDuck, the recovery after a branch restore, and loading the LaunchAgent.
 
@@ -32,17 +32,17 @@ Production runs with `CDC_INSTANCE` unset.
 Run shell commands from the repository root.
 Run SQL on the source database as the admin role, over the direct connection.
 
-The wrapper reads `cdc/.env`.
+The wrapper reads `apps/cdc/.env`.
 To use another file, set `CDC_ENV_FILE` for each command, for example:
 
 ```bash
-CDC_ENV_FILE=cdc/.env.neon pnpm cdc:status
+CDC_ENV_FILE=apps/cdc/.env.neon pnpm cdc:status
 ```
 
 - Variables already set in the shell override the file.
-- Every `cdc/.env.*` file except `cdc/.env.example` is gitignored.
+- Every `apps/cdc/.env.*` file except `apps/cdc/.env.example` is gitignored.
 - Direct `docker compose` commands ignore `CDC_ENV_FILE`; pass `--env-file <file>` before `-f` instead.
-- Docker Compose fills any variable that the chosen file leaves out from `cdc/.env`, so set every catalog variable in the chosen file.
+- Docker Compose fills any variable that the chosen file leaves out from `apps/cdc/.env`, so set every catalog variable in the chosen file.
 
 | Item | Name |
 |---|---|
@@ -64,7 +64,7 @@ Every command that reads the state refuses to run if they differ from the config
 
 | Command | Use |
 |---|---|
-| `pnpm cdc:setup` | Apply `cdc/sql/source-setup.sql`; safe to repeat; needs `CDC_ADMIN_USER` and `CDC_ADMIN_PASSWORD` |
+| `pnpm cdc:setup` | Apply `apps/cdc/sql/source-setup.sql`; safe to repeat; needs `CDC_ADMIN_USER` and `CDC_ADMIN_PASSWORD` |
 | `pnpm cdc:cycle` | Run one drain cycle; needs `CDC_MODE=drain`, which is the default only for `neon` |
 | `pnpm cdc:daemon` | Stream until stopped; needs `CDC_MODE=daemon`, which is the default only for `docker` |
 | `pnpm cdc:resume` | Clear the failure count after a halt |
@@ -87,7 +87,7 @@ Source-side checks run only inside a cycle or the daemon; `pnpm cdc:status` runs
 | Source columns missing from Iceberg, per table and warehouse | Local state and warehouse | A column is missing although a later row arrived, or a table with rows has no change log |
 | R2 storage; Class A operations over the last 30 days | Cloud | 8 GB; 700,000 |
 
-- The DuckDB and MotherDuck checks need the Python environment in `cdc/`: run `uv sync --project cdc` once.
+- The DuckDB and MotherDuck checks need the Python environment in `apps/cdc/`: run `uv sync --project apps/cdc` once.
 - The R2 check runs only with `CDC_CATALOG=basin`, and needs `CDC_CLOUDFLARE_ANALYTICS_TOKEN` with the Account Analytics Read permission.
 - `Not run: ...` means that a check is not configured, and does not change the exit code.
 - `Pending: ...` means that no later row has arrived that could carry a new column, or that a table is empty.
@@ -96,7 +96,7 @@ Source-side checks run only inside a cycle or the daemon; `pnpm cdc:status` runs
 - A **reset marker** is a row in `cdc.table_event` that makes the views ignore every earlier change to that table.
   The truncate trigger inserts its own; insert any other one under a `SHARE` lock, as sections 5, 7, and 8 show.
 - Keep the clock on the Debezium host in sync, because the views use arrival time to order backfill rows against streamed rows.
-- `CDC_EXCLUDED_TABLES` in `cdc/config.env` is the only list of tables that are not captured.
+- `CDC_EXCLUDED_TABLES` in `apps/cdc/config.env` is the only list of tables that are not captured.
 
 ---
 
@@ -109,15 +109,15 @@ It prints an action for every finding that is not a pass.
 |---|---|---|
 | Block | Fails | Change the migration as the printed action says: usually add a new column, backfill it, then drop the old one |
 | Flag | Passes | Follow the printed action after the migration deploys |
-| Unclassified | Fails | Decide how the pipeline handles the statement, then extend `lib/cdc/migration-check.ts` |
+| Unclassified | Fails | Decide how the pipeline handles the statement, then extend `apps/cdc/src/migration-check.ts` |
 
 To run it locally:
 
 ```bash
-node cdc/bin/check-migrations.ts origin/main
+node apps/cdc/bin/check-migrations.ts origin/main
 ```
 
-- Captured tables are everything in `public` except `CDC_EXCLUDED_TABLES` in `cdc/config.env`.
+- Captured tables are everything in `public` except `CDC_EXCLUDED_TABLES` in `apps/cdc/config.env`.
 - Adding or dropping a primary key constraint is flagged: update `primary_key` in the table's dbt model, then [rebuild the views](#4-rebuild-the-views).
 - Dropping or renaming a primary key column prints the same `primary_key` action, and a rename also needs a [backfill](#5-backfill-a-table).
 - A key defined with `PRIMARY KEY USING INDEX` does not name its columns, so any column drop or rename on that table prints the `primary_key` action.
@@ -136,7 +136,7 @@ To stop it:
 4. Confirm that Debezium is not listed as running:
 
 ```bash
-docker compose -f cdc/docker-compose.yml --profile debezium ps
+docker compose -f apps/cdc/docker-compose.yml --profile debezium ps
 ```
 
 To start it:
@@ -180,7 +180,7 @@ cat > ~/Library/LaunchAgents/com.maindeck.cdc.plist <<EOF
     <key>PATH</key>
     <string>/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
     <key>CDC_ENV_FILE</key>
-    <string>$PWD/cdc/.env.neon</string>
+    <string>$PWD/apps/cdc/.env.neon</string>
   </dict>
   <key>StartCalendarInterval</key>
   <array>
@@ -260,7 +260,7 @@ Run `pnpm cdc:status` once a day as a second LaunchAgent, because the drain cycl
 
 - Copy the property list above to a new file, and change only the label, the command (`cdc:status`), and the interval (one `StartCalendarInterval` entry with an `Hour` and a `Minute`).
 - Turn it on and off with the same `launchctl` commands, using the new label and file.
-- Run `uv sync --project cdc` in the same checkout first.
+- Run `uv sync --project apps/cdc` in the same checkout first.
 - It writes to the same log.
   An exit code of 1 means that the log has an alert; nothing sends a notification.
 - It does not take the wrapper lock, so it can run beside a cycle.
@@ -390,7 +390,7 @@ Notes:
 A new table in `public` is captured by default, but no events arrive until the setup script adds it to the publication.
 
 1. Decide whether the table may leave Postgres.
-   If it holds credentials, sessions, or other data that must stay, add it to `CDC_EXCLUDED_TABLES` in `cdc/config.env`, deploy the migration, run `pnpm cdc:setup`, and stop here.
+   If it holds credentials, sessions, or other data that must stay, add it to `CDC_EXCLUDED_TABLES` in `apps/cdc/config.env`, deploy the migration, run `pnpm cdc:setup`, and stop here.
    CI blocks a migration that creates a table with neither an exclusion nor the model in step 2.
 2. Add a dbt model named `stg_<table>.sql` with the table's primary key in `dbt/models/staging/`, following an existing model, and add its change log `public_<table>` to `dbt/models/staging/_sources.yml`.
 3. Deploy the migration.
@@ -488,7 +488,7 @@ Observed on scratch tables **(measured)**:
 - ClickHouse reported an unknown table after the drop, and read the new table after it was created again under the same name.
 
 To remove the files that a drop without purge left behind, confirm that the table is no longer in the catalog, then delete its folder.
-The credentials are the local MinIO defaults from `cdc/docker-compose.yml`:
+The credentials are the local MinIO defaults from `apps/cdc/docker-compose.yml`:
 
 ```bash
 export AWS_ACCESS_KEY_ID=maindeck AWS_SECRET_ACCESS_KEY=maindeck-local AWS_REGION=us-east-1
@@ -509,7 +509,7 @@ The same script dropped and purged scratch tables on the local catalog, with onl
    Single-quote any value in the env file that contains shell characters such as `$` or `&`.
 
    ```bash
-   set -a; source cdc/.env.neon; set +a
+   set -a; source apps/cdc/.env.neon; set +a
    ```
 
 2. Choose the tables: names separated by spaces, or `all`.
@@ -607,7 +607,7 @@ The wrapper refuses to run when its slot is missing or lost, and names this proc
 5. Delete the offset file:
 
    ```bash
-   docker compose -f cdc/docker-compose.yml --profile debezium run --rm --no-deps \
+   docker compose -f apps/cdc/docker-compose.yml --profile debezium run --rm --no-deps \
      --entrypoint rm debezium -f /debezium/data/offsets-<source>.dat
    ```
 
@@ -723,7 +723,7 @@ Do not enable it without the owner's explicit go-ahead.
 
 **Not run.**
 Rehearse with `CDC_INSTANCE=rehearsal`, so that no rehearsal object shares a name with production.
-Put the settings in their own gitignored file, for example `cdc/.env.rehearsal`, and run every `pnpm cdc:*` command with `CDC_ENV_FILE=cdc/.env.rehearsal` in front.
+Put the settings in their own gitignored file, for example `apps/cdc/.env.rehearsal`, and run every `pnpm cdc:*` command with `CDC_ENV_FILE=apps/cdc/.env.rehearsal` in front.
 That file sets `CDC_SOURCE=neon` and the throwaway project's connection, API key, project id, and endpoint id.
 It may use the local catalog with `CDC_ALLOW_NEON_LOCAL_CATALOG=true`.
 
@@ -756,8 +756,8 @@ Follow the change and the first run below against the throwaway project, with th
 - [ ] Settled: the production Postgres version is known, and the setup script has run on that version.
 - [ ] The Neon API key is project-scoped, and its Editor access is accepted.
 - [ ] The [rollback](#11-roll-back-production-neon) has been rehearsed on the throwaway project.
-- [ ] The production settings are in the gitignored file `cdc/.env.neon`, in the permanent checkout that will run the schedule.
-      Every `pnpm cdc:*` command below runs there with `CDC_ENV_FILE=cdc/.env.neon` in front.
+- [ ] The production settings are in the gitignored file `apps/cdc/.env.neon`, in the permanent checkout that will run the schedule.
+      Every `pnpm cdc:*` command below runs there with `CDC_ENV_FILE=apps/cdc/.env.neon` in front.
 - [ ] That file sets `CDC_SOURCE=neon`, the `CDC_SOURCE_*` connection variables, `CDC_ADMIN_USER`, `CDC_ADMIN_PASSWORD`, `CDC_NEON_API_KEY`, `CDC_NEON_PROJECT_ID`, and `CDC_NEON_ENDPOINT_ID`.
 - [ ] That file has the direct host and not the pooled one, and does not set `CDC_WRAPPER_HOST` or `CDC_WRAPPER_PORT`, which the wrapper rejects.
 - [ ] That file selects Basin: `CDC_CATALOG=basin`, `CDC_CATALOG_URI`, `CDC_CATALOG_WAREHOUSE`, `CDC_CATALOG_TOKEN`, and `CDC_CATALOG_READ_TOKEN`.
@@ -773,7 +773,7 @@ Follow the change and the first run below against the throwaway project, with th
       npx wrangler basin catalog snapshot-expiration enable <bucket> --token <token> --older-than-days 7 --retain-last 10
       ```
 
-- [ ] ClickHouse points at the production bucket, as [`cdc/README.md`](../../cdc/README.md#switch-the-catalog-to-cloudflare-basin) describes, with `--env-file cdc/.env.neon`.
+- [ ] ClickHouse points at the production bucket, as [`apps/cdc/README.md`](../../apps/cdc/README.md#switch-the-catalog-to-cloudflare-basin) describes, with `--env-file apps/cdc/.env.neon`.
       The first run below checks that it can read.
 - [ ] The schedule is off: `launchctl print gui/$(id -u)/com.maindeck.cdc` reports that it could not find the service.
 - [ ] The rehearsal objects are removed, as [Rehearse on a Throwaway Project](#rehearse-on-a-throwaway-project) lists.
@@ -790,28 +790,28 @@ Confirm each item by hand:
       This is the irreversible step.
 - [ ] Confirm that `SHOW wal_level;` returns `logical` on the production branch, over the direct connection.
 - [ ] Confirm that the application has reconnected and serves requests.
-- [ ] Run `CDC_ENV_FILE=cdc/.env.neon pnpm cdc:setup`, which also creates the Debezium role.
+- [ ] Run `CDC_ENV_FILE=apps/cdc/.env.neon pnpm cdc:setup`, which also creates the Debezium role.
 - [ ] Confirm that the output lists every captured table and none from `CDC_EXCLUDED_TABLES`.
 
 ### First Run
 
-- [ ] Run `CDC_ENV_FILE=cdc/.env.neon pnpm cdc:cycle` by hand; it carries the initial snapshot and has a 2-hour cap.
+- [ ] Run `CDC_ENV_FILE=apps/cdc/.env.neon pnpm cdc:cycle` by hand; it carries the initial snapshot and has a 2-hour cap.
       Do it right after the setup, and keep the machine awake until it ends.
       If it fails or hits the cap before the snapshot completes, do a [full re-snapshot](#8-full-re-snapshot).
       The wrapper refuses to start again until you do.
-- [ ] Confirm that it exited 0, and that `CDC_ENV_FILE=cdc/.env.neon pnpm cdc:status` shows a time for `lastCompletedDrain`.
+- [ ] Confirm that it exited 0, and that `CDC_ENV_FILE=apps/cdc/.env.neon pnpm cdc:status` shows a time for `lastCompletedDrain`.
 - [ ] Confirm that the slot exists and `wal_status` is `reserved` or `extended`, with the query in [section 9](#9-lost-slot-on-neon).
 - [ ] Confirm that ClickHouse reads `cdc_table_event` and returns at least 1, because dbt fails without that table:
 
       ```bash
-      docker compose -f cdc/docker-compose.yml exec clickhouse clickhouse-client --user maindeck --password maindeck \
+      docker compose -f apps/cdc/docker-compose.yml exec clickhouse clickhouse-client --user maindeck --password maindeck \
         --query 'SELECT count() FROM raw.`maindeck_neon.cdc_table_event`'
       ```
 
 - [ ] [Attach Basin in MotherDuck](#attach-basin-in-motherduck), which works only now, because the namespace must exist first.
-- [ ] [Rebuild the views](#4-rebuild-the-views) on both targets, in a terminal that has loaded `cdc/.env.neon`.
+- [ ] [Rebuild the views](#4-rebuild-the-views) on both targets, in a terminal that has loaded `apps/cdc/.env.neon`.
 - [ ] Compare row counts between the source and the views for every table, in both warehouses.
-- [ ] Run `CDC_ENV_FILE=cdc/.env.neon pnpm cdc:status`, and confirm that it exits 0 and prints `OK:` for the fence in both warehouses and for R2.
+- [ ] Run `CDC_ENV_FILE=apps/cdc/.env.neon pnpm cdc:status`, and confirm that it exits 0 and prints `OK:` for the fence in both warehouses and for R2.
       Explain every `Not run:` and `Pending:` line.
 - [ ] [Turn on the schedule](#schedule-the-drain-cycle) and the [daily status check](#schedule-the-status-check), and confirm in the log that the next scheduled cycle ran.
 - [ ] Confirm that tests 8 and 9 pass against production.
@@ -827,7 +827,7 @@ It attaches the catalog once, on its own servers, with `CREATE DATABASE` ([Mothe
 The attachment stays in the account, so this is a one-time step.
 
 - The namespace `maindeck_neon` must already exist, so run the first cycle before this.
-  In a rehearsal, load `cdc/.env.rehearsal` instead and use `maindeck_neon_rehearsal` in every step.
+  In a rehearsal, load `apps/cdc/.env.rehearsal` instead and use `maindeck_neon_rehearsal` in every step.
 - The database must be named `raw`, because the dbt models read that name unless `CDC_DUCKDB_LAKE_DATABASE` changes it.
 - The token needs read access to both the catalog and R2 storage; an R2 object-only token fails with 401 or 403.
 - MotherDuck's own example uses a read-write token.
@@ -837,7 +837,7 @@ The attachment stays in the account, so this is a one-time step.
    Close it afterwards, because it holds production credentials.
 
    ```bash
-   set -a; source cdc/.env.neon; set +a
+   set -a; source apps/cdc/.env.neon; set +a
    ```
 
 2. Create the secret, the Iceberg database, and the normal database that holds the views:

@@ -1,13 +1,18 @@
 {
+  "root": true,
   "ignorePatterns": [
-    ".next/**",
-    "out/**",
-    "build/**",
-    "next-env.d.ts",
-    "coverage/**",
+    "**/.next/**",
+    "**/out/**",
+    "**/build/**",
+    "**/next-env.d.ts",
+    "**/coverage/**",
+    "**/.venv/**",
+    "**/.workflow-data/**",
+    "**/.workflow-vitest/**",
+    "packages/db/src/generated/**",
     "docs/hifi-poc/**",
-    "app/.well-known/**",
+    "apps/maindeck/app/.well-known/**",
     ".claude/**",
-    "node_modules/**"
+    "**/node_modules/**"
   ]
 }

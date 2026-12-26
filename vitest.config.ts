@@ -33,6 +33,7 @@ export default defineConfig({
         "**/__tests__/**",
         "**/*.test.ts",
         "**/*.test.tsx",
+        "packages/testutils/src/**",
 
         // Pure type files — declarations only, no runtime code.
         "packages/adapters/scryfall/src/types.ts",

@@ -27,6 +27,7 @@
     "zod": "catalog:"
   },
   "devDependencies": {
+    "@maindeck/testutils": "workspace:*",
     "@types/node": "catalog:",
     "@types/pg": "^8.20.0"
   }

@@ -1,18 +1,4 @@
-import { resolve } from "node:path";
-import { defineProject } from "vitest/config";
+import { serverPackageProject } from "@maindeck/testutils/vitest";
+import { defineProject, mergeConfig } from "vitest/config";
 
-const repoRoot = resolve(import.meta.dirname, "../../..");
-
-export default defineProject({
-  resolve: {
-    alias: {
-      "server-only": resolve(repoRoot, "test/stubs/server-only.ts"),
-    },
-  },
-  test: {
-    name: "adapter-mtgjson",
-    environment: "node",
-    setupFiles: [resolve(repoRoot, "test/setup.ts")],
-    include: ["src/**/*.test.ts"],
-  },
-});
+export default mergeConfig(serverPackageProject, defineProject({ test: { name: "adapter-mtgjson" } }));

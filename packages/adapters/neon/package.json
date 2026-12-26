@@ -12,5 +12,8 @@
   },
   "dependencies": {
     "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@maindeck/testutils": "workspace:*"
   }
 }

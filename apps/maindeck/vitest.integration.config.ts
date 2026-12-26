@@ -1,5 +1,6 @@
 import { resolve } from "node:path";
-import { defineConfig } from "vitest/config";
+import { serverProject } from "@maindeck/testutils/vitest";
+import { defineConfig, mergeConfig } from "vitest/config";
 import { workflow } from "@workflow/vitest";
 
 // Integration tests run workflows against the real workflow runtime
@@ -25,22 +26,18 @@ import { workflow } from "@workflow/vitest";
 // `workflows/**/__tests__/integration/**/*.integration.test.ts` and are kept
 // out of the default vitest run by the unit config's `**/*.integration.test.ts`
 // exclude.
-export default defineConfig({
-  plugins: [workflow()],
-  resolve: {
-    alias: {
-      "@": resolve(__dirname, "./"),
-      "server-only": resolve(__dirname, "../../test/stubs/server-only.ts"),
+export default mergeConfig(
+  serverProject,
+  defineConfig({
+    plugins: [workflow()],
+    resolve: { alias: { "@": resolve(__dirname, "./") } },
+    test: {
+      name: "integration",
+      include: ["workflows/**/*.integration.test.ts"],
+      // Workflows take longer than typical unit tests — give the runtime room
+      // to do retries, replays, and event-log polling.
+      testTimeout: 60_000,
+      hookTimeout: 60_000,
     },
-  },
-  test: {
-    name: "integration",
-    environment: "node",
-    setupFiles: ["../../test/setup.ts"],
-    include: ["workflows/**/*.integration.test.ts"],
-    // Workflows take longer than typical unit tests — give the runtime room
-    // to do retries, replays, and event-log polling.
-    testTimeout: 60_000,
-    hookTimeout: 60_000,
-  },
-});
+  }),
+);

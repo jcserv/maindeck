@@ -13,5 +13,8 @@
   "dependencies": {
     "@maindeck/utils": "workspace:*",
     "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@maindeck/testutils": "workspace:*"
   }
 }

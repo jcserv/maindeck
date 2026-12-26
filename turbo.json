@@ -10,7 +10,7 @@
       "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/tsconfig.base.json"]
     },
     "//#typecheck:root": {
-      "inputs": ["tsconfig.json", "tsconfig.base.json", "vitest.config.ts", "test/**"]
+      "inputs": ["tsconfig.json", "tsconfig.base.json", "vitest.config.ts"]
     },
     "//#lint:root": {
       "inputs": ["$TURBO_DEFAULT$", "!**/*.md", "!docs/**", "!dbt/**"]
@@ -24,8 +24,7 @@
       "inputs": [
         "$TURBO_DEFAULT$",
         "$TURBO_ROOT$/tsconfig.base.json",
-        "$TURBO_ROOT$/vitest.config.ts",
-        "$TURBO_ROOT$/test/**"
+        "$TURBO_ROOT$/vitest.config.ts"
       ]
     },
     "build": {

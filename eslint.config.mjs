@@ -57,7 +57,6 @@ const eslintConfig = defineConfig([
             "apps/cdc/src/**/*.ts",
             "packages/*/src/**/*.ts",
             "packages/adapters/*/src/**/*.ts",
-            "test/**/*.{ts,tsx}",
           ].map(fromRoot),
           ignoreExports: [
             "apps/maindeck/app/**/page.tsx",

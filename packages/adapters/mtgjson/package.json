@@ -12,5 +12,8 @@
   },
   "dependencies": {
     "@maindeck/utils": "workspace:*"
+  },
+  "devDependencies": {
+    "@maindeck/testutils": "workspace:*"
   }
 }

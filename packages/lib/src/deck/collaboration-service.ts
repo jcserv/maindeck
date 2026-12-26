@@ -2,7 +2,7 @@ import "server-only";
 import { ProposalStatus } from "@maindeck/db/generated/prisma/enums";
 import { withTransaction, type DbClient } from "@maindeck/lib/db/repo";
 import { findDeckCardQuantities } from "./card-repo";
-import { findCategoryNames } from "./category-repo";
+import { findCategoryNames } from "./category/repo";
 import { StructuralViolation } from "./mutation/errors";
 import {
   applyChanges,

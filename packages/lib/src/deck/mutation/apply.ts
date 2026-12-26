@@ -10,7 +10,7 @@ import {
   createCategoryLinks,
   deleteCategoryLinks,
   findCategoryIdsByNames,
-} from "@maindeck/lib/deck/category-repo";
+} from "@maindeck/lib/deck/category/repo";
 import {
   deckCardMutationTags,
   invalidateTags,

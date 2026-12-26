@@ -18,7 +18,7 @@ vi.mock("@maindeck/lib/deck/mutation/index", async () => {
   );
   return { ...actual, applyChanges: vi.fn(async () => undefined) };
 });
-vi.mock("@maindeck/lib/deck/category-registry", () => ({
+vi.mock("@maindeck/lib/deck/category/registry", () => ({
   ensureDeckCategories: vi.fn(async () => undefined),
 }));
 vi.mock("@maindeck/db", () => ({
@@ -33,7 +33,7 @@ import { requireSession } from "@maindeck/lib/auth/session";
 import { prisma } from "@maindeck/db";
 import { Format, Zone } from "@maindeck/db/generated/prisma/enums";
 import { applyChanges } from "@maindeck/lib/deck/mutation/index";
-import { ensureDeckCategories } from "@maindeck/lib/deck/category-registry";
+import { ensureDeckCategories } from "@maindeck/lib/deck/category/registry";
 import { getPackagesByUser } from "@maindeck/lib/deck/package-queries";
 import {
   applyPackageToDeck,

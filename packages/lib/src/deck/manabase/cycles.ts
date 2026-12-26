@@ -1,6 +1,6 @@
 /**
  * Land-cycle classification for the "Add lands" flow. Pure — operates on a
- * minimal card shape (mirrors `ClassifiableCard` in `category-autogen.ts`) so
+ * minimal card shape (mirrors `ClassifiableCard` in `category/autogen.ts`) so
  * it has no dependency on generated Prisma output and is trivially unit-testable.
  *
  * The regexes target *current* Oracle wording. The per-cycle test fixtures are

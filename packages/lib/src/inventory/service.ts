@@ -11,7 +11,7 @@ import {
 import {
   findLastCategoryOrder,
   upsertCategory,
-} from "@maindeck/lib/deck/category-repo";
+} from "@maindeck/lib/deck/category/repo";
 import {
   CATEGORY_NAME_MAX,
   normalizeCategory,

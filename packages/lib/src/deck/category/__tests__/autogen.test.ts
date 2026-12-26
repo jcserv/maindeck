@@ -3,7 +3,7 @@ import {
   classifyCard,
   commanderTemplateTarget,
   type ClassifiableCard,
-} from "../category-autogen";
+} from "../autogen";
 
 // ---------------------------------------------------------------------------
 // Helpers

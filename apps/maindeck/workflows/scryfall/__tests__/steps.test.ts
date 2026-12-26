@@ -262,9 +262,9 @@ describe("downloadAndStage", () => {
     return new Response(gzipSync(jsonl), { status: 200 });
   }
 
-  it("batches 501 paper cards into two writes (500 + 1) and counts skipped", async () => {
+  it("batches 2001 paper cards into two writes (2000 + 1) and counts skipped", async () => {
     const cards: ScryfallCard[] = [];
-    for (let i = 0; i < 501; i++) {
+    for (let i = 0; i < 2001; i++) {
       cards.push(makeCard({ id: `p-${i}`, name: `Paper ${i}` }));
     }
     for (let i = 0; i < 10; i++) {
@@ -291,7 +291,7 @@ describe("downloadAndStage", () => {
     const secondCall = storage.writeBatch.mock.calls[1]!;
     expect(firstCall[0]).toBe("run-1");
     expect(firstCall[1]).toBe(0);
-    expect(firstCall[2]).toHaveLength(500);
+    expect(firstCall[2]).toHaveLength(2000);
     expect(secondCall[1]).toBe(1);
     expect(secondCall[2]).toHaveLength(1);
 
@@ -310,9 +310,9 @@ describe("downloadAndStage", () => {
     fetchSpy.mockRestore();
   });
 
-  it("exactly BATCH (500) cards → one batch, no trailing partial write", async () => {
+  it("exactly BATCH (2000) cards → one batch, no trailing partial write", async () => {
     const cards: ScryfallCard[] = [];
-    for (let i = 0; i < 500; i++) {
+    for (let i = 0; i < 2000; i++) {
       cards.push(makeCard({ id: `p-${i}`, name: `Paper ${i}` }));
     }
     const fetchSpy = vi
@@ -324,7 +324,26 @@ describe("downloadAndStage", () => {
     expect(out.totalBatches).toBe(1);
     expect(out.filterSkipped).toBe(0);
     expect(storage.writeBatch).toHaveBeenCalledTimes(1);
-    expect(storage.writeBatch.mock.calls[0]![2]).toHaveLength(500);
+    expect(storage.writeBatch.mock.calls[0]![2]).toHaveLength(2000);
+
+    fetchSpy.mockRestore();
+  });
+
+  it("rejects with the staging error when a batch write fails mid-stream", async () => {
+    const cards: ScryfallCard[] = [];
+    for (let i = 0; i < 4001; i++) {
+      cards.push(makeCard({ id: `p-${i}`, name: `Paper ${i}` }));
+    }
+    storage.writeBatch
+      .mockRejectedValueOnce(new Error("blob put failed"))
+      .mockResolvedValue(undefined);
+    const fetchSpy = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValue(streamCards(cards));
+
+    await expect(
+      downloadAndStage("https://d.example/file.jsonl.gz", "run-fail"),
+    ).rejects.toThrow("blob put failed");
 
     fetchSpy.mockRestore();
   });
@@ -580,24 +599,19 @@ describe("upsertBatch", () => {
     errSpy.mockRestore();
   });
 
-  it("skips printing when card hydration omits a row (no id assigned)", async () => {
+  it("throws so the step retries when an inserted card is missing after createMany", async () => {
     const a = makeCard({ id: "s-a", name: "A" });
     const b = makeCard({ id: "s-b", name: "B" });
     storage.readBatch.mockResolvedValue([a, b]);
-    // Only "A" comes back in the post-insert hydration.
+    // "B" lost a unique race (e.g. its slug) to a concurrent batch, so
+    // skipDuplicates dropped it and only "A" hydrates back.
     mockedPrisma.card.findMany
       .mockResolvedValueOnce([] as never)
       .mockResolvedValueOnce([{ id: 1, name: "A" }] as never);
     mockedPrisma.card.createMany.mockResolvedValue({ count: 1 } as never);
-    mockedPrisma.printing.createMany.mockResolvedValue({ count: 1 } as never);
 
-    const stats = await upsertBatch("run", 0);
-
-    // cardsInserted now reflects the diff size (both A and B were sent to
-    // createMany), independent of how many rows hydrated back.
-    expect(stats.cardsInserted).toBe(2);
-    expect(stats.printingsInserted).toBe(1);
-    expect(stats.printingsFailed).toBe(0);
+    await expect(upsertBatch("run", 0)).rejects.toThrow(/unique conflict/);
+    expect(mockedPrisma.printing.createMany).not.toHaveBeenCalled();
   });
 
   it("skips printings that fail to map (no image)", async () => {
@@ -938,52 +952,6 @@ describe("upsertBatch — token enrichment", () => {
     await upsertBatch("run", 0);
 
     expect(mockedPrisma.$executeRaw.mock.calls.length).toBe(executeRawCallsBefore);
-    expect(mockedPrisma.cardToken.upsert).not.toHaveBeenCalled();
-  });
-
-  it("silently skips token upsert for a card that was not hydrated after createMany", async () => {
-    const mapped = makeCard({
-      id: "s-mapped",
-      name: "Mapped",
-      all_parts: [
-        {
-          id: "token-mapped",
-          component: "token",
-          name: "Mapped Token",
-          type_line: "Token Creature",
-          uri: "https://api.scryfall.com/cards/token-mapped",
-        },
-      ],
-    });
-    const unmapped = makeCard({
-      id: "s-unmapped",
-      name: "Unmapped",
-      all_parts: [
-        {
-          id: "token-unmapped",
-          component: "token",
-          name: "Unmapped Token",
-          type_line: "Token Creature",
-          uri: "https://api.scryfall.com/cards/token-unmapped",
-        },
-      ],
-    });
-    storage.readBatch.mockResolvedValue([mapped, unmapped]);
-    // Only "Mapped" is returned with an id — the second card is missing from
-    // idByName, so upsertTokens must take the continue branch for "Unmapped".
-    mockedPrisma.card.findMany
-      .mockResolvedValueOnce([] as never)
-      .mockResolvedValueOnce([{ id: 1, name: "Mapped" }] as never);
-    mockedPrisma.card.createMany.mockResolvedValue({ count: 1 } as never);
-    mockedPrisma.printing.createMany.mockResolvedValue({ count: 1 } as never);
-
-    const executeRawCallsBefore = mockedPrisma.$executeRaw.mock.calls.length;
-    await upsertBatch("run", 0);
-
-    // Only the "Mapped" token row is written — one $executeRaw chunk.
-    expect(mockedPrisma.$executeRaw.mock.calls.length).toBe(
-      executeRawCallsBefore + 1,
-    );
     expect(mockedPrisma.cardToken.upsert).not.toHaveBeenCalled();
   });
 });

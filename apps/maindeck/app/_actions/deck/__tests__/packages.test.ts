@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("next/cache", () => ({ updateTag: vi.fn() }));
-vi.mock("@maindeck/lib/deck/package-queries", () => ({
+vi.mock("@maindeck/lib/deck/package/queries", () => ({
   getPackagesByUser: vi.fn(async () => []),
 }));
 vi.mock("next/navigation", () => ({
@@ -34,7 +34,7 @@ import { prisma } from "@maindeck/db";
 import { Format, Zone } from "@maindeck/db/generated/prisma/enums";
 import { applyChanges } from "@maindeck/lib/deck/mutation/index";
 import { ensureDeckCategories } from "@maindeck/lib/deck/category/registry";
-import { getPackagesByUser } from "@maindeck/lib/deck/package-queries";
+import { getPackagesByUser } from "@maindeck/lib/deck/package/queries";
 import {
   applyPackageToDeck,
   createPackage,

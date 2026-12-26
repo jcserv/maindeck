@@ -1,71 +1,74 @@
-/**
- * Integration tests against the real workflow runtime via `@workflow/vitest`.
- * Audit reference: docs/workflow-audit.md → D10 (smell: no integration tests).
- *
- * SCOPE — case (a): `FatalError` from `downloadAndStagePrecons` triggers the
- * `finally` block (cleanupPreconStaging + releaseIngestLock), and the
- * checkpoint stays at its prior value.
- *
- * STATUS — `it.todo` only. See "Why deferred" below.
- *
- * ─── Why deferred (Phase 3 owner: please address before unskipping) ───
- *
- * The `@workflow/vitest@4.0.5` rollup builder generates an externalized step
- * bundle at `.workflow-vitest/steps.mjs` whose externals are emitted as bare
- * specifiers without ESM-required `.js` extensions, e.g.
- *
- *     import { revalidateTag } from "next/cache";
- *     import { prisma as prisma2 } from "../lib/db.js";
- *
- * Two structural problems block in-process execution:
- *
- *   1. `next/cache` — Next.js does not declare a `./cache` subpath in its
- *      package `exports`, and Node 18+ ESM strict resolution refuses to
- *      add `.js` automatically. The bundle import throws ERR_MODULE_NOT_FOUND.
- *
- *   2. `../lib/db.js` — the file on disk is `lib/db.ts`. The builder's
- *      `rewriteTsExtensions: true` rewrites our own source's `.ts` imports
- *      to `.js`, but the actual `.ts` files cannot be loaded by Node ESM
- *      without a TypeScript loader hook. There is no such hook registered
- *      for the dynamically-imported step bundle (vitest's transform does
- *      not apply to `import(pathToFileURL(...))`).
- *
- * Per the workflow testing docs (node_modules/workflow/docs/testing/index.mdx),
- * `vi.mock()` does not work inside workflow functions either, and even for
- * step functions the mock is not picked up because the bundled step file is
- * loaded via dynamic `import()` outside vitest's module graph.
- *
- * Fixing this requires one of:
- *   - A Node ESM loader hook in setupFiles that (a) rewrites `next/cache` →
- *     `next/cache.js` and (b) compiles `.ts` files on-the-fly (e.g. via
- *     `@swc-node/register`, `tsx/esm`, or a custom hook backed by `@swc/core`).
- *     This is non-trivial and was judged out of scope for Wave A.
- *   - An upstream fix in `@workflow/vitest` to either compile-and-bundle TS
- *     externals or to set `setupWorkflowTests({ compileExternals: true })`.
- *   - A different test strategy (e.g. server-based testing per
- *     node_modules/workflow/docs/testing/server-based.mdx, which spawns a
- *     Next.js dev server — but that defeats the purpose of fast in-process
- *     integration tests).
- *
- * The unit tests at `workflows/precon/__tests__/ingest.test.ts` already
- * cover this case at the orchestration level (the workflow body runs as a
- * plain async function with `vi.mock("../steps", ...)` mocks installed).
- * What's missing — and what Phase 3 needs to add once the runtime works —
- * is verification that:
- *   - the *real* workflow runtime catches `FatalError` and treats it as
- *     terminal (no retry, no replay), and
- *   - the `finally` block in the workflow body still runs to completion,
- *     recording the cleanup and lock release as observable events on the
- *     run's event log.
- */
-import { describe, it } from "vitest";
+import { prisma } from "@maindeck/db";
+import { getBatchStorage } from "@maindeck/lib/staging/index";
+import { describe, expect, it } from "vitest";
+import { start } from "workflow/api";
+import {
+  listSteps,
+  stubNetwork,
+} from "@/workflows/__tests__/integration/harness";
+import { preconIngestWorkflow } from "@/workflows/precon/ingest";
+import { PRECON_SOURCE } from "@/workflows/precon/steps";
+import { SCRYFALL_SOURCE } from "@/workflows/scryfall/steps";
 
-describe("preconIngestWorkflow — FatalError finally semantics (real runtime)", () => {
-  it.todo(
-    "propagates FatalError from downloadAndStagePrecons but still cleans up staging and releases the lock",
-  );
+const MTGJSON = "https://mtgjson.com/api/v5";
 
-  it.todo(
-    "does not advance the precon checkpoint when downloadAndStagePrecons throws FatalError",
-  );
+describe("preconIngestWorkflow when every deck fetch fails", () => {
+  it("fails the run, releases the lock, cleans staging, and keeps the prior checkpoint", async () => {
+    await prisma.ingestCheckpoint.createMany({
+      data: [
+        { source: SCRYFALL_SOURCE, updatedAt: "2026-01-01" },
+        { source: PRECON_SOURCE, updatedAt: "5.0.0" },
+      ],
+    });
+    const storage = getBatchStorage<string>("precon");
+    let lockHolder: string | undefined;
+    stubNetwork({
+      [`${MTGJSON}/Meta.json`]: () =>
+        Response.json({ data: { version: "5.0.1", date: "2026-01-02" } }),
+      [`${MTGJSON}/DeckList.json`]: () =>
+        Response.json({
+          data: [
+            {
+              code: "TST",
+              fileName: "Gone_TST",
+              name: "Gone",
+              releaseDate: "2026-01-01",
+            },
+          ],
+        }),
+      [`${MTGJSON}/decks/Gone_TST.json`]: async () => {
+        const lock = await prisma.ingestLock.findUniqueOrThrow({
+          where: { source: PRECON_SOURCE },
+        });
+        lockHolder = lock.workflowId;
+        await storage.writeBatch(lock.workflowId, 0, ["staged"]);
+        return new Response(null, { status: 404 });
+      },
+    });
+
+    const run = await start(preconIngestWorkflow, []);
+
+    await expect(run.returnValue).rejects.toThrow(
+      "precon ingest aborted: every fetch failed (1)",
+    );
+    expect(lockHolder).toBe(run.runId);
+    expect(await prisma.ingestLock.count()).toBe(0);
+    await expect(storage.readBatch(run.runId, 0)).rejects.toThrow("ENOENT");
+    expect(
+      await prisma.ingestCheckpoint.findUniqueOrThrow({
+        where: { source: PRECON_SOURCE },
+      }),
+    ).toMatchObject({ updatedAt: "5.0.0" });
+    expect(await listSteps(run.runId)).toEqual(
+      [
+        "acquireIngestLock",
+        "cleanupPreconStaging",
+        "downloadAndStagePrecons",
+        "fetchPreconManifest",
+        "getLastCheckpoint",
+        "releaseIngestLock",
+        "scryfallCheckpointFreshEnough",
+      ].map((name) => ({ name, status: "completed", attempt: 1 })),
+    );
+  });
 });

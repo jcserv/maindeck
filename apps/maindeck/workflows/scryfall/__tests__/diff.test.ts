@@ -3,6 +3,7 @@ import {
   dedupeCards,
   diffCards,
   diffPrintings,
+  fallbackSlug,
   type ExistingCardRow,
   type ExistingPrintingRow,
 } from "@maindeck/lib/scryfall/diff";
@@ -12,6 +13,9 @@ import type { ScryfallCard } from "@maindeck/adapter-scryfall/types";
 vi.mock("@maindeck/utils/telemetry", () => ({
   logWarn: vi.fn(),
 }));
+
+const PLAYABLE = { modern: "legal" };
+const UNPLAYABLE = { modern: "not_legal" };
 
 function makeCard(overrides: Partial<ScryfallCard> = {}): ScryfallCard {
   return {
@@ -101,6 +105,7 @@ describe("diffCards", () => {
         name: "Lightning Bolt",
         version: "old-version",
         nameSlug: create.nameSlug ?? null,
+        legalities: PLAYABLE,
       },
     ];
     const diff = diffCards(incoming, existing);
@@ -117,6 +122,7 @@ describe("diffCards", () => {
         name: "Lightning Bolt",
         version: create.version,
         nameSlug: create.nameSlug ?? "lightning-bolt",
+        legalities: PLAYABLE,
       },
     ];
     const diff = diffCards(incoming, existing);
@@ -134,49 +140,113 @@ describe("diffCards", () => {
         name: "Lightning Bolt",
         version: create.version,
         nameSlug: null,
+        legalities: PLAYABLE,
       },
     ];
     const diff = diffCards(incoming, existing);
     expect(diff.toUpdate).toHaveLength(1);
   });
 
-  it("skips inserts when slug is owned by a different existing card", () => {
-    const create = toCardCreate(makeCard({ name: "Æther Vial" }));
-    const incoming = new Map([[create.name, create]]);
-    const existing: ExistingCardRow[] = [
+  it("stores a card under its fallback slug when another card owns the slug", () => {
+    const joke = toCardCreate(makeCard({ name: "Lava, Axe", legalities: {} }));
+    const diff = diffCards(new Map([[joke.name, joke]]), [
       {
         id: 9,
-        name: "Aether Vial",
+        name: "Lava Axe",
         version: "v9",
-        nameSlug: create.nameSlug ?? "aether-vial",
+        nameSlug: "lava-axe",
+        legalities: PLAYABLE,
       },
-    ];
-    const diff = diffCards(incoming, existing);
-    expect(diff.toInsert).toHaveLength(0);
-    expect(diff.toUpdate).toHaveLength(0);
+    ]);
+    expect(diff.reslugs).toEqual([]);
+    expect(diff.toInsert).toEqual([
+      { ...joke, nameSlug: fallbackSlug("lava-axe", "Lava, Axe") },
+    ]);
   });
 
-  it("skips updates when the new slug is owned by a different existing card", () => {
-    const create = toCardCreate(makeCard({ name: "Æther Vial" }));
-    const incoming = new Map([[create.name, create]]);
-    const existing: ExistingCardRow[] = [
+  it("keeps the slug with its current owner when both cards are playable", () => {
+    const create = toCardCreate(makeCard({ name: "Lava, Axe" }));
+    const diff = diffCards(new Map([[create.name, create]]), [
       {
         id: 9,
-        name: "Aether Vial",
+        name: "Lava Axe",
         version: "v9",
-        nameSlug: create.nameSlug ?? "aether-vial",
+        nameSlug: "lava-axe",
+        legalities: PLAYABLE,
+      },
+    ]);
+    expect(diff.reslugs).toEqual([]);
+    expect(diff.toInsert[0]?.nameSlug).toBe(
+      fallbackSlug("lava-axe", "Lava, Axe"),
+    );
+  });
+
+  it("moves the slug from an unplayable existing card to a playable one", () => {
+    const real = toCardCreate(makeCard({ name: "Lava Axe" }));
+    const diff = diffCards(new Map([[real.name, real]]), [
+      {
+        id: 9,
+        name: "Lava, Axe",
+        version: "v9",
+        nameSlug: "lava-axe",
+        legalities: UNPLAYABLE,
+      },
+    ]);
+    expect(diff.reslugs).toEqual([
+      {
+        id: 9,
+        previousSlug: "lava-axe",
+        nameSlug: fallbackSlug("lava-axe", "Lava, Axe"),
+      },
+    ]);
+    expect(diff.toInsert).toEqual([{ ...real, nameSlug: "lava-axe" }]);
+  });
+
+  it.each([
+    ["playable card first", ["Lava Axe", "Lava, Axe"]],
+    ["playable card last", ["Lava, Axe", "Lava Axe"]],
+  ])("gives the playable card the slug within a batch: %s", (_label, order) => {
+    const incoming = dedupeCards(
+      order.map((name) =>
+        makeCard({
+          name,
+          legalities: name === "Lava Axe" ? { modern: "legal" } : {},
+        }),
+      ),
+    );
+    const diff = diffCards(incoming, []);
+    const slugs = new Map(diff.toInsert.map((c) => [c.name, c.nameSlug]));
+    expect(slugs.get("Lava Axe")).toBe("lava-axe");
+    expect(slugs.get("Lava, Axe")).toBe(fallbackSlug("lava-axe", "Lava, Axe"));
+  });
+
+  it("does not rewrite a pair that is already resolved", () => {
+    const real = toCardCreate(makeCard({ name: "Lava Axe" }));
+    const joke = toCardCreate(makeCard({ name: "Lava, Axe", legalities: {} }));
+    const incoming = new Map([
+      [joke.name, joke],
+      [real.name, real],
+    ]);
+    const diff = diffCards(incoming, [
+      {
+        id: 1,
+        name: "Lava Axe",
+        version: real.version,
+        nameSlug: "lava-axe",
+        legalities: PLAYABLE,
       },
       {
-        id: 10,
-        name: "Æther Vial",
-        version: "old-version",
-        nameSlug: null,
+        id: 2,
+        name: "Lava, Axe",
+        version: joke.version,
+        nameSlug: fallbackSlug("lava-axe", "Lava, Axe"),
+        legalities: UNPLAYABLE,
       },
-    ];
-    const diff = diffCards(incoming, existing);
-    expect(diff.toInsert).toHaveLength(0);
-    expect(diff.toUpdate).toHaveLength(0);
-    expect(diff.unchangedIds.size).toBe(0);
+    ]);
+    expect(diff.reslugs).toEqual([]);
+    expect(diff.toInsert).toEqual([]);
+    expect(diff.toUpdate).toEqual([]);
+    expect(diff.unchangedIds.size).toBe(2);
   });
 });
 

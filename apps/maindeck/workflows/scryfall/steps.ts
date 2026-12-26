@@ -277,7 +277,13 @@ async function loadExistingCards(
     .filter((s): s is string => typeof s === "string" && s.length > 0);
   return prisma.card.findMany({
     where: { OR: [{ name: { in: names } }, { nameSlug: { in: slugs } }] },
-    select: { id: true, name: true, version: true, nameSlug: true },
+    select: {
+      id: true,
+      name: true,
+      version: true,
+      nameSlug: true,
+      legalities: true,
+    },
   });
 }
 
@@ -289,6 +295,11 @@ async function applyCardWrites(
     ...diff.unchangedIds,
     ...diff.updateIds,
   ]);
+
+  for (const { id, previousSlug, nameSlug } of diff.reslugs) {
+    await prisma.card.update({ where: { id }, data: { nameSlug } });
+    revalidateTag(`card:${previousSlug}`, "max");
+  }
 
   if (diff.toInsert.length > 0) {
     // skipDuplicates handles concurrent ingest workflows racing on the same
@@ -352,6 +363,7 @@ async function applyCardWrites(
           version        = EXCLUDED.version,
           updated_at     = now()
         WHERE card.version IS DISTINCT FROM EXCLUDED.version
+          OR card.name_slug IS DISTINCT FROM EXCLUDED.name_slug
       `;
     }
     stats.cardsUpdated += diff.toUpdate.length;

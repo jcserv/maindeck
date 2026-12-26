@@ -1,7 +1,7 @@
 import "server-only";
 
-import { prisma } from "@maindeck/db";
-import type { Prisma } from "@maindeck/db/generated/prisma/client";
+import { withTransaction, type DbClient } from "@maindeck/lib/db/repo";
+import { findDeckCardsForReplace } from "@maindeck/lib/deck/card-repo";
 import { ensureDeckCategories } from "@maindeck/lib/deck/category-registry";
 import {
   applyChanges,
@@ -59,7 +59,7 @@ function asAdds(resolved: ResolvedDecklist): PlannedChange[] {
  * otherwise membership names are created alphabetically.
  */
 async function ensureCategories(
-  tx: Prisma.TransactionClient,
+  tx: DbClient,
   deckId: string,
   changes: readonly PlannedChange[],
   registry?: readonly { name: string; sortOrder: number }[],
@@ -92,16 +92,7 @@ async function buildReplaceChanges(
   deckId: string,
   resolved: ResolvedDecklist,
 ): Promise<PlannedChange[]> {
-  const rows = await prisma.deckCard.findMany({
-    where: { deckId },
-    select: {
-      id: true,
-      cardId: true,
-      zone: true,
-      quantity: true,
-      categoryLinks: { take: 1, select: { deckCardId: true } },
-    },
-  });
+  const rows = await findDeckCardsForReplace(deckId);
   const existing: ExistingDeckCard[] = rows.map((e) => ({
     deckCardId: e.id,
     cardId: e.cardId,
@@ -178,7 +169,7 @@ export async function intakeDecklist(input: IntakeInput): Promise<IntakeResult> 
   try {
     // Registry creation and the card writes commit or roll back together —
     // a batch that fails validation can't leave phantom categories behind.
-    await prisma.$transaction(async (tx) => {
+    await withTransaction(async (tx) => {
       await ensureCategories(tx, deckId, changes, parsed.categoryRegistry);
       await applyChanges(deckId, userId, changes, { ...applyOptions, tx });
     });

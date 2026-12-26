@@ -1,10 +1,12 @@
 "use server";
 
-import { prisma } from "@maindeck/db";
 import { requireSession } from "@maindeck/lib/auth/session";
 import { withActionLogging } from "@maindeck/utils/telemetry";
-import { Visibility } from "@maindeck/db/generated/prisma/enums";
 import { deckLikesTag, invalidateTags } from "@maindeck/lib/deck/cache-tags";
+import {
+  likeDeck as likeDeckForUser,
+  unlikeDeck as unlikeDeckForUser,
+} from "@maindeck/lib/deck/engagement-service";
 
 /**
  * Like a PUBLIC deck. Idempotent — the composite primary key
@@ -23,23 +25,7 @@ export const likeDeck = withActionLogging(
   async (deckId: string): Promise<void> => {
     const session = await requireSession();
 
-    const deck = await prisma.deck.findUnique({
-      where: { id: deckId },
-      select: { visibility: true },
-    });
-
-    if (!deck) {
-      throw new Error("Deck not found");
-    }
-    if (deck.visibility !== Visibility.PUBLIC) {
-      throw new Error("Only public decks can be liked");
-    }
-
-    await prisma.deckLike.upsert({
-      where: { userId_deckId: { userId: session.userId, deckId } },
-      create: { userId: session.userId, deckId },
-      update: {},
-    });
+    await likeDeckForUser(session.userId, deckId);
 
     invalidateTags([deckLikesTag(deckId)]);
   },
@@ -56,21 +42,7 @@ export const unlikeDeck = withActionLogging(
   async (deckId: string): Promise<void> => {
     const session = await requireSession();
 
-    const deck = await prisma.deck.findUnique({
-      where: { id: deckId },
-      select: { visibility: true },
-    });
-
-    if (!deck) {
-      throw new Error("Deck not found");
-    }
-    if (deck.visibility !== Visibility.PUBLIC) {
-      throw new Error("Only public decks can be liked");
-    }
-
-    await prisma.deckLike.deleteMany({
-      where: { userId: session.userId, deckId },
-    });
+    await unlikeDeckForUser(session.userId, deckId);
 
     invalidateTags([deckLikesTag(deckId)]);
   },

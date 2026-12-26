@@ -1,6 +1,11 @@
 import "server-only";
 import { notFound } from "next/navigation";
-import { prisma } from "@maindeck/db";
+import {
+  findDeckCollaborationSettings,
+  findDeckOwner,
+  findDeckOwnerAndVisibility,
+} from "@maindeck/lib/deck/repo";
+import { findFollow } from "@maindeck/lib/user/repo";
 import { getSession, requireSession, type Session } from "./session";
 
 /**
@@ -8,10 +13,7 @@ import { getSession, requireSession, type Session } from "./session";
  */
 export async function requireDeckOwner(deckId: string): Promise<Session> {
   const session = await requireSession();
-  const deck = await prisma.deck.findUnique({
-    where: { id: deckId },
-    select: { userId: true },
-  });
+  const deck = await findDeckOwner(deckId);
   if (!deck || deck.userId !== session.userId) notFound();
   return session;
 }
@@ -25,10 +27,7 @@ export async function requireDeckViewable(
 ): Promise<{ isOwner: boolean }> {
   const [session, deck] = await Promise.all([
     getSession(),
-    prisma.deck.findUnique({
-      where: { id: deckId },
-      select: { userId: true, visibility: true },
-    }),
+    findDeckOwnerAndVisibility(deckId),
   ]);
   if (!deck) notFound();
   const isOwner = session?.userId === deck.userId;
@@ -47,15 +46,7 @@ export async function canCollaborateOnDeck(
 ): Promise<boolean> {
   if (!deck.collaborationEnabled) return false;
   if (!sessionUserId || sessionUserId === deck.userId) return false;
-  const follow = await prisma.follow.findUnique({
-    where: {
-      followerId_followingId: {
-        followerId: deck.userId,
-        followingId: sessionUserId,
-      },
-    },
-    select: { followerId: true },
-  });
+  const follow = await findFollow(deck.userId, sessionUserId);
   return follow !== null;
 }
 
@@ -74,10 +65,7 @@ export async function requireDeckCollaborator(deckId: string): Promise<{
 }> {
   const session = await getSession();
   if (!session) notFound();
-  const deck = await prisma.deck.findUnique({
-    where: { id: deckId },
-    select: { userId: true, collaborationEnabled: true },
-  });
+  const deck = await findDeckCollaborationSettings(deckId);
   if (!deck) notFound();
   const eligible = await canCollaborateOnDeck(deck, session.userId);
   if (!eligible) notFound();

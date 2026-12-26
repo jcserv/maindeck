@@ -6,9 +6,9 @@ import {
   findDeckCardWithCategories,
   findDeckCardZone,
   findMainboardCardsForAutogen,
-} from "./card-repo";
-import { classifyCard, type AutogenPreset } from "./category-autogen";
-import { ensureDeckCategories } from "./category-registry";
+} from "../card/repo";
+import { classifyCard, type AutogenPreset } from "./autogen";
+import { ensureDeckCategories } from "./registry";
 import {
   createCategory,
   deleteCategory,
@@ -18,10 +18,10 @@ import {
   findLastCategoryOrder,
   renameCategory,
   updateCategoryOrders,
-} from "./category-repo";
-import { normalizeCategory } from "./constants";
-import type { CategoryDeleteMode } from "./forms";
-import { applyChanges } from "./mutation/index";
+} from "./repo";
+import { normalizeCategory } from "../constants";
+import type { CategoryDeleteMode } from "../forms";
+import { applyChanges } from "../mutation/index";
 
 /**
  * A MAINBOARD card's ordered memberships, `[0]` = primary. Cards can belong to

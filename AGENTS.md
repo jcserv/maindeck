@@ -20,6 +20,11 @@ This version has breaking changes — APIs, conventions, and file structure may 
   Only `*queries.ts` and repository modules may import the Prisma client at runtime, and ESLint enforces it; type-only imports are fine anywhere.
   Server Actions parse input, call a service or repository function, and invalidate tags.
   See `docs/adr/0003-repository-and-service-function-modules.md`.
+- **Deck modules live in slices, and core modules in `packages/lib/src` stay free of IO.**
+  A slice is a directory under `packages/lib/src/deck/` named for a domain concept (`category/`, `revision/`, `legality/`), and role filenames such as `repo.ts` and `service.ts` keep their meaning inside it.
+  A module is shell (may perform IO) when its path matches the role globs or the named list in `eslint.config.mjs`; every other non-test module is core.
+  Core modules may not import the Prisma client, `next/*`, `server-only`, `@maindeck/client-*`, or a shell module at runtime, and ESLint enforces it; use `import type` for types.
+  See `docs/adr/0004-deck-slices-and-pure-core.md`.
 - **Package names map to directories.** `@maindeck/lib/*` is `packages/lib/src/*`, `@maindeck/db` is `packages/db`, `@maindeck/utils/*` is `packages/utils/src/*`, and `@/*` works only inside `apps/maindeck`.
 
 ## Agent skills

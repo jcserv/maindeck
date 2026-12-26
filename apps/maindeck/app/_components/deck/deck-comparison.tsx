@@ -6,7 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import type {
   DeckComparisonResult,
   DeckStatBlock,
-} from "@maindeck/lib/deck/compare";
+} from "@maindeck/lib/deck/compare/comparison";
 
 const WUBRG = ["W", "U", "B", "R", "G", "C"] as const;
 const COLOR_LABEL: Record<(typeof WUBRG)[number], string> = {

@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
-import { deltaKey, squashDeltas, type RevisionDelta } from "@maindeck/lib/deck/revision";
-import { groupDeltasByZone } from "@maindeck/lib/deck/group-deltas";
+import { deltaKey, squashDeltas, type RevisionDelta } from "@maindeck/lib/deck/revision/deltas";
+import { groupDeltasByZone } from "@maindeck/lib/deck/revision/group-deltas";
 import type { Zone } from "@maindeck/db/generated/prisma/enums";
 
 const ZONE_LABEL: Record<Zone, string> = {

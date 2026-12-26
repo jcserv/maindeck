@@ -13,8 +13,8 @@ vi.mock("@maindeck/db", () => ({
 
 import { cacheTag } from "next/cache";
 import { prisma } from "@maindeck/db";
-import { deckTag } from "../cache-tags";
-import { getPackagesByUser } from "../package-queries";
+import { deckTag } from "../../cache-tags";
+import { getPackagesByUser } from "../queries";
 
 const mockFindMany = vi.mocked(prisma.deck.findMany);
 const mockGroupBy = vi.mocked(prisma.deckCard.groupBy);

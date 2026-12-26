@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { Format, Zone } from "@maindeck/db/generated/prisma/enums";
 import type { Legalities } from "@maindeck/lib/card/types-meta";
-import { validateDeck, getCardLegalityForDeck } from "./legality";
-import type { Deck } from "./zone-view";
+import { validateDeck, getCardLegalityForDeck } from "../index";
+import type { Deck } from "../../zone-view";
 
 // ---------------------------------------------------------------------------
 // Minimal deck fixture helpers

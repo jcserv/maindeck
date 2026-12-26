@@ -1,7 +1,7 @@
 import type { MetadataRoute } from "next";
 import { connection } from "next/server";
 import { getPublicDecksForSitemap } from "@maindeck/lib/deck/queries";
-import { getSiteUrl } from "@maindeck/lib/deck/metadata";
+import { getSiteUrl } from "@maindeck/lib/deck/seo/metadata";
 
 /**
  * Sitemap of every PUBLIC deck.

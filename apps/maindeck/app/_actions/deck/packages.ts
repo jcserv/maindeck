@@ -8,11 +8,11 @@ import { DeckKind, Format, Visibility } from "@maindeck/db/generated/prisma/enum
 import { runOwnerDeckMutation } from "@maindeck/lib/deck/mutation/index";
 import { deckCreateTags, invalidateTags } from "@maindeck/lib/deck/cache-tags";
 import { deckNameSchema } from "@maindeck/lib/deck/forms";
-import { getPackagesByUser, type PackageSummary } from "@maindeck/lib/deck/package-queries";
+import { getPackagesByUser, type PackageSummary } from "@maindeck/lib/deck/package/queries";
 import {
   applyPackageToDeck as applyPackage,
   type ApplyPackageResult,
-} from "@maindeck/lib/deck/package-service";
+} from "@maindeck/lib/deck/package/service";
 import { createDeckReturningId } from "@maindeck/lib/deck/repo";
 
 const packageIdSchema = z.string().min(1);

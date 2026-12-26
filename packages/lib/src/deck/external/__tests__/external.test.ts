@@ -6,9 +6,9 @@ vi.mock("next/navigation", () => ({
   }),
 }));
 
-import { archidektSource } from "../external/archidekt";
-import { moxfieldSource } from "../external/moxfield";
-import { ExternalFetchError, getSourceForUrl } from "../external/index";
+import { archidektSource } from "../archidekt";
+import { moxfieldSource } from "../moxfield";
+import { ExternalFetchError, getSourceForUrl } from "../index";
 
 const mockFetch = vi.fn();
 

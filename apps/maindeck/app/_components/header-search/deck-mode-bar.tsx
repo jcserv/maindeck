@@ -35,9 +35,9 @@ import {
 import { ManaCost } from "@/app/_components/card/mana-cost";
 import { GameChangerChip } from "@/app/_components/builder/card-row";
 import { Kbd } from "@/components/ui/kbd";
-import { addCardToDeck } from "@maindeck/lib/deck/editor-actions";
+import { addCardToDeck } from "@maindeck/lib/deck/card/editor-actions";
 import { createCategory } from "@/app/_actions/deck/categories";
-import { canHavePartner } from "@maindeck/lib/deck/partner-keywords";
+import { canHavePartner } from "@maindeck/lib/deck/legality/partner-keywords";
 import { Format, Zone } from "@maindeck/db/generated/prisma/enums";
 import type { CardSearchResult } from "@maindeck/lib/search/card-search";
 import type { DeckCard } from "@maindeck/lib/deck/zone-view";
@@ -46,7 +46,7 @@ import {
   evaluateAddIntent,
   parseAddCardInput,
   type AddDestination,
-} from "@maindeck/lib/deck/add-intent";
+} from "@maindeck/lib/deck/card/add-intent";
 import { cn } from "@/components/cn";
 import { toTitleCase } from "@maindeck/utils/text";
 import { useCardSearch } from "./use-card-search";

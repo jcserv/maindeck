@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { parseAddCardInput } from "@maindeck/lib/deck/add-intent";
+import { parseAddCardInput } from "@maindeck/lib/deck/card/add-intent";
 import type { CardSearchResult } from "@maindeck/lib/search/card-search";
 import { resolveRetryAfterMs } from "./retry-after";
 

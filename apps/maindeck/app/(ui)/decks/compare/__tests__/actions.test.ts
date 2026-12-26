@@ -1,10 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@maindeck/lib/deck/compare-queries", () => ({
+vi.mock("@maindeck/lib/deck/compare/queries", () => ({
   loadTextComparison: vi.fn(),
 }));
 
-import { loadTextComparison } from "@maindeck/lib/deck/compare-queries";
+import { loadTextComparison } from "@maindeck/lib/deck/compare/queries";
 import { compareFromPaste } from "../actions";
 
 const mockLoadTextComparison = vi.mocked(loadTextComparison);

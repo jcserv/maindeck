@@ -14,8 +14,8 @@ import {
   addCardsToDeck,
   removeCardFromDeck,
   updateCardQuantity,
-} from "@maindeck/lib/deck/editor-actions";
-import { evaluateAddIntent } from "@maindeck/lib/deck/add-intent";
+} from "@maindeck/lib/deck/card/editor-actions";
+import { evaluateAddIntent } from "@maindeck/lib/deck/card/add-intent";
 import { Zone, type Format } from "@maindeck/db/generated/prisma/enums";
 import type { CardSearchResult } from "@maindeck/lib/search/card-search";
 import type { DeckCard, ZoneAction } from "@maindeck/lib/deck/zone-view";

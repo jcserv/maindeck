@@ -6,7 +6,7 @@ import {
   listDeckRevisions as listRevisions,
   revertDeckRevision as revertRevision,
   type RevisionView,
-} from "@maindeck/lib/deck/revision-service";
+} from "@maindeck/lib/deck/revision/service";
 
 export async function listDeckRevisions(
   deckId: string,

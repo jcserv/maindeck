@@ -6,13 +6,13 @@ import {
   deleteRevision,
   findLatestRevision,
   updateRevisionChanges,
-} from "@maindeck/lib/deck/revision-repo";
+} from "@maindeck/lib/deck/revision/repo";
 import {
   mergeDeltas,
   parseRevisionDeltas,
   REVISION_WINDOW_MS,
   type RevisionDelta,
-} from "@maindeck/lib/deck/revision";
+} from "@maindeck/lib/deck/revision/deltas";
 
 // RevisionDelta[] is structurally compatible with Prisma.InputJsonValue (an
 // array of plain JSON objects). Using `satisfies` instead of `as unknown as`

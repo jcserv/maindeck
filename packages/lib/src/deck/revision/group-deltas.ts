@@ -1,5 +1,5 @@
 import type { Zone } from "@maindeck/db/generated/prisma/enums";
-import type { RevisionDelta } from "@maindeck/lib/deck/revision";
+import type { RevisionDelta } from "@maindeck/lib/deck/revision/deltas";
 
 const ZONE_ORDER: Zone[] = [
   "COMMANDER",

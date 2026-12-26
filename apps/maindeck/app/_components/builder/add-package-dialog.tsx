@@ -20,7 +20,7 @@ import {
   applyPackageToDeck,
   listMyPackages,
 } from "@/app/_actions/deck/packages";
-import type { PackageSummary } from "@maindeck/lib/deck/package-queries";
+import type { PackageSummary } from "@maindeck/lib/deck/package/queries";
 
 interface AddPackageDialogProps {
   deckId: string;

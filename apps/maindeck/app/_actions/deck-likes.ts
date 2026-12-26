@@ -6,7 +6,7 @@ import { deckLikesTag, invalidateTags } from "@maindeck/lib/deck/cache-tags";
 import {
   likeDeck as likeDeckForUser,
   unlikeDeck as unlikeDeckForUser,
-} from "@maindeck/lib/deck/engagement-service";
+} from "@maindeck/lib/deck/engagement/service";
 
 /**
  * Like a PUBLIC deck. Idempotent — the composite primary key

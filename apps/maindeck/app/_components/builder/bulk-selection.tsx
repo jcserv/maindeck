@@ -10,7 +10,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import type { BulkSelectionTarget } from "@maindeck/lib/deck/bulk-actions";
+import type { BulkSelectionTarget } from "@maindeck/lib/deck/card/bulk-actions";
 import type { DeckCard } from "@maindeck/lib/deck/zone-view";
 
 const SELECT_KEY_ATTR = "data-select-key";

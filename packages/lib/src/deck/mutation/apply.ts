@@ -5,12 +5,12 @@ import {
   createDeckCardReturningId,
   deleteDeckCard,
   updateDeckCard,
-} from "@maindeck/lib/deck/card-repo";
+} from "@maindeck/lib/deck/card/repo";
 import {
   createCategoryLinks,
   deleteCategoryLinks,
   findCategoryIdsByNames,
-} from "@maindeck/lib/deck/category-repo";
+} from "@maindeck/lib/deck/category/repo";
 import {
   deckCardMutationTags,
   invalidateTags,

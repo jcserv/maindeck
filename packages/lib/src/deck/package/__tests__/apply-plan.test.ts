@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { Format, Zone } from "@maindeck/db/generated/prisma/enums";
-import { planPackageApply, type PackageCard } from "../package";
+import { planPackageApply, type PackageCard } from "../apply-plan";
 
 function pkgCard(overrides: Partial<PackageCard> = {}): PackageCard {
   return {

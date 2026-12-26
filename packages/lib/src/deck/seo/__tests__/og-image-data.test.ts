@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { Format, Zone } from "@maindeck/db/generated/prisma/enums";
 import { buildDeckOgImageData, pickHeroImage } from "../og-image-data";
-import type { Deck, DeckCard } from "../zone-view";
+import type { Deck, DeckCard } from "../../zone-view";
 
 interface MakeDeckCardInput {
   id?: string;

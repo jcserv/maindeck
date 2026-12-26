@@ -10,8 +10,8 @@ import {
   createDeckCards,
   findDeckCardTuples,
   findDeckColorIdentityRows,
-} from "./card-repo";
-import { createCategoryLinks, findCategoryIds } from "./category-repo";
+} from "./card/repo";
+import { createCategoryLinks, findCategoryIds } from "./category/repo";
 import { intakeDecklist } from "./io/intake";
 import {
   createDeck,

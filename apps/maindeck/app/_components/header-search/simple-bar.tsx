@@ -23,7 +23,7 @@ import {
 } from "@/app/_components/hotkeys/registry";
 import { ManaCost } from "@/app/_components/card/mana-cost";
 import { Kbd } from "@/components/ui/kbd";
-import { parseAddCardInput } from "@maindeck/lib/deck/add-intent";
+import { parseAddCardInput } from "@maindeck/lib/deck/card/add-intent";
 import type { CardSearchResult } from "@maindeck/lib/search/card-search";
 import { cn } from "@/components/cn";
 import { toNameSlug } from "@maindeck/utils/text";

@@ -8,8 +8,8 @@ import {
   reorderCategoriesSchema,
   type CategoryDeleteMode,
 } from "@maindeck/lib/deck/forms";
-import type { AutogenPreset } from "@maindeck/lib/deck/category-autogen";
-import * as categoryService from "@maindeck/lib/deck/category-service";
+import type { AutogenPreset } from "@maindeck/lib/deck/category/autogen";
+import * as categoryService from "@maindeck/lib/deck/category/service";
 
 export const createCategory = runOwnerDeckMutation(
   "deck.createCategory",

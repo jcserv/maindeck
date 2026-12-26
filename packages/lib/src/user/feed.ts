@@ -2,7 +2,7 @@ import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import { prisma } from "@maindeck/db";
 import { userFollowingTag } from "@maindeck/lib/deck/cache-tags";
-import { parseRevisionDeltas, type RevisionDelta } from "@maindeck/lib/deck/revision";
+import { parseRevisionDeltas, type RevisionDelta } from "@maindeck/lib/deck/revision/deltas";
 import type { Format } from "@maindeck/db/generated/prisma/enums";
 
 export const FEED_PAGE_SIZE = 10;

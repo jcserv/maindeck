@@ -9,7 +9,7 @@ import {
   squashDeltas,
   summarizeDeltas,
   type RevisionDelta,
-} from "@maindeck/lib/deck/revision";
+} from "@maindeck/lib/deck/revision/deltas";
 import type { ExistingDeckCard } from "@maindeck/lib/deck/mutation/diff";
 
 function delta(

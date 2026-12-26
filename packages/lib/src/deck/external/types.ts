@@ -1,5 +1,5 @@
 import type { Format, Zone } from "@maindeck/db/generated/prisma/enums";
-import type { ExternalSource } from "../external-deck-url";
+import type { ExternalSource } from "./url";
 
 type ExternalEntry = {
   name: string;

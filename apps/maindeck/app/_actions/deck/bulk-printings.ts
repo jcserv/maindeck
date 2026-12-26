@@ -8,7 +8,7 @@ import {
 import {
   reselectDeckPrintings,
   type BulkReselectPrintingsResult,
-} from "@maindeck/lib/deck/card-service";
+} from "@maindeck/lib/deck/card/service";
 
 /**
  * Bulk-reselects the pinned printing of every card in a deck according to a

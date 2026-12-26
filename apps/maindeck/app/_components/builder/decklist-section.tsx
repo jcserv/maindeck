@@ -9,7 +9,7 @@ import { RenameCategoryInline } from "./rename-category-inline";
 import { Format, Zone } from "@maindeck/db/generated/prisma/enums";
 import { DEFAULT_DECK_VIEW_OPTIONS, type DeckViewOptions } from "./decklist-view-options";
 import { computeOwnershipState, type ViewerHolding } from "@maindeck/lib/inventory/state";
-import { commanderTemplateTarget } from "@maindeck/lib/deck/category-autogen";
+import { commanderTemplateTarget } from "@maindeck/lib/deck/category/autogen";
 import type { DeckCard, ZoneAction } from "@maindeck/lib/deck/zone-view";
 import { cn } from "@/components/cn";
 import { toTitleCase } from "@maindeck/utils/text";

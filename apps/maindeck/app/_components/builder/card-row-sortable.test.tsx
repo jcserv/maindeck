@@ -10,7 +10,7 @@ vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(""),
 }));
 
-vi.mock("@maindeck/lib/deck/editor-actions", () => ({
+vi.mock("@maindeck/lib/deck/card/editor-actions", () => ({
   updateCardQuantity: vi.fn().mockResolvedValue(undefined),
   removeCardFromDeck: vi.fn().mockResolvedValue(undefined),
 }));
@@ -20,7 +20,7 @@ vi.mock("@/app/_actions/deck/categories", () => ({
   setCardCategories: vi.fn().mockResolvedValue(undefined),
 }));
 
-import { removeCardFromDeck } from "@maindeck/lib/deck/editor-actions";
+import { removeCardFromDeck } from "@maindeck/lib/deck/card/editor-actions";
 import { setCardCategories } from "@/app/_actions/deck/categories";
 import { CardRowSortable } from "./card-row-sortable";
 

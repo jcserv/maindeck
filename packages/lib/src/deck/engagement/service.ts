@@ -5,8 +5,8 @@ import {
   deleteDeckLike,
   deleteSavedDeck,
   upsertDeckLike,
-} from "./engagement-repo";
-import { findDeckOwnerAndVisibility, findDeckVisibility } from "./repo";
+} from "./repo";
+import { findDeckOwnerAndVisibility, findDeckVisibility } from "../repo";
 
 async function assertDeckLikeable(deckId: string): Promise<void> {
   const deck = await findDeckVisibility(deckId);

@@ -7,11 +7,11 @@ import {
   createDeckCard,
   deletePinnedDeckCards,
   findPinnedDeckCard,
-} from "@maindeck/lib/deck/card-repo";
+} from "@maindeck/lib/deck/card/repo";
 import {
   findLastCategoryOrder,
   upsertCategory,
-} from "@maindeck/lib/deck/category-repo";
+} from "@maindeck/lib/deck/category/repo";
 import {
   CATEGORY_NAME_MAX,
   normalizeCategory,

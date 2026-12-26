@@ -12,7 +12,7 @@ vi.mock("@maindeck/db", () => ({
     },
   },
 }));
-vi.mock("../external/index", () => ({
+vi.mock("../../external/index", () => ({
   getSourceForUrl: vi.fn(),
   ExternalFetchError: class ExternalFetchError extends Error {
     constructor(message: string) {
@@ -21,18 +21,18 @@ vi.mock("../external/index", () => ({
     }
   },
 }));
-vi.mock("../io/parse", () => ({
+vi.mock("../../io/parse", () => ({
   parseDecklist: vi.fn(),
   detectFormat: vi.fn(),
 }));
-vi.mock("../io/card-resolver", () => ({
+vi.mock("../../io/card-resolver", () => ({
   resolveCardNames: vi.fn(),
 }));
 
 import { prisma } from "@maindeck/db";
-import { getSourceForUrl } from "../external/index";
-import { parseDecklist, detectFormat } from "../io/parse";
-import { resolveCardNames } from "../io/card-resolver";
+import { getSourceForUrl } from "../../external/index";
+import { parseDecklist, detectFormat } from "../../io/parse";
+import { resolveCardNames } from "../../io/card-resolver";
 import { fetchExternalComparableDeck, buildComparableDeckFromText } from "../external-fetch";
 
 const mockGetSourceForUrl = vi.mocked(getSourceForUrl);

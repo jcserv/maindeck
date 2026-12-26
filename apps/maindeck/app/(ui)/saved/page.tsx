@@ -3,7 +3,7 @@ import { connection } from "next/server";
 import Link from "@/app/_components/link";
 import { Eyebrow } from "@/components/ui/eyebrow";
 import { requireSession } from "@maindeck/lib/auth/session";
-import { getSavedDecksForUser } from "@maindeck/lib/deck/saved-queries";
+import { getSavedDecksForUser } from "@maindeck/lib/deck/engagement/saved-queries";
 import { selectDeckPreviewImages } from "@maindeck/lib/deck/queries";
 import { DeckCardPreview } from "@/app/_components/decks/deck-card-preview";
 import { cn } from "@/components/cn";

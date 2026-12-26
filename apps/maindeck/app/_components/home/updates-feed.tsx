@@ -5,7 +5,7 @@ import {
   getFollowingUpdates,
   type FeedItem,
 } from "@maindeck/lib/user/feed";
-import { summarizeDeltas } from "@maindeck/lib/deck/revision";
+import { summarizeDeltas } from "@maindeck/lib/deck/revision/deltas";
 import { type Format } from "@maindeck/db/generated/prisma/enums";
 import { RevisionDiff } from "@/app/_components/deck/revision-diff";
 import { FeedRowExpand } from "./feed-row-expand";

@@ -4,7 +4,7 @@ import { Globe, Link2, Lock } from "lucide-react";
 import Link from "@/app/_components/link";
 import { NewPackageForm } from "@/app/_components/package/new-package-form";
 import { requireSession } from "@maindeck/lib/auth/session";
-import { getPackagesByUser } from "@maindeck/lib/deck/package-queries";
+import { getPackagesByUser } from "@maindeck/lib/deck/package/queries";
 import { Eyebrow } from "@/components/ui/eyebrow";
 import type { Visibility } from "@maindeck/db/generated/prisma/enums";
 

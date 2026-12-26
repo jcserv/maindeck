@@ -1,6 +1,6 @@
 import { Format, Zone } from "@maindeck/db/generated/prisma/enums";
 import type { Legalities } from "@maindeck/lib/card/types-meta";
-import { getCardLegalityForDeck } from "./legality";
+import { getCardLegalityForDeck } from "../legality";
 
 type AddCardInput = { quantity: number; term: string };
 

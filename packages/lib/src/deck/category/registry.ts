@@ -1,5 +1,5 @@
 import type { DbClient } from "@maindeck/lib/db/repo";
-import { createCategories, findCategoryOrders } from "./category-repo";
+import { createCategories, findCategoryOrders } from "./repo";
 
 /**
  * Create any missing `DeckCategory` rows for `names`, appended after the

@@ -6,6 +6,7 @@ import { Prisma } from "@maindeck/db/generated/prisma/client";
 import { prisma } from "@maindeck/db";
 import { JP_COLLECTOR_QUERIES } from "@maindeck/lib/scryfall/jp-collector-queries";
 import type { ScryfallCard } from "@maindeck/adapter-scryfall/types";
+import { fallbackSlug } from "@maindeck/lib/scryfall/diff";
 import { getBatchStorage } from "@maindeck/lib/staging/index";
 import {
   acquireIngestLock,
@@ -475,35 +476,6 @@ describe("upsertBatch", () => {
     expect(stats.printingsInserted).toBe(2);
   });
 
-  it("skips a card whose nameSlug collides with another card already in the batch", async () => {
-    const a = makeCard({ id: "s-a", name: "Gather the Townsfolk" });
-    const b = makeCard({ id: "s-b", name: "Gather, the Townsfolk" });
-    storage.readBatch.mockResolvedValue([a, b]);
-    mockedPrisma.card.findMany
-      .mockResolvedValueOnce([] as never)
-      .mockResolvedValueOnce([
-        { id: 1, name: "Gather the Townsfolk" },
-      ] as never);
-    mockedPrisma.card.createMany.mockResolvedValue({ count: 1 } as never);
-    mockedPrisma.printing.createMany.mockResolvedValue({ count: 1 } as never);
-
-    const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
-    const stats = await upsertBatch("run", 0);
-
-    expect(stats.cardsInserted).toBe(1);
-    expect(stats.printingsInserted).toBe(1);
-    expect(mockedPrisma.card.createMany).toHaveBeenCalledWith(
-      expect.objectContaining({
-        data: expect.arrayContaining([
-          expect.objectContaining({ name: "Gather the Townsfolk" }),
-        ]),
-      }),
-    );
-    const inserted = mockedPrisma.card.createMany.mock.calls[0]![0]!.data;
-    expect(inserted).toHaveLength(1);
-    warnSpy.mockRestore();
-  });
-
   it("inserts a card whose name slugs to empty string with null nameSlug", async () => {
     // toNameSlug strips punctuation; a name like "____" produces "", which
     // toCardCreate normalizes to null so multiple such names don't collide
@@ -529,26 +501,52 @@ describe("upsertBatch", () => {
     );
   });
 
-  it("skips a card whose nameSlug already exists in the DB on a different name", async () => {
-    const incoming = makeCard({ id: "s-b", name: "Gather, the Townsfolk" });
+  it("moves an unplayable card off a slug before inserting the playable card", async () => {
+    const incoming = makeCard({ id: "s-a", name: "Gather the Townsfolk" });
     storage.readBatch.mockResolvedValue([incoming]);
-    // DB already has a row with the same slug under a different name.
-    mockedPrisma.card.findMany.mockResolvedValueOnce([
-      {
-        id: 99,
-        name: "Gather the Townsfolk",
-        version: "v",
-        nameSlug: "gather-the-townsfolk",
-      },
-    ] as never);
+    mockedPrisma.card.findMany
+      .mockResolvedValueOnce([
+        {
+          id: 99,
+          name: "Gather, the Townsfolk",
+          version: "v",
+          nameSlug: "gather-the-townsfolk",
+          legalities: { modern: "not_legal" },
+        },
+      ] as never)
+      .mockResolvedValueOnce([{ id: 100, name: "Gather the Townsfolk" }] as never);
+    mockedPrisma.card.createMany.mockResolvedValue({ count: 1 } as never);
+    mockedPrisma.printing.createMany.mockResolvedValue({ count: 1 } as never);
 
     const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
     const stats = await upsertBatch("run", 0);
-
-    expect(stats.cardsInserted).toBe(0);
-    expect(mockedPrisma.card.createMany).not.toHaveBeenCalled();
-    expect(stats.printingsInserted).toBe(0);
     warnSpy.mockRestore();
+
+    expect(mockedPrisma.card.update).toHaveBeenCalledWith({
+      where: { id: 99 },
+      data: {
+        nameSlug: fallbackSlug("gather-the-townsfolk", "Gather, the Townsfolk"),
+      },
+    });
+    expect(vi.mocked(revalidateTag)).toHaveBeenCalledWith(
+      "card:gather-the-townsfolk",
+      "max",
+    );
+    expect(mockedPrisma.card.createMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: [
+          expect.objectContaining({
+            name: "Gather the Townsfolk",
+            nameSlug: "gather-the-townsfolk",
+          }),
+        ],
+      }),
+    );
+    expect(
+      mockedPrisma.card.update.mock.invocationCallOrder[0],
+    ).toBeLessThan(mockedPrisma.card.createMany.mock.invocationCallOrder[0]!);
+    expect(stats.cardsInserted).toBe(1);
+    expect(stats.printingsInserted).toBe(1);
   });
 
   it("logs and counts unmappable printings via printingsFailed without failing the batch", async () => {

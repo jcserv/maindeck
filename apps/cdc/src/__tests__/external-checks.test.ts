@@ -1,4 +1,4 @@
-import type { R2Usage, R2UsageWindow } from "@maindeck/adapter-r2/usage";
+import type { R2Usage, R2UsageWindow } from "@maindeck/client-r2/usage";
 import { describe, expect, it } from "vitest";
 import { runExternalChecks } from "#cdc/external-checks";
 import type { R2UsageSettings } from "#cdc/monitoring-config";

@@ -4,7 +4,7 @@ export default defineConfig({
   test: {
     projects: [
       "packages/*/vitest.config.ts",
-      "packages/adapters/*/vitest.config.ts",
+      "packages/clients/*/vitest.config.ts",
       "apps/cdc/vitest.config.ts",
       "apps/maindeck/vitest.server.config.ts",
       "apps/maindeck/vitest.client.config.ts",
@@ -23,7 +23,7 @@ export default defineConfig({
         "apps/maindeck/components/**/*.tsx",
         "apps/cdc/src/**/*.ts",
         "packages/*/src/**/*.ts",
-        "packages/adapters/*/src/**/*.ts",
+        "packages/clients/*/src/**/*.ts",
       ],
       exclude: [
         // Generated code (Prisma client, etc.)
@@ -36,8 +36,7 @@ export default defineConfig({
         "packages/testutils/src/**",
 
         // Pure type files — declarations only, no runtime code.
-        "packages/adapters/scryfall/src/types.ts",
-        "packages/lib/src/scryfall/types.ts",
+        "packages/clients/scryfall/src/types.ts",
         "packages/lib/src/staging/types.ts",
         "packages/lib/src/card/printing-types.ts",
         "packages/lib/src/card/types-meta.ts",
@@ -69,11 +68,11 @@ export default defineConfig({
         // Infrastructure singletons / framework wiring — no behavior to test.
         "packages/db/src/db.ts",
         "packages/utils/src/telemetry.ts",
-        "packages/adapters/resend/src/mailer.ts",
+        "packages/clients/resend/src/mailer.ts",
         "packages/lib/src/auth/auth.ts",
-        "packages/lib/src/auth/client.ts",
-        "packages/lib/src/rate-limit/**",
-        "packages/adapters/redis/src/client.ts",
+        "packages/clients/better-auth/src/**",
+        "packages/clients/redis/src/**",
+        "packages/utils/src/request.ts",
 
         // Constants-only modules.
         "packages/lib/src/deck/constants.ts",

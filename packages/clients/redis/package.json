@@ -1,0 +1,11 @@
+{
+  "name": "@maindeck/client-redis",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": { "./*": "./src/*.ts" },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": { "@maindeck/utils": "workspace:*", "@upstash/redis": "^1.38.0" }
+}

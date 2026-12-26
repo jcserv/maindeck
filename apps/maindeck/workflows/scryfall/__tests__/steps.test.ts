@@ -4,9 +4,9 @@ import { revalidateTag } from "next/cache";
 import { getWritable } from "workflow";
 import { Prisma } from "@maindeck/db/generated/prisma/client";
 import { prisma } from "@maindeck/db";
-import { JP_COLLECTOR_QUERIES } from "@maindeck/lib/scryfall/jp-collector-queries";
-import type { ScryfallCard } from "@maindeck/adapter-scryfall/types";
-import { fallbackSlug } from "@maindeck/lib/scryfall/diff";
+import { JP_COLLECTOR_QUERIES } from "@maindeck/lib/ingest/jp-collector-queries";
+import type { ScryfallCard } from "@maindeck/client-scryfall/types";
+import { fallbackSlug } from "@maindeck/lib/ingest/diff";
 import { getBatchStorage } from "@maindeck/lib/staging/index";
 import {
   acquireIngestLock,
@@ -491,7 +491,7 @@ describe("upsertBatch", () => {
 
   it("leaves card unchanged when existing version matches", async () => {
     const card = makeCard({ id: "s-1", name: "A" });
-    const { toCardCreate } = await import("@maindeck/lib/scryfall/map");
+    const { toCardCreate } = await import("@maindeck/lib/ingest/map");
     const version = toCardCreate(card).version;
 
     storage.readBatch.mockResolvedValue([card]);
@@ -501,7 +501,7 @@ describe("upsertBatch", () => {
     mockedPrisma.printing.findMany.mockResolvedValue([
       {
         scryfallId: "s-1",
-        version: (await import("@maindeck/lib/scryfall/map")).toPrintingCreate(7, card)
+        version: (await import("@maindeck/lib/ingest/map")).toPrintingCreate(7, card)
           .version,
       },
     ] as never);
@@ -744,7 +744,7 @@ describe("upsertBatch", () => {
   });
 
   it("mixed printings: inserted + updated + unchanged, with $transaction for updates", async () => {
-    const { toPrintingCreate } = await import("@maindeck/lib/scryfall/map");
+    const { toPrintingCreate } = await import("@maindeck/lib/ingest/map");
 
     const c1 = makeCard({ id: "s-new", name: "NewCard" });
     const c2 = makeCard({ id: "s-upd", name: "UpdCard" });
@@ -752,7 +752,7 @@ describe("upsertBatch", () => {
 
     storage.readBatch.mockResolvedValue([c1, c2, c3]);
 
-    const { toCardCreate } = await import("@maindeck/lib/scryfall/map");
+    const { toCardCreate } = await import("@maindeck/lib/ingest/map");
     mockedPrisma.card.findMany.mockResolvedValue([
       {
         id: 1,

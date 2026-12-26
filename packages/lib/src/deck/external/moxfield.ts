@@ -1,8 +1,19 @@
 import "server-only";
 import { notFound } from "next/navigation";
+import {
+  MoxfieldHttpError,
+  MoxfieldUnavailableError,
+  fetchMoxfieldDeck,
+  type MoxfieldDeck,
+} from "@maindeck/client-moxfield/client";
+import { parseMoxfieldDeckId } from "@maindeck/client-moxfield/url";
 import { type Format, type Zone } from "@maindeck/db/generated/prisma/enums";
-import { detectExternalSource } from "../external-deck-url";
-import { ExternalFetchError, fetchWithTimeout, type ExternalDeckRaw, type ExternalSourceAdapter } from "./types";
+import {
+  EXTERNAL_DECK_FETCH_INIT,
+  ExternalFetchError,
+  type ExternalDeckRaw,
+  type ExternalDeckSource,
+} from "./types";
 
 const FORMAT: Record<string, Format> = {
   commander: "COMMANDER",
@@ -30,53 +41,47 @@ const BOARD_ZONE: Record<string, Zone> = {
   stickers: "MAINBOARD",
 };
 
-export const moxfieldAdapter: ExternalSourceAdapter = {
+export const moxfieldSource: ExternalDeckSource = {
   id: "moxfield",
 
-  detect: (url) => detectExternalSource(url) === "moxfield",
+  detect: (url) => parseMoxfieldDeckId(url) !== null,
 
   async fetch(url): Promise<ExternalDeckRaw> {
-    const match = url.match(/moxfield\.com\/decks\/([^/?#]+)/);
-    if (!match) notFound();
-    const deckId = match[1];
+    const deckId = parseMoxfieldDeckId(url);
+    if (!deckId) notFound();
 
-    let res: Response;
+    let deck: MoxfieldDeck;
     try {
-      res = await fetchWithTimeout(`https://api2.moxfield.com/v3/decks/all/${deckId}`, {
-        headers: { "User-Agent": "maindeck/1.0 (deck comparison)" },
-        next: { revalidate: 300 },
-      });
-    } catch {
-      throw new ExternalFetchError(
-        "Could not reach Moxfield. Check that the deck is public and try again.",
-      );
+      deck = await fetchMoxfieldDeck(deckId, EXTERNAL_DECK_FETCH_INIT);
+    } catch (err) {
+      if (err instanceof MoxfieldHttpError) {
+        if (err.status === 401 || err.status === 403) {
+          throw new ExternalFetchError(
+            "Moxfield's API blocks server-side requests. Export your deck as text from Moxfield and paste it instead.",
+          );
+        }
+        throw new ExternalFetchError(
+          `Moxfield returned ${err.status}. Check that the deck is public.`,
+        );
+      }
+      if (err instanceof MoxfieldUnavailableError) {
+        throw new ExternalFetchError(
+          "Could not reach Moxfield. Check that the deck is public and try again.",
+        );
+      }
+      throw err;
     }
-    if (res.status === 401 || res.status === 403) {
-      throw new ExternalFetchError(
-        "Moxfield's API blocks server-side requests. Export your deck as text from Moxfield and paste it instead.",
-      );
-    }
-    if (!res.ok) {
-      throw new ExternalFetchError(
-        `Moxfield returned ${res.status}. Check that the deck is public.`,
-      );
-    }
-
-    const data = await res.json();
 
     const entries = [];
     for (const [board, zone] of Object.entries(BOARD_ZONE)) {
-      const boardCards = (data.boards?.[board]?.cards ?? {}) as Record<string, unknown>;
-      for (const entry of Object.values(boardCards)) {
-        const e = entry as { card?: { name?: string }; quantity?: number };
-        const name = e?.card?.name;
-        if (name) entries.push({ name, quantity: e?.quantity ?? 1, zone });
+      for (const card of deck.boards[board] ?? []) {
+        entries.push({ name: card.name, quantity: card.quantity, zone });
       }
     }
 
     return {
-      name: data.name ?? "Moxfield Deck",
-      format: FORMAT[String(data.format ?? "").toLowerCase()] ?? "CASUAL",
+      name: deck.name ?? "Moxfield Deck",
+      format: FORMAT[(deck.format ?? "").toLowerCase()] ?? "CASUAL",
       entries,
     };
   },

@@ -19,10 +19,10 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@maindeck/adapter-clickhouse": "workspace:*",
-    "@maindeck/adapter-motherduck": "workspace:*",
-    "@maindeck/adapter-neon": "workspace:*",
-    "@maindeck/adapter-r2": "workspace:*",
+    "@maindeck/client-clickhouse": "workspace:*",
+    "@maindeck/client-motherduck": "workspace:*",
+    "@maindeck/client-neon": "workspace:*",
+    "@maindeck/client-r2": "workspace:*",
     "libpg-query": "18.3.0",
     "pg": "^8.20.0",
     "zod": "catalog:"

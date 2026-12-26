@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { Format } from "@maindeck/db/generated/prisma/enums";
-import type { MtgjsonDeckFile } from "@maindeck/adapter-mtgjson/client";
+import type { MtgjsonDeckFile } from "@maindeck/client-mtgjson/client";
 
 const TYPE_MAP: Record<string, Format> = {
   "Commander Deck": Format.COMMANDER,

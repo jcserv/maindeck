@@ -15,7 +15,7 @@ Operating procedures are in [`docs/runbook/cdc.md`](../../docs/runbook/cdc.md).
 | `pyproject.toml` | The Python environment for the DuckDB and MotherDuck status checks |
 
 The logic that these entry points call is in `src/`, with its unit tests.
-The clients for Neon, ClickHouse, DuckDB and MotherDuck, and R2 are in `packages/adapters/`.
+The clients for Neon, ClickHouse, DuckDB and MotherDuck, and R2 are in `packages/clients/`.
 The dbt project that reads the change logs is in `dbt/` at the repository root.
 
 ## Start From Nothing

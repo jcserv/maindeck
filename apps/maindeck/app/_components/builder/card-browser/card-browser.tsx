@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { parseSyntax } from "@maindeck/lib/search/syntax-parser";
 import { Format } from "@maindeck/db/generated/prisma/enums";
-import { edhrecCommanderSlug } from "@maindeck/adapter-edhrec/slug";
+import { edhrecCommanderSlug } from "@maindeck/client-edhrec/slug";
 import type { DeckCard, ZoneAction } from "@maindeck/lib/deck/zone-view";
 import { DeckBrowserProvider } from "./deck-browser-context";
 import { useCardBrowser } from "./use-card-browser";

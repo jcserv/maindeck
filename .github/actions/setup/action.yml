@@ -15,7 +15,7 @@ runs:
           node_modules
           apps/*/node_modules
           packages/*/node_modules
-          packages/adapters/*/node_modules
+          packages/clients/*/node_modules
           packages/db/src/generated
         key: ${{ runner.os }}-deps-${{ hashFiles('pnpm-lock.yaml', 'packages/db/prisma/schema.prisma') }}
     - if: steps.deps.outputs.cache-hit != 'true'

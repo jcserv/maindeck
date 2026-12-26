@@ -7,9 +7,9 @@ import { promisify } from "node:util";
 import {
   runDuckDbQuery,
   type RunDuckDbQuery,
-} from "@maindeck/adapter-motherduck/client";
-import { readEndpointLastActiveAt } from "@maindeck/adapter-neon/client";
-import { readR2Usage } from "@maindeck/adapter-r2/usage";
+} from "@maindeck/client-motherduck/client";
+import { readEndpointLastActiveAt } from "@maindeck/client-neon/client";
+import { readR2Usage } from "@maindeck/client-r2/usage";
 import pg from "pg";
 import {
   loadConfig,

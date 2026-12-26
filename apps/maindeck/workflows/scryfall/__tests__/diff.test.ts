@@ -6,9 +6,9 @@ import {
   fallbackSlug,
   type ExistingCardRow,
   type ExistingPrintingRow,
-} from "@maindeck/lib/scryfall/diff";
-import { toCardCreate, type PrintingCreateData } from "@maindeck/lib/scryfall/map";
-import type { ScryfallCard } from "@maindeck/adapter-scryfall/types";
+} from "@maindeck/lib/ingest/diff";
+import { toCardCreate, type PrintingCreateData } from "@maindeck/lib/ingest/map";
+import type { ScryfallCard } from "@maindeck/client-scryfall/types";
 
 vi.mock("@maindeck/utils/telemetry", () => ({
   logWarn: vi.fn(),

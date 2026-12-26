@@ -20,7 +20,7 @@ const eslintConfig = defineConfig([
           project: [
             "apps/*/tsconfig.json",
             "packages/*/tsconfig.json",
-            "packages/adapters/*/tsconfig.json",
+            "packages/clients/*/tsconfig.json",
           ].map(fromRoot),
         },
         node: true,
@@ -56,7 +56,7 @@ const eslintConfig = defineConfig([
             "apps/maindeck/test/**/*.{ts,tsx}",
             "apps/cdc/src/**/*.ts",
             "packages/*/src/**/*.ts",
-            "packages/adapters/*/src/**/*.ts",
+            "packages/clients/*/src/**/*.ts",
           ].map(fromRoot),
           ignoreExports: [
             "apps/maindeck/app/**/page.tsx",

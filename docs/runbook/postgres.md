@@ -160,6 +160,6 @@ After enabling `pg_stat_statements` (§2), the `pg_stat_statements` view is a lo
 `ingest_checkpoint` shows `source = 'scryfall:default_cards'` last ran **2026-04-27**, approximately 6 days stale at time of audit. Two possible causes:
 
 - The daily cron (`apps/maindeck/vercel.json:4–6`, schedule `0 10 * * *`) is not firing — check Vercel dashboard → Cron Jobs for recent executions and errors.
-- The Scryfall **Bulk manifest** `updatedAt` has not moved since 2026-04-27 — the ingest workflow skips a run when the manifest `updatedAt` matches the stored **Checkpoint** (`packages/lib/src/scryfall/diff.ts`). Verify by fetching `https://api.scryfall.com/bulk-data` and comparing `updated_at` on the `default_cards` entry to the checkpoint row.
+- The Scryfall **Bulk manifest** `updatedAt` has not moved since 2026-04-27 — the ingest workflow skips a run when the manifest `updatedAt` matches the stored **Checkpoint** (`packages/lib/src/ingest/diff.ts`). Verify by fetching `https://api.scryfall.com/bulk-data` and comparing `updated_at` on the `default_cards` entry to the checkpoint row.
 
 If the cron is firing but Scryfall hasn't published a new bulk export, no action is needed. If the cron is silently failing, check Vercel function logs for the `/api/ingest` route.

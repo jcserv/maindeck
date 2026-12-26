@@ -1,4 +1,4 @@
-import type { DuckDbRequest } from "@maindeck/adapter-motherduck/client";
+import type { DuckDbRequest } from "@maindeck/client-motherduck/client";
 import { describe, expect, it } from "vitest";
 import {
   createClickHouseWarehouse,

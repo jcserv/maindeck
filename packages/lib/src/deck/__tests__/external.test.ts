@@ -6,10 +6,9 @@ vi.mock("next/navigation", () => ({
   }),
 }));
 
-import { archidektAdapter } from "../external/archidekt";
-import { moxfieldAdapter } from "../external/moxfield";
+import { archidektSource } from "../external/archidekt";
+import { moxfieldSource } from "../external/moxfield";
 import { ExternalFetchError, getSourceForUrl } from "../external/index";
-import { fetchWithTimeout } from "../external/types";
 
 const mockFetch = vi.fn();
 
@@ -18,6 +17,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  mockFetch.mockReset();
   vi.restoreAllMocks();
 });
 
@@ -35,12 +35,12 @@ describe("ExternalFetchError", () => {
 // ─── getSourceForUrl ──────────────────────────────────────────────────────────
 
 describe("getSourceForUrl", () => {
-  it("returns archidekt adapter for archidekt URLs", () => {
-    expect(getSourceForUrl("https://archidekt.com/decks/123")).toBe(archidektAdapter);
+  it("returns archidekt source for archidekt URLs", () => {
+    expect(getSourceForUrl("https://archidekt.com/decks/123")).toBe(archidektSource);
   });
 
-  it("returns moxfield adapter for moxfield URLs", () => {
-    expect(getSourceForUrl("https://moxfield.com/decks/abc")).toBe(moxfieldAdapter);
+  it("returns moxfield source for moxfield URLs", () => {
+    expect(getSourceForUrl("https://moxfield.com/decks/abc")).toBe(moxfieldSource);
   });
 
   it("returns null for unrecognised URLs", () => {
@@ -48,22 +48,22 @@ describe("getSourceForUrl", () => {
   });
 });
 
-// ─── archidektAdapter ────────────────────────────────────────────────────────
+// ─── archidektSource ────────────────────────────────────────────────────────
 
-describe("archidektAdapter.detect", () => {
+describe("archidektSource.detect", () => {
   it("returns true for archidekt deck URLs", () => {
-    expect(archidektAdapter.detect("https://archidekt.com/decks/10009033")).toBe(true);
+    expect(archidektSource.detect("https://archidekt.com/decks/10009033")).toBe(true);
   });
 
   it("returns false for non-archidekt URLs", () => {
-    expect(archidektAdapter.detect("https://moxfield.com/decks/abc")).toBe(false);
-    expect(archidektAdapter.detect("https://example.com")).toBe(false);
+    expect(archidektSource.detect("https://moxfield.com/decks/abc")).toBe(false);
+    expect(archidektSource.detect("https://example.com")).toBe(false);
   });
 });
 
-describe("archidektAdapter.fetch", () => {
+describe("archidektSource.fetch", () => {
   it("404s when URL contains no archidekt deck id", async () => {
-    await expect(archidektAdapter.fetch("https://archidekt.com/user/profile")).rejects.toThrow(
+    await expect(archidektSource.fetch("https://archidekt.com/user/profile")).rejects.toThrow(
       "NEXT_NOT_FOUND",
     );
   });
@@ -72,7 +72,7 @@ describe("archidektAdapter.fetch", () => {
     mockFetch.mockRejectedValueOnce(new Error("network error"));
 
     await expect(
-      archidektAdapter.fetch("https://archidekt.com/decks/123"),
+      archidektSource.fetch("https://archidekt.com/decks/123"),
     ).rejects.toThrow(ExternalFetchError);
   });
 
@@ -80,7 +80,7 @@ describe("archidektAdapter.fetch", () => {
     mockFetch.mockResolvedValueOnce({ ok: false, status: 404 });
 
     await expect(
-      archidektAdapter.fetch("https://archidekt.com/decks/123"),
+      archidektSource.fetch("https://archidekt.com/decks/123"),
     ).rejects.toThrow(ExternalFetchError);
   });
 
@@ -115,7 +115,7 @@ describe("archidektAdapter.fetch", () => {
       }),
     });
 
-    const result = await archidektAdapter.fetch("https://archidekt.com/decks/123");
+    const result = await archidektSource.fetch("https://archidekt.com/decks/123");
 
     expect(result.name).toBe("Test Deck");
     expect(result.format).toBe("COMMANDER");
@@ -142,7 +142,7 @@ describe("archidektAdapter.fetch", () => {
       }),
     });
 
-    const result = await archidektAdapter.fetch("https://archidekt.com/decks/456");
+    const result = await archidektSource.fetch("https://archidekt.com/decks/456");
 
     expect(result.entries[0]!.zone).toBe("MAINBOARD");
   });
@@ -160,7 +160,7 @@ describe("archidektAdapter.fetch", () => {
       }),
     });
 
-    const result = await archidektAdapter.fetch("https://archidekt.com/decks/789");
+    const result = await archidektSource.fetch("https://archidekt.com/decks/789");
 
     expect(result.entries).toHaveLength(1);
     expect(result.entries[0]!.name).toBe("Sol Ring");
@@ -176,7 +176,7 @@ describe("archidektAdapter.fetch", () => {
       }),
     });
 
-    const result = await archidektAdapter.fetch("https://archidekt.com/decks/999");
+    const result = await archidektSource.fetch("https://archidekt.com/decks/999");
 
     expect(result.format).toBe("CASUAL");
   });
@@ -187,7 +187,7 @@ describe("archidektAdapter.fetch", () => {
       json: async () => ({ deckFormat: 3, cards: [] }),
     });
 
-    const result = await archidektAdapter.fetch("https://archidekt.com/decks/111");
+    const result = await archidektSource.fetch("https://archidekt.com/decks/111");
 
     expect(result.name).toBe("Archidekt Deck");
   });
@@ -198,7 +198,7 @@ describe("archidektAdapter.fetch", () => {
       json: async () => ({ name: "Empty Deck", deckFormat: 3 }),
     });
 
-    const result = await archidektAdapter.fetch("https://archidekt.com/decks/222");
+    const result = await archidektSource.fetch("https://archidekt.com/decks/222");
 
     expect(result.entries).toEqual([]);
   });
@@ -213,28 +213,28 @@ describe("archidektAdapter.fetch", () => {
       }),
     });
 
-    const result = await archidektAdapter.fetch("https://archidekt.com/decks/333");
+    const result = await archidektSource.fetch("https://archidekt.com/decks/333");
 
     expect(result.entries).toEqual([{ name: "Sol Ring", quantity: 1, zone: "MAINBOARD" }]);
   });
 });
 
-// ─── moxfieldAdapter ─────────────────────────────────────────────────────────
+// ─── moxfieldSource ─────────────────────────────────────────────────────────
 
-describe("moxfieldAdapter.detect", () => {
+describe("moxfieldSource.detect", () => {
   it("returns true for moxfield deck URLs", () => {
-    expect(moxfieldAdapter.detect("https://moxfield.com/decks/1bBKr")).toBe(true);
+    expect(moxfieldSource.detect("https://moxfield.com/decks/1bBKr")).toBe(true);
   });
 
   it("returns false for non-moxfield URLs", () => {
-    expect(moxfieldAdapter.detect("https://archidekt.com/decks/123")).toBe(false);
-    expect(moxfieldAdapter.detect("https://example.com")).toBe(false);
+    expect(moxfieldSource.detect("https://archidekt.com/decks/123")).toBe(false);
+    expect(moxfieldSource.detect("https://example.com")).toBe(false);
   });
 });
 
-describe("moxfieldAdapter.fetch", () => {
+describe("moxfieldSource.fetch", () => {
   it("404s when URL contains no moxfield deck id", async () => {
-    await expect(moxfieldAdapter.fetch("https://moxfield.com/user/profile")).rejects.toThrow(
+    await expect(moxfieldSource.fetch("https://moxfield.com/user/profile")).rejects.toThrow(
       "NEXT_NOT_FOUND",
     );
   });
@@ -243,7 +243,7 @@ describe("moxfieldAdapter.fetch", () => {
     mockFetch.mockRejectedValueOnce(new Error("network error"));
 
     await expect(
-      moxfieldAdapter.fetch("https://moxfield.com/decks/abc123"),
+      moxfieldSource.fetch("https://moxfield.com/decks/abc123"),
     ).rejects.toThrow(ExternalFetchError);
   });
 
@@ -251,7 +251,7 @@ describe("moxfieldAdapter.fetch", () => {
     mockFetch.mockResolvedValueOnce({ ok: false, status: 401 });
 
     await expect(
-      moxfieldAdapter.fetch("https://moxfield.com/decks/abc123"),
+      moxfieldSource.fetch("https://moxfield.com/decks/abc123"),
     ).rejects.toThrow("Moxfield's API blocks server-side requests");
   });
 
@@ -259,7 +259,7 @@ describe("moxfieldAdapter.fetch", () => {
     mockFetch.mockResolvedValueOnce({ ok: false, status: 403 });
 
     await expect(
-      moxfieldAdapter.fetch("https://moxfield.com/decks/abc123"),
+      moxfieldSource.fetch("https://moxfield.com/decks/abc123"),
     ).rejects.toThrow("Moxfield's API blocks server-side requests");
   });
 
@@ -267,7 +267,7 @@ describe("moxfieldAdapter.fetch", () => {
     mockFetch.mockResolvedValueOnce({ ok: false, status: 404 });
 
     await expect(
-      moxfieldAdapter.fetch("https://moxfield.com/decks/abc123"),
+      moxfieldSource.fetch("https://moxfield.com/decks/abc123"),
     ).rejects.toThrow(ExternalFetchError);
   });
 
@@ -300,7 +300,7 @@ describe("moxfieldAdapter.fetch", () => {
       }),
     });
 
-    const result = await moxfieldAdapter.fetch("https://moxfield.com/decks/abc123");
+    const result = await moxfieldSource.fetch("https://moxfield.com/decks/abc123");
 
     expect(result.name).toBe("My Commander Deck");
     expect(result.format).toBe("COMMANDER");
@@ -327,7 +327,7 @@ describe("moxfieldAdapter.fetch", () => {
       }),
     });
 
-    const result = await moxfieldAdapter.fetch("https://moxfield.com/decks/xyz");
+    const result = await moxfieldSource.fetch("https://moxfield.com/decks/xyz");
 
     expect(result.format).toBe("CASUAL");
   });
@@ -338,7 +338,7 @@ describe("moxfieldAdapter.fetch", () => {
       json: async () => ({ format: "commander", boards: {} }),
     });
 
-    const result = await moxfieldAdapter.fetch("https://moxfield.com/decks/xyz");
+    const result = await moxfieldSource.fetch("https://moxfield.com/decks/xyz");
 
     expect(result.name).toBe("Moxfield Deck");
   });
@@ -360,7 +360,7 @@ describe("moxfieldAdapter.fetch", () => {
       }),
     });
 
-    const result = await moxfieldAdapter.fetch("https://moxfield.com/decks/xyz");
+    const result = await moxfieldSource.fetch("https://moxfield.com/decks/xyz");
 
     expect(result.entries).toHaveLength(1);
     expect(result.entries[0]!.name).toBe("Sol Ring");
@@ -380,7 +380,7 @@ describe("moxfieldAdapter.fetch", () => {
       }),
     });
 
-    const result = await moxfieldAdapter.fetch("https://moxfield.com/decks/xyz");
+    const result = await moxfieldSource.fetch("https://moxfield.com/decks/xyz");
 
     expect(result.entries[0]!.quantity).toBe(1);
   });
@@ -391,27 +391,9 @@ describe("moxfieldAdapter.fetch", () => {
       json: async () => ({ name: "Deck", boards: {} }),
     });
 
-    const result = await moxfieldAdapter.fetch("https://moxfield.com/decks/xyz");
+    const result = await moxfieldSource.fetch("https://moxfield.com/decks/xyz");
 
     expect(result.format).toBe("CASUAL");
   });
 });
 
-// ─── fetchWithTimeout ─────────────────────────────────────────────────────────
-
-describe("fetchWithTimeout", () => {
-  it("aborts the request when the timeout fires", async () => {
-    vi.useFakeTimers();
-    mockFetch.mockImplementationOnce(
-      (_url: string, init: RequestInit) =>
-        new Promise((_resolve, reject) => {
-          init.signal?.addEventListener("abort", () => reject(new Error("aborted")));
-        }),
-    );
-
-    const fetchPromise = fetchWithTimeout("https://example.com", {}, 100);
-    vi.advanceTimersByTime(101);
-    await expect(fetchPromise).rejects.toThrow("aborted");
-    vi.useRealTimers();
-  });
-});

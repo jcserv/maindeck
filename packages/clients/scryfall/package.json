@@ -1,0 +1,20 @@
+{
+  "name": "@maindeck/client-scryfall",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./*": "./src/*.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@maindeck/utils": "workspace:*",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@maindeck/testutils": "workspace:*"
+  }
+}

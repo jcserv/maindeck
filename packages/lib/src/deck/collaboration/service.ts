@@ -1,29 +1,29 @@
 import "server-only";
 import { ProposalStatus } from "@maindeck/db/generated/prisma/enums";
 import { withTransaction, type DbClient } from "@maindeck/lib/db/repo";
-import { findDeckCardQuantities } from "./card-repo";
-import { findCategoryNames } from "./category/repo";
-import { StructuralViolation } from "./mutation/errors";
+import { findDeckCardQuantities } from "../card-repo";
+import { findCategoryNames } from "../category/repo";
+import { StructuralViolation } from "../mutation/errors";
 import {
   applyChanges,
   loadSnapshotForDeck,
   planMutation,
   type ExistingDeckCard,
   type PlannedChange,
-} from "./mutation/index";
+} from "../mutation/index";
 import {
   createPendingProposal,
   findProposalChangesOrThrow,
   findProposalsForDeck,
   resolvePendingProposal,
 } from "./proposal-repo";
-import { acquireDeckAdvisoryLock } from "./repo";
+import { acquireDeckAdvisoryLock } from "../repo";
 import {
   deltaKey,
   deltasToBulkChanges,
   revisionDeltaSchema,
   type RevisionDelta,
-} from "./revision/deltas";
+} from "../revision/deltas";
 
 /**
  * Builds the write plan for a set of revision deltas against the deck's

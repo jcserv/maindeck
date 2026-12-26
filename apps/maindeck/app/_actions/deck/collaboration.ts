@@ -10,7 +10,7 @@ import {
   rejectDeckProposal as rejectProposal,
   submitDeckProposal as submitProposal,
   type DeckProposalView,
-} from "@maindeck/lib/deck/collaboration-service";
+} from "@maindeck/lib/deck/collaboration/service";
 import { updateDeck } from "@maindeck/lib/deck/repo";
 import {
   revisionDeltaSchema,

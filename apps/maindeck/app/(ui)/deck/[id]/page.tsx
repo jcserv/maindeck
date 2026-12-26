@@ -10,7 +10,7 @@ import { isDeckSavedByUser } from "@maindeck/lib/deck/engagement/saved-queries";
 import { getViewerHoldingsForDeck } from "@maindeck/lib/inventory/queries";
 import { getSession } from "@maindeck/lib/auth/session";
 import { canCollaborateOnDeck } from "@maindeck/lib/auth/deck-access";
-import { countPendingProposals } from "@maindeck/lib/deck/proposal-repo";
+import { countPendingProposals } from "@maindeck/lib/deck/collaboration/proposal-repo";
 import {
   NOT_FOUND_METADATA,
   buildDeckJsonLd,

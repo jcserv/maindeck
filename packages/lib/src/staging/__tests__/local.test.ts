@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import type { ScryfallCard } from "@maindeck/adapter-scryfall/types";
+import type { ScryfallCard } from "@maindeck/client-scryfall/types";
 import { LocalFsStorage } from "../local";
 
 function makeCard(name: string): ScryfallCard {

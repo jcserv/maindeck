@@ -17,9 +17,11 @@
     "@dnd-kit/core": "^6.3.1",
     "@dnd-kit/sortable": "^10.0.0",
     "@dnd-kit/utilities": "^3.2.2",
-    "@maindeck/adapter-edhrec": "workspace:*",
-    "@maindeck/adapter-mtgjson": "workspace:*",
-    "@maindeck/adapter-scryfall": "workspace:*",
+    "@maindeck/client-better-auth": "workspace:*",
+    "@maindeck/client-edhrec": "workspace:*",
+    "@maindeck/client-mtgjson": "workspace:*",
+    "@maindeck/client-redis": "workspace:*",
+    "@maindeck/client-scryfall": "workspace:*",
     "@maindeck/db": "workspace:*",
     "@maindeck/lib": "workspace:*",
     "@maindeck/utils": "workspace:*",
@@ -57,7 +59,6 @@
     "@workflow/vitest": "4.0.5",
     "babel-plugin-react-compiler": "^1.0.0",
     "jsdom": "^29.1.1",
-    "tailwindcss": "^4.2.4",
-    "vitest-axe": "1.0.0-pre.5"
+    "tailwindcss": "^4.2.4"
   }
 }

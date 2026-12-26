@@ -1,7 +1,7 @@
 packages:
   - apps/*
   - packages/*
-  - packages/adapters/*
+  - packages/clients/*
 
 catalog:
   "@next/env": 16.2.6

@@ -11,7 +11,7 @@ import { DEFAULT_DECK_VIEW_OPTIONS, type DeckViewOptions } from "./decklist-view
 import { computeOwnershipState, type ViewerHolding } from "@maindeck/lib/inventory/state";
 import { commanderTemplateTarget } from "@maindeck/lib/deck/category-autogen";
 import type { DeckCard, ZoneAction } from "@maindeck/lib/deck/zone-view";
-import { cn } from "@/lib/utils";
+import { cn } from "@/components/cn";
 import { toTitleCase } from "@maindeck/utils/text";
 import { useHeaderSearch } from "@/app/_components/header-search/header-search-context";
 

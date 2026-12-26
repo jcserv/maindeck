@@ -3,7 +3,7 @@
 import { useOptimistic, useTransition } from "react";
 import { Users } from "lucide-react";
 import { toggleDeckCollaboration } from "@/app/_actions/deck/collaboration";
-import { cn } from "@/lib/utils";
+import { cn } from "@/components/cn";
 
 interface DeckCollaborationToggleProps {
   deckId: string;

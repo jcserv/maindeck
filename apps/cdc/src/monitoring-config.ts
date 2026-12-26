@@ -1,5 +1,5 @@
-import type { ClickHouseConnection } from "@maindeck/adapter-clickhouse/client";
-import type { R2BucketSettings } from "@maindeck/adapter-r2/usage";
+import type { ClickHouseConnection } from "@maindeck/client-clickhouse/client";
+import type { R2BucketSettings } from "@maindeck/client-r2/usage";
 import { z } from "zod";
 
 export type Configured<T> =

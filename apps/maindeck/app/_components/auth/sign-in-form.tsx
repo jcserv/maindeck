@@ -14,7 +14,7 @@ import {
 import { Field } from "@/components/ui/field";
 import { FormError } from "@/components/ui/form-error";
 import Link from "@/app/_components/link";
-import { signIn } from "@maindeck/lib/auth/client";
+import { signIn } from "@maindeck/client-better-auth/react";
 
 type SignInState = { error?: string; success?: boolean } | null;
 

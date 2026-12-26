@@ -21,7 +21,7 @@ import {
   removeCardFromDeck,
 } from "@maindeck/lib/deck/editor-actions";
 import { setCardCategories } from "@/app/_actions/deck/categories";
-import { cn } from "@/lib/utils";
+import { cn } from "@/components/cn";
 import type { DeckCard, ZoneAction } from "@maindeck/lib/deck/zone-view";
 import type { Format } from "@maindeck/db/generated/prisma/enums";
 

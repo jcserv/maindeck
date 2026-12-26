@@ -4,7 +4,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { Search } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { ManaCost } from "@/app/_components/card/mana-cost";
-import { cn } from "@/lib/utils";
+import { cn } from "@/components/cn";
 import { useCardSearch } from "@/app/_components/header-search/use-card-search";
 
 const COMMIT_DEBOUNCE_MS = 250;

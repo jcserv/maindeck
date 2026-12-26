@@ -4,7 +4,7 @@ import { useOptimistic, useTransition } from "react";
 import { Heart } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { likeDeck, unlikeDeck } from "@/app/_actions/deck-likes";
-import { cn } from "@/lib/utils";
+import { cn } from "@/components/cn";
 
 interface LikeButtonProps {
   deckId: string;

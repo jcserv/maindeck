@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { CheckSquare, ScanSearch, SlidersHorizontal } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { cn } from "@/components/cn";
 import { serializeWhere } from "@maindeck/lib/search/syntax-parser";
 import type { BrowserState } from "./browser-state";
 import { useDeckBrowser } from "./deck-browser-context";

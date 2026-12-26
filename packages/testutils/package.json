@@ -8,5 +8,12 @@
   },
   "scripts": {
     "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@testing-library/jest-dom": "^6.9.1",
+    "@testing-library/react": "^16.3.2",
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "vitest-axe": "1.0.0-pre.5"
   }
 }

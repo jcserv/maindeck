@@ -155,7 +155,7 @@ The chunk shape is owned by the workflow; check `apps/maindeck/workflows/scryfal
 
 The commit that added curated Japanese collector printings (`feat(scryfall): ingest curated
 Japanese collector printings`) folded `lang` and `printedName` into the printing **version**
-hash (`packages/lib/src/scryfall/map.ts`). Every printing row stored before that deploy carries a hash that
+hash (`packages/lib/src/ingest/map.ts`). Every printing row stored before that deploy carries a hash that
 predates those two fields, so the **first** post-deploy Scryfall bulk run sees every printing
 as `toUpdate` and rewrites the entire `printing` table once.
 

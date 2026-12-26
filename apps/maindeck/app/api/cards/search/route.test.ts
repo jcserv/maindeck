@@ -1,12 +1,12 @@
 import { NextRequest } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@maindeck/lib/rate-limit/redis", () => ({ rateLimit: vi.fn() }));
-vi.mock("@maindeck/lib/rate-limit/request", () => ({ getClientIp: vi.fn(() => "1.2.3.4") }));
+vi.mock("@maindeck/client-redis/rate-limit", () => ({ rateLimit: vi.fn() }));
+vi.mock("@maindeck/utils/request", () => ({ getClientIp: vi.fn(() => "1.2.3.4") }));
 vi.mock("@maindeck/lib/search/card-search", () => ({ searchCards: vi.fn() }));
 
 import { GET } from "./route";
-import { rateLimit } from "@maindeck/lib/rate-limit/redis";
+import { rateLimit } from "@maindeck/client-redis/rate-limit";
 import { searchCards } from "@maindeck/lib/search/card-search";
 
 const rateLimitMock = vi.mocked(rateLimit);

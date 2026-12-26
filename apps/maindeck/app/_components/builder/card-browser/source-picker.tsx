@@ -1,6 +1,6 @@
 "use client";
 
-import { cn } from "@/lib/utils";
+import { cn } from "@/components/cn";
 
 /** Where the browser pulls cards from: the local card DB or EDHREC suggestions. */
 export type BrowserSource = "scryfall" | "edhrec";

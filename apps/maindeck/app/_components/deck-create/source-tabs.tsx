@@ -4,7 +4,7 @@ import {
   Plus,
   Upload,
 } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { cn } from "@/components/cn";
 import { FieldLabel } from "./field-label";
 import type { Source } from "./constants";
 

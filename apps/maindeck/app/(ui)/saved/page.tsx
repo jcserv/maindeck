@@ -6,7 +6,7 @@ import { requireSession } from "@maindeck/lib/auth/session";
 import { getSavedDecksForUser } from "@maindeck/lib/deck/saved-queries";
 import { selectDeckPreviewImages } from "@maindeck/lib/deck/queries";
 import { DeckCardPreview } from "@/app/_components/decks/deck-card-preview";
-import { cn } from "@/lib/utils";
+import { cn } from "@/components/cn";
 import { buttonVariants } from "@/components/ui/button";
 
 interface SavedPageProps {

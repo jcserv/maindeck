@@ -2,7 +2,7 @@ import type {
   R2BucketSettings,
   R2Usage,
   R2UsageWindow,
-} from "@maindeck/adapter-r2/usage";
+} from "@maindeck/client-r2/usage";
 import type {
   Configured,
   MonitoringConfig,

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Crown, Hash, Heart, Minus, Plus, Skull, Swords, type LucideIcon } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { cn } from "@/components/cn";
 import {
   COUNTERS,
   isEliminated,

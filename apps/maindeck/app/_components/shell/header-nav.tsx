@@ -2,7 +2,7 @@
 
 import { usePathname } from "next/navigation";
 import Link from "@/app/_components/link";
-import { cn } from "@/lib/utils";
+import { cn } from "@/components/cn";
 
 const NAV_LINKS = [
   { href: "/", label: "Home" },

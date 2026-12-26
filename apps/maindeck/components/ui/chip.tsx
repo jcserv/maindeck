@@ -1,6 +1,6 @@
 import type { HTMLAttributes } from "react";
 import { cva, type VariantProps } from "class-variance-authority";
-import { cn } from "@/lib/utils";
+import { cn } from "@/components/cn";
 
 const chipVariants = cva(
   "inline-flex items-center gap-1 h-[18px] px-1.5 rounded-sm border text-[10.5px] font-medium uppercase tracking-wide font-mono",

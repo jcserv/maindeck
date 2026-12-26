@@ -22,7 +22,7 @@ import {
   type PreviewCard,
   useDeckPreview,
 } from "@/app/_components/deck/deck-preview-pane";
-import { cn } from "@/lib/utils";
+import { cn } from "@/components/cn";
 import {
   updateCardQuantity,
   removeCardFromDeck,

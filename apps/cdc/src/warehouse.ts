@@ -1,10 +1,10 @@
-import { createClickHouseClient } from "@maindeck/adapter-clickhouse/client";
+import { createClickHouseClient } from "@maindeck/client-clickhouse/client";
 import {
   createDuckDbClient,
   motherDuckConnection,
   type DuckDbConnection,
   type RunDuckDbQuery,
-} from "@maindeck/adapter-motherduck/client";
+} from "@maindeck/client-motherduck/client";
 import { z } from "zod";
 import type {
   ClickHouseSettings,

@@ -3,7 +3,7 @@
 import { usePathname } from "next/navigation";
 import { Home, Search, Library, Heart, Menu } from "lucide-react";
 import Link from "@/app/_components/link";
-import { cn } from "@/lib/utils";
+import { cn } from "@/components/cn";
 
 const NAV_LINKS = [
   { href: "/", label: "Home", Icon: Home },

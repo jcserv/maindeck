@@ -5,9 +5,9 @@ import {
   fetchBulkDataEntries,
   SCRYFALL_REQUEST_DELAY_MS,
   searchPrints,
-} from "@maindeck/adapter-scryfall/client";
-import { parseScryfallCard } from "@maindeck/adapter-scryfall/parse";
-import type { ScryfallCard } from "@maindeck/adapter-scryfall/types";
+} from "@maindeck/client-scryfall/client";
+import { parseScryfallCard } from "@maindeck/client-scryfall/parse";
+import type { ScryfallCard } from "@maindeck/client-scryfall/types";
 import { Prisma } from "@maindeck/db/generated/prisma/client";
 import { prisma } from "@maindeck/db";
 import {
@@ -16,15 +16,15 @@ import {
   dedupeCards,
   diffCards,
   diffPrintings,
-} from "@maindeck/lib/scryfall/diff";
-import { withWorkflowErrors } from "@maindeck/lib/ingest/workflow-errors";
-import { filterCard, isPaperPlayable } from "@maindeck/lib/scryfall/filter";
-import { JP_COLLECTOR_QUERIES } from "@maindeck/lib/scryfall/jp-collector-queries";
+} from "@maindeck/lib/ingest/diff";
+import { withWorkflowErrors } from "@/workflows/_shared/workflow-errors";
+import { filterCard, isPaperPlayable } from "@maindeck/lib/ingest/filter";
+import { JP_COLLECTOR_QUERIES } from "@maindeck/lib/ingest/jp-collector-queries";
 import {
   type CardCreateData,
   type PrintingCreateData,
   toPrintingCreate,
-} from "@maindeck/lib/scryfall/map";
+} from "@maindeck/lib/ingest/map";
 import { getBatchStorage } from "@maindeck/lib/staging/index";
 import { logWarn } from "@maindeck/utils/telemetry";
 

@@ -72,7 +72,7 @@ Packages ship TypeScript source, so there is no build step between them.
 | `packages/lib` | `@maindeck/lib` | core domain: cards, decks, formats, search, ingestion |
 | `packages/db` | `@maindeck/db` | Prisma schema, migrations, and client |
 | `packages/utils` | `@maindeck/utils` | env, HTTP, telemetry, and other shared helpers |
-| `packages/adapters/*` | `@maindeck/adapter-*` | one client per external service |
+| `packages/clients/*` | `@maindeck/client-*` | one client per external service |
 | `dbt` | none | dbt models over the CDC change logs |
 
 Run scripts from the repo root.

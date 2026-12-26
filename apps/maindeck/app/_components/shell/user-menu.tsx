@@ -22,7 +22,7 @@ export function UserMenu({ label, initials }: UserMenuProps) {
   const [open, setOpen] = useState(false);
 
   async function signOutAndRedirect() {
-    const { signOut } = await import("@maindeck/lib/auth/client");
+    const { signOut } = await import("@maindeck/client-better-auth/react");
     await signOut();
     router.push("/sign-in");
     router.refresh();

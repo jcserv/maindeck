@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useEffect } from "react";
-import { cn } from "@/lib/utils";
+import { cn } from "@/components/cn";
 import type { PlaytestCard } from "../playtest-reducer";
 
 interface CardTileProps {

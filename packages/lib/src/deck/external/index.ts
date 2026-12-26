@@ -1,14 +1,14 @@
 import "server-only";
-import { archidektAdapter } from "./archidekt";
-import { moxfieldAdapter } from "./moxfield";
-import type { ExternalSourceAdapter } from "./types";
+import { archidektSource } from "./archidekt";
+import { moxfieldSource } from "./moxfield";
+import type { ExternalDeckSource } from "./types";
 
-const externalSources: readonly ExternalSourceAdapter[] = [
-  archidektAdapter,
-  moxfieldAdapter,
+const externalSources: readonly ExternalDeckSource[] = [
+  archidektSource,
+  moxfieldSource,
 ];
 
-export function getSourceForUrl(url: string): ExternalSourceAdapter | null {
+export function getSourceForUrl(url: string): ExternalDeckSource | null {
   return externalSources.find((s) => s.detect(url)) ?? null;
 }
 

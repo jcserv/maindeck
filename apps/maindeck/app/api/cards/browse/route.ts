@@ -1,8 +1,8 @@
 import { type NextRequest } from "next/server";
 import { searchCardsBySyntax } from "@maindeck/lib/search/card-search";
 import { parseSyntax } from "@maindeck/lib/search/syntax-parser";
-import { rateLimit } from "@maindeck/lib/rate-limit/redis";
-import { getClientIp } from "@maindeck/lib/rate-limit/request";
+import { rateLimit } from "@maindeck/client-redis/rate-limit";
+import { getClientIp } from "@maindeck/utils/request";
 
 const MAX_Q_LENGTH = 64;
 const RATE_LIMIT = 90;

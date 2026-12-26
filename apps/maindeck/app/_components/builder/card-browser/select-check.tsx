@@ -1,7 +1,7 @@
 "use client";
 
 import { Check } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { cn } from "@/components/cn";
 import type { CardSearchResult } from "@maindeck/lib/search/card-search";
 import { useDeckBrowser } from "./deck-browser-context";
 

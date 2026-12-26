@@ -1,0 +1,20 @@
+{
+  "name": "@maindeck/client-motherduck",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./*": "./src/*.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@maindeck/testutils": "workspace:*",
+    "@types/node": "catalog:"
+  }
+}

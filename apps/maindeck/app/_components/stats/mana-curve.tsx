@@ -1,4 +1,4 @@
-import { cn } from "@/lib/utils";
+import { cn } from "@/components/cn";
 
 interface ManaCurveProps {
   data: Record<string, number>;

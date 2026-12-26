@@ -20,8 +20,8 @@ import {
   fetchMtgjsonDeckList,
   fetchMtgjsonMeta,
   type MtgjsonDeckIndexEntry,
-} from "@maindeck/adapter-mtgjson/client";
-import { withWorkflowErrors } from "@maindeck/lib/ingest/workflow-errors";
+} from "@maindeck/client-mtgjson/client";
+import { withWorkflowErrors } from "@/workflows/_shared/workflow-errors";
 import { getBatchStorage } from "@maindeck/lib/staging/index";
 import { logInfo, logWarn } from "@maindeck/utils/telemetry";
 import { runWithConcurrency } from "@maindeck/utils/concurrency";

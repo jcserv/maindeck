@@ -23,7 +23,7 @@ import {
   type BulkCardAction,
 } from "@maindeck/lib/deck/bulk-actions";
 import type { DeckCard, ZoneAction } from "@maindeck/lib/deck/zone-view";
-import { cn } from "@/lib/utils";
+import { cn } from "@/components/cn";
 import { toTitleCase } from "@maindeck/utils/text";
 
 interface BulkActionBarProps {

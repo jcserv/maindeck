@@ -17,7 +17,7 @@ import {
   type LifeCounterAction,
   type Player,
 } from "@maindeck/lib/life-counter/state";
-import { cn } from "@/lib/utils";
+import { cn } from "@/components/cn";
 import { PlayerPanel } from "./player-panel";
 import { useFullscreen } from "./use-fullscreen";
 import { useLifeCounter } from "./use-life-counter";

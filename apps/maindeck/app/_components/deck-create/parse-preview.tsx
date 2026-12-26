@@ -1,5 +1,5 @@
 import { AlertCircle } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { cn } from "@/components/cn";
 import type { ParsedDecklist } from "@maindeck/lib/deck/io/parse";
 
 export function ParsePreview({ result }: { result: ParsedDecklist | null }) {

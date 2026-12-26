@@ -1,0 +1,20 @@
+{
+  "name": "@maindeck/client-s3",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./*": "./src/*.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@aws-sdk/client-s3": "^3.1045.0",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@maindeck/testutils": "workspace:*"
+  }
+}

@@ -7,7 +7,7 @@ import { LegalityBadge } from "@/app/_components/card/legality-badge";
 import { GameChangerChip } from "@/app/_components/builder/card-row";
 import { useDeckPreview } from "@/app/_components/deck/deck-preview-pane";
 import { useDeckSearch } from "@/app/_components/builder/deck-search-context";
-import { cn } from "@/lib/utils";
+import { cn } from "@/components/cn";
 import {
   resolveCardImage,
   type DeckCard,

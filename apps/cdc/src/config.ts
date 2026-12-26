@@ -1,6 +1,6 @@
 import os from "node:os";
 import path from "node:path";
-import type { NeonEndpointSettings } from "@maindeck/adapter-neon/client";
+import type { NeonEndpointSettings } from "@maindeck/client-neon/client";
 import { z } from "zod";
 import type { SnapshotMode } from "#cdc/debezium";
 import {

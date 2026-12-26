@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import { Search } from "lucide-react";
 import { Input } from "@/components/ui/input";
-import { cn } from "@/lib/utils";
+import { cn } from "@/components/cn";
 import { Format } from "@maindeck/db/generated/prisma/enums";
 import { CommanderTypeahead } from "./commander-typeahead";
 

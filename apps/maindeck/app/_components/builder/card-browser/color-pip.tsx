@@ -1,6 +1,6 @@
 "use client";
 
-import { cn } from "@/lib/utils";
+import { cn } from "@/components/cn";
 
 /** WUBRG swatch colors, matching the mana-font palette used across the app. */
 const SWATCH: Record<string, { bg: string; bd: string; fg: string }> = {

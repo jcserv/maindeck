@@ -1,8 +1,18 @@
 import "server-only";
 import { notFound } from "next/navigation";
+import {
+  ArchidektHttpError,
+  fetchArchidektDeck,
+  type ArchidektDeck,
+} from "@maindeck/client-archidekt/client";
+import { parseArchidektDeckId } from "@maindeck/client-archidekt/url";
 import { type Format, type Zone } from "@maindeck/db/generated/prisma/enums";
-import { detectExternalSource } from "../external-deck-url";
-import { ExternalFetchError, fetchWithTimeout, type ExternalDeckRaw, type ExternalSourceAdapter } from "./types";
+import {
+  EXTERNAL_DECK_FETCH_INIT,
+  ExternalFetchError,
+  type ExternalDeckRaw,
+  type ExternalDeckSource,
+} from "./types";
 
 const FORMAT: Record<number, Format> = {
   1: "STANDARD",
@@ -26,59 +36,45 @@ const CATEGORY_ZONE: Record<string, Zone> = {
   maybeboard: "CONSIDERING",
 };
 
-export const archidektAdapter: ExternalSourceAdapter = {
+function zoneFor(categories: readonly string[]): Zone {
+  for (const category of categories) {
+    const zone = CATEGORY_ZONE[category.toLowerCase()];
+    if (zone) return zone;
+  }
+  return "MAINBOARD";
+}
+
+export const archidektSource: ExternalDeckSource = {
   id: "archidekt",
 
-  detect: (url) => detectExternalSource(url) === "archidekt",
+  detect: (url) => parseArchidektDeckId(url) !== null,
 
   async fetch(url): Promise<ExternalDeckRaw> {
-    const match = url.match(/archidekt\.com\/decks\/(\d+)/);
-    if (!match) notFound();
-    const deckId = match[1];
+    const deckId = parseArchidektDeckId(url);
+    if (!deckId) notFound();
 
-    let res: Response;
+    let deck: ArchidektDeck;
     try {
-      res = await fetchWithTimeout(`https://archidekt.com/api/decks/${deckId}/`, {
-        headers: { "User-Agent": "maindeck/1.0 (deck comparison)" },
-        next: { revalidate: 300 },
-      });
-    } catch {
+      deck = await fetchArchidektDeck(deckId, EXTERNAL_DECK_FETCH_INIT);
+    } catch (err) {
+      if (err instanceof ArchidektHttpError) {
+        throw new ExternalFetchError(
+          `Archidekt returned ${err.status}. Check that the deck is public.`,
+        );
+      }
       throw new ExternalFetchError(
         "Could not reach Archidekt. Check that the deck is public and try again.",
       );
     }
-    if (!res.ok) {
-      throw new ExternalFetchError(
-        `Archidekt returned ${res.status}. Check that the deck is public.`,
-      );
-    }
-
-    const data = await res.json();
-
-    const entries = [];
-    for (const slot of (data.cards ?? []) as unknown[]) {
-      const s = slot as {
-        card?: { oracleCard?: { name?: string } };
-        quantity?: number;
-        categories?: string[];
-      };
-      const name = s?.card?.oracleCard?.name;
-      if (!name) continue;
-
-      const cats = (s.categories ?? []).map((c) => c.toLowerCase());
-      let zone: Zone = "MAINBOARD";
-      for (const cat of cats) {
-        const mapped = CATEGORY_ZONE[cat];
-        if (mapped) { zone = mapped; break; }
-      }
-
-      entries.push({ name, quantity: s.quantity ?? 1, zone });
-    }
 
     return {
-      name: data.name ?? "Archidekt Deck",
-      format: FORMAT[data.deckFormat as number] ?? "CASUAL",
-      entries,
+      name: deck.name ?? "Archidekt Deck",
+      format: (deck.formatId !== null && FORMAT[deck.formatId]) || "CASUAL",
+      entries: deck.cards.map((card) => ({
+        name: card.name,
+        quantity: card.quantity,
+        zone: zoneFor(card.categories),
+      })),
     };
   },
 };

@@ -3,7 +3,7 @@
 import { startTransition, useOptimistic } from "react";
 import { Bookmark, Check, CheckCircle2, Circle } from "lucide-react";
 import { setHolding, setWishlist } from "@/app/_actions/inventory";
-import { cn } from "@/lib/utils";
+import { cn } from "@/components/cn";
 import type { OwnershipState, PartialReason } from "@maindeck/lib/inventory/state";
 
 interface OwnershipBadgeProps {

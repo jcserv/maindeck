@@ -1,7 +1,7 @@
 "use client";
 
 import { Plus } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { cn } from "@/components/cn";
 import { toTitleCase } from "@maindeck/utils/text";
 import { useDeckBrowser } from "./deck-browser-context";
 

@@ -11,7 +11,7 @@ import {
 } from "@/components/ui/card";
 import { FormError } from "@/components/ui/form-error";
 import Link from "@/app/_components/link";
-import { sendVerificationEmail } from "@maindeck/lib/auth/client";
+import { sendVerificationEmail } from "@maindeck/client-better-auth/react";
 
 type ResendState = "idle" | "sending" | "sent" | "error";
 

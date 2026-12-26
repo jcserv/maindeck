@@ -14,7 +14,7 @@ import {
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { getActionErrorMessage } from "@maindeck/utils/telemetry";
-import { cn } from "@/lib/utils";
+import { cn } from "@/components/cn";
 import Link from "@/app/_components/link";
 import {
   applyPackageToDeck,

@@ -6,7 +6,7 @@ import {
   hashDeckContent,
   mapMtgjsonTypeToFormat,
 } from "../map";
-import type { MtgjsonDeckFile } from "@maindeck/adapter-mtgjson/client";
+import type { MtgjsonDeckFile } from "@maindeck/client-mtgjson/client";
 
 function makeDeck(overrides: Partial<MtgjsonDeckFile> = {}): MtgjsonDeckFile {
   return {

@@ -1,4 +1,4 @@
-import { cn } from "@/lib/utils";
+import { cn } from "@/components/cn";
 
 const COLOR_SWATCH: Record<string, string> = {
   W: "bg-[#f8f0d1] border-[#d8c98a]",

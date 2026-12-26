@@ -11,18 +11,19 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@aws-sdk/client-s3": "^3.1045.0",
-    "@maindeck/adapter-edhrec": "workspace:*",
-    "@maindeck/adapter-mtgjson": "workspace:*",
-    "@maindeck/adapter-redis": "workspace:*",
-    "@maindeck/adapter-resend": "workspace:*",
-    "@maindeck/adapter-scryfall": "workspace:*",
+    "@maindeck/client-archidekt": "workspace:*",
+    "@maindeck/client-better-auth": "workspace:*",
+    "@maindeck/client-edhrec": "workspace:*",
+    "@maindeck/client-moxfield": "workspace:*",
+    "@maindeck/client-mtgjson": "workspace:*",
+    "@maindeck/client-redis": "workspace:*",
+    "@maindeck/client-resend": "workspace:*",
+    "@maindeck/client-s3": "workspace:*",
+    "@maindeck/client-scryfall": "workspace:*",
+    "@maindeck/client-vercel-blob": "workspace:*",
     "@maindeck/db": "workspace:*",
     "@maindeck/utils": "workspace:*",
-    "@vercel/blob": "^2.3.3",
-    "better-auth": "catalog:",
     "server-only": "^0.0.1",
-    "workflow": "catalog:",
     "zod": "catalog:"
   },
   "peerDependencies": {

@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { FormError } from "@/components/ui/form-error";
 import { FormSuccess } from "@/components/ui/form-success";
-import { cn } from "@/lib/utils";
+import { cn } from "@/components/cn";
 import type { ActionResult } from "@/app/_actions/auth";
 
 type EditableFieldProps = {

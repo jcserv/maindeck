@@ -9,7 +9,7 @@ import { InventoryMenu } from "@/app/_components/builder/inventory-menu";
 import { Chip } from "@/components/ui/chip";
 import { useDeckPreview } from "@/app/_components/deck/deck-preview-pane";
 import { useDeckSearch } from "@/app/_components/builder/deck-search-context";
-import { cn } from "@/lib/utils";
+import { cn } from "@/components/cn";
 import type { DeckCard, ZoneAction } from "@maindeck/lib/deck/zone-view";
 import { toPreviewCard } from "@/app/_components/builder/preview-card";
 import { getCardLegalityForDeck } from "@maindeck/lib/deck/legality/index";

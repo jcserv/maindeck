@@ -29,6 +29,10 @@ const NOT_CLASS_A = new Set([
   "GetBucketLocation",
   "GetBucketCors",
   "GetBucketLifecycleConfiguration",
+  // Cloudflare's pricing page lists neither of these two. Assumed Class B,
+  // like the GetBucket reads above.
+  "GetBucketNotificationConfiguration",
+  "GetBucketSippyConfiguration",
   "DeleteObject",
   "DeleteBucket",
   "AbortMultipartUpload",

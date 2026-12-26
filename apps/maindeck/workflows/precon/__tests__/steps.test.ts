@@ -20,7 +20,7 @@ import {
 vi.mock("@maindeck/db", () => {
   const prismaMock: Record<string, unknown> = {
     deck: {
-      findUnique: vi.fn(),
+      findMany: vi.fn(),
       upsert: vi.fn(),
       update: vi.fn(),
       updateMany: vi.fn(),
@@ -84,7 +84,8 @@ function fakeStorage(): FakeStorage {
 
 function makeBatchEntry(overrides: Partial<PreconDeckBatch> = {}): PreconDeckBatch {
   return {
-    code: "TST-001",
+    fileName: "TestPrecon_TST",
+    code: "TST",
     name: "Test Precon",
     releaseDate: "2026-01-01",
     type: "Commander Deck",
@@ -101,8 +102,11 @@ beforeEach(() => {
   storage = fakeStorage();
   mockedGetStorage.mockReturnValue(storage as never);
 
-  mockedPrisma.deck.findUnique.mockResolvedValue(null as never);
-  mockedPrisma.deck.upsert.mockResolvedValue({ id: "deck-1" } as never);
+  mockedPrisma.deck.findMany.mockResolvedValue([] as never);
+  mockedPrisma.deck.upsert.mockResolvedValue({
+    id: "deck-1",
+    visibility: "PRIVATE",
+  } as never);
   mockedPrisma.deck.update.mockResolvedValue({} as never);
   mockedPrisma.deck.updateMany.mockResolvedValue({ count: 0 } as never);
   mockedPrisma.ingestDeckFailure.upsert.mockResolvedValue({} as never);
@@ -150,10 +154,15 @@ describe("upsertPreconBatch", () => {
 
   it("counts as updated when existing row has different hash", async () => {
     storage.readBatch.mockResolvedValueOnce([makeBatchEntry()]);
-    mockedPrisma.deck.findUnique.mockResolvedValueOnce({
-      id: "deck-1",
-      externalVersion: "hash-OLD",
-    } as never);
+    mockedPrisma.deck.findMany.mockResolvedValueOnce([
+      {
+        id: "deck-1",
+        externalId: "TestPrecon_TST",
+        name: "Test Precon",
+        externalVersion: "hash-OLD",
+        releasedAt: null,
+      },
+    ] as never);
 
     const stats = await upsertPreconBatch("run1", 0);
 
@@ -164,10 +173,15 @@ describe("upsertPreconBatch", () => {
 
   it("skips intake when the content hash matches", async () => {
     storage.readBatch.mockResolvedValueOnce([makeBatchEntry({ contentHash: "hash-SAME" })]);
-    mockedPrisma.deck.findUnique.mockResolvedValueOnce({
-      id: "deck-1",
-      externalVersion: "hash-SAME",
-    } as never);
+    mockedPrisma.deck.findMany.mockResolvedValueOnce([
+      {
+        id: "deck-1",
+        externalId: "TestPrecon_TST",
+        name: "Test Precon",
+        externalVersion: "hash-SAME",
+        releasedAt: new Date("2026-01-01T00:00:00Z"),
+      },
+    ] as never);
 
     const stats = await upsertPreconBatch("run1", 0);
 
@@ -215,8 +229,8 @@ describe("upsertPreconBatch", () => {
 
   it("records a failure and continues the batch when one deck throws", async () => {
     storage.readBatch.mockResolvedValueOnce([
-      makeBatchEntry({ code: "BAD-1" }),
-      makeBatchEntry({ code: "OK-1", contentHash: "hash-B" }),
+      makeBatchEntry({ fileName: "BAD-1" }),
+      makeBatchEntry({ fileName: "OK-1", contentHash: "hash-B" }),
     ]);
     mockedPrisma.deck.upsert
       .mockRejectedValueOnce(new Error("db kaboom"))
@@ -235,7 +249,7 @@ describe("upsertPreconBatch", () => {
   });
 
   it("rolls externalVersion back when intake throws after the deck row was upserted", async () => {
-    storage.readBatch.mockResolvedValueOnce([makeBatchEntry({ code: "BOOM" })]);
+    storage.readBatch.mockResolvedValueOnce([makeBatchEntry({ fileName: "BOOM" })]);
     mockedIntake.mockRejectedValueOnce(new Error("intake kaboom"));
 
     const stats = await upsertPreconBatch("run1", 0);
@@ -255,13 +269,13 @@ describe("upsertPreconBatch", () => {
     await upsertPreconBatch("run1", 0);
 
     expect(mockedPrisma.ingestDeckFailure.updateMany).toHaveBeenCalledWith({
-      where: { source: "mtgjson", externalId: "TST-001", resolved: false },
+      where: { source: "mtgjson", externalId: "TestPrecon_TST", resolved: false },
       data: { resolved: true },
     });
   });
 
   it("logs and continues when recording the failure also throws", async () => {
-    storage.readBatch.mockResolvedValueOnce([makeBatchEntry({ code: "BOOM" })]);
+    storage.readBatch.mockResolvedValueOnce([makeBatchEntry({ fileName: "BOOM" })]);
     mockedPrisma.deck.upsert.mockRejectedValueOnce(new Error("db kaboom"));
     mockedPrisma.ingestDeckFailure.upsert.mockRejectedValueOnce(
       new Error("audit kaboom"),
@@ -274,7 +288,7 @@ describe("upsertPreconBatch", () => {
   });
 
   it("logs and continues when the externalVersion rollback updateMany throws", async () => {
-    storage.readBatch.mockResolvedValueOnce([makeBatchEntry({ code: "BOOM" })]);
+    storage.readBatch.mockResolvedValueOnce([makeBatchEntry({ fileName: "BOOM" })]);
     mockedPrisma.deck.upsert.mockRejectedValueOnce(new Error("db kaboom"));
     mockedPrisma.deck.updateMany.mockRejectedValueOnce(
       new Error("rollback kaboom"),
@@ -315,7 +329,7 @@ describe("upsertPreconBatch", () => {
   });
 
   it("records a non-Error throwable using String(err) in the failure details", async () => {
-    storage.readBatch.mockResolvedValueOnce([makeBatchEntry({ code: "STR-1" })]);
+    storage.readBatch.mockResolvedValueOnce([makeBatchEntry({ fileName: "STR-1" })]);
     // Throw a non-Error so the `err instanceof Error ? err.message : String(err)`
     // fallback runs.
     mockedPrisma.deck.upsert.mockRejectedValueOnce("plain string boom");
@@ -329,15 +343,198 @@ describe("upsertPreconBatch", () => {
     expect(failureCall?.create?.details?.message).toBe("plain string boom");
   });
 
+  it("keeps decks that share a set code as separate rows keyed by file name", async () => {
+    storage.readBatch.mockResolvedValueOnce([
+      makeBatchEntry({ fileName: "AdaptiveEnchantment_C18", code: "C18" }),
+      makeBatchEntry({ fileName: "SubjectiveReality_C18", code: "C18" }),
+    ]);
+
+    const stats = await upsertPreconBatch("run1", 0);
+
+    expect(stats.decksInserted).toBe(2);
+    const keys = mockedPrisma.deck.upsert.mock.calls.map(
+      (c) =>
+        (c[0] as { where: { externalSource_externalId: { externalId: string } } })
+          .where.externalSource_externalId.externalId,
+    );
+    expect(keys.sort()).toEqual([
+      "AdaptiveEnchantment_C18",
+      "SubjectiveReality_C18",
+    ]);
+  });
+
+  it("adopts the legacy set-code row for the deck with the same name and leaves it unchanged", async () => {
+    storage.readBatch.mockResolvedValueOnce([
+      makeBatchEntry({
+        fileName: "AdaptiveEnchantment_C18",
+        code: "C18",
+        name: "Adaptive Enchantment",
+      }),
+      makeBatchEntry({
+        fileName: "SubjectiveReality_C18",
+        code: "C18",
+        name: "Subjective Reality",
+        contentHash: "hash-SR",
+      }),
+    ]);
+    mockedPrisma.deck.findMany.mockResolvedValueOnce([
+      {
+        id: "legacy-c18",
+        externalId: "C18",
+        name: "Subjective Reality",
+        externalVersion: "hash-SR",
+        releasedAt: new Date("2026-01-01T00:00:00Z"),
+      },
+    ] as never);
+    mockedPrisma.deck.updateMany.mockResolvedValueOnce({ count: 1 } as never);
+
+    const stats = await upsertPreconBatch("run1", 0);
+
+    expect(stats.decksUnchanged).toBe(1);
+    expect(stats.decksInserted).toBe(1);
+    expect(mockedPrisma.deck.updateMany).toHaveBeenCalledWith({
+      where: { id: "legacy-c18", externalSource: "mtgjson", externalId: "C18" },
+      data: { externalId: "SubjectiveReality_C18" },
+    });
+    expect(mockedPrisma.deck.upsert).toHaveBeenCalledTimes(1);
+    expect(mockedIntake).toHaveBeenCalledTimes(1);
+  });
+
+  it("inserts a new row when a concurrent batch already adopted the legacy row", async () => {
+    storage.readBatch.mockResolvedValueOnce([
+      makeBatchEntry({ fileName: "TestPrecon_TST", code: "TST" }),
+    ]);
+    mockedPrisma.deck.findMany.mockResolvedValueOnce([
+      {
+        id: "legacy-tst",
+        externalId: "TST",
+        name: "Test Precon",
+        externalVersion: "hash-A",
+        releasedAt: null,
+      },
+    ] as never);
+    mockedPrisma.deck.updateMany.mockResolvedValueOnce({ count: 0 } as never);
+
+    const stats = await upsertPreconBatch("run1", 0);
+
+    expect(stats.decksInserted).toBe(1);
+    expect(mockedPrisma.deck.upsert).toHaveBeenCalledTimes(1);
+  });
+
+  it("counts an adopted legacy row with a different hash as updated and upserts it by file name", async () => {
+    storage.readBatch.mockResolvedValueOnce([
+      makeBatchEntry({ fileName: "TestPrecon_TST", code: "TST", contentHash: "hash-NEW" }),
+    ]);
+    mockedPrisma.deck.findMany.mockResolvedValueOnce([
+      {
+        id: "legacy-tst",
+        externalId: "TST",
+        name: "Test Precon",
+        externalVersion: "hash-OLD",
+        releasedAt: null,
+      },
+    ] as never);
+    mockedPrisma.deck.updateMany.mockResolvedValueOnce({ count: 1 } as never);
+
+    const stats = await upsertPreconBatch("run1", 0);
+
+    expect(stats.decksUpdated).toBe(1);
+    expect(stats.decksInserted).toBe(0);
+    expect(mockedPrisma.deck.upsert).toHaveBeenCalledTimes(1);
+    expect(mockedPrisma.deck.upsert.mock.calls[0]?.[0]).toMatchObject({
+      where: {
+        externalSource_externalId: {
+          externalSource: "mtgjson",
+          externalId: "TestPrecon_TST",
+        },
+      },
+    });
+  });
+
+  it("creates a new deck PRIVATE and publishes it once intake succeeds", async () => {
+    storage.readBatch.mockResolvedValueOnce([makeBatchEntry()]);
+
+    await upsertPreconBatch("run1", 0);
+
+    expect(mockedPrisma.deck.upsert.mock.calls[0]?.[0]).toMatchObject({
+      create: { visibility: "PRIVATE" },
+    });
+    expect(mockedPrisma.deck.update).toHaveBeenCalledWith({
+      where: { id: "deck-1" },
+      data: { visibility: "PUBLIC" },
+    });
+  });
+
+  it("leaves a new deck PRIVATE when intake reports unmatched cards", async () => {
+    storage.readBatch.mockResolvedValueOnce([makeBatchEntry()]);
+    mockedIntake.mockResolvedValueOnce({
+      applied: 0,
+      added: 0,
+      removed: 0,
+      updated: 0,
+      unmatchedNames: ["Made-Up Card"],
+      warnings: [],
+    });
+
+    await upsertPreconBatch("run1", 0);
+
+    expect(mockedPrisma.deck.update).not.toHaveBeenCalledWith(
+      expect.objectContaining({ data: { visibility: "PUBLIC" } }),
+    );
+  });
+
+  it("does not rewrite visibility when an updated deck is already PUBLIC", async () => {
+    storage.readBatch.mockResolvedValueOnce([makeBatchEntry()]);
+    mockedPrisma.deck.upsert.mockResolvedValueOnce({
+      id: "deck-1",
+      visibility: "PUBLIC",
+    } as never);
+
+    await upsertPreconBatch("run1", 0);
+
+    expect(mockedPrisma.deck.update).not.toHaveBeenCalled();
+  });
+
+  it("processes at most 2 decks of a batch at once", async () => {
+    storage.readBatch.mockResolvedValueOnce(
+      Array.from({ length: 7 }, (_, i) => makeBatchEntry({ fileName: `D_${i}` })),
+    );
+    let inFlight = 0;
+    let peak = 0;
+    mockedIntake.mockImplementation(async () => {
+      inFlight += 1;
+      peak = Math.max(peak, inFlight);
+      await new Promise((resolve) => setTimeout(resolve, 2));
+      inFlight -= 1;
+      return {
+        applied: 2,
+        added: 2,
+        removed: 0,
+        updated: 0,
+        unmatchedNames: [],
+        warnings: [],
+      };
+    });
+
+    const stats = await upsertPreconBatch("run1", 0);
+
+    expect(stats.decksInserted).toBe(7);
+    expect(peak).toBe(2);
+  });
+
   it("backfills releasedAt on an unchanged deck when the prior row was missing it", async () => {
     storage.readBatch.mockResolvedValueOnce([
       makeBatchEntry({ contentHash: "hash-SAME", releaseDate: "2026-03-15" }),
     ]);
-    mockedPrisma.deck.findUnique.mockResolvedValueOnce({
-      id: "deck-1",
-      externalVersion: "hash-SAME",
-      releasedAt: null,
-    } as never);
+    mockedPrisma.deck.findMany.mockResolvedValueOnce([
+      {
+        id: "deck-1",
+        externalId: "TestPrecon_TST",
+        name: "Test Precon",
+        externalVersion: "hash-SAME",
+        releasedAt: null,
+      },
+    ] as never);
 
     const stats = await upsertPreconBatch("run1", 0);
 
@@ -461,6 +658,57 @@ describe("downloadAndStagePrecons", () => {
     expect((writeCall[2] as PreconDeckBatch[]).length).toBe(50);
 
     fetchSpy.mockRestore();
+  });
+
+  it("stages every batch under its own index when writes run concurrently", async () => {
+    const entries = Array.from({ length: 120 }, (_, i) => ({
+      code: "SET",
+      fileName: `D_${i}.json`,
+      name: `D ${i}`,
+      releaseDate: "2026-01-01",
+    }));
+    vi.spyOn(globalThis, "fetch").mockImplementation(
+      async () => new Response(JSON.stringify(deckBody("SET")), { status: 200 }),
+    );
+
+    const out = await downloadAndStagePrecons(entries, "run-many");
+
+    expect(out.totalBatches).toBe(3);
+    const written = storage.writeBatch.mock.calls
+      .map((c) => [c[1] as number, (c[2] as PreconDeckBatch[]).length])
+      .sort((a, b) => a[0]! - b[0]!);
+    expect(written).toEqual([
+      [0, 50],
+      [1, 50],
+      [2, 20],
+    ]);
+    const first = storage.writeBatch.mock.calls.find((c) => c[1] === 0)!;
+    expect((first[2] as PreconDeckBatch[])[0]!.fileName).toBe("D_0.json");
+  });
+
+  it("writes at most 8 staged batches at once", async () => {
+    const entries = Array.from({ length: 501 }, (_, i) => ({
+      code: "SET",
+      fileName: `D_${i}.json`,
+      name: `D ${i}`,
+      releaseDate: "2026-01-01",
+    }));
+    vi.spyOn(globalThis, "fetch").mockImplementation(
+      async () => new Response(JSON.stringify(deckBody("SET")), { status: 200 }),
+    );
+    let inFlight = 0;
+    let peak = 0;
+    storage.writeBatch.mockImplementation(async () => {
+      inFlight += 1;
+      peak = Math.max(peak, inFlight);
+      await new Promise((resolve) => setTimeout(resolve, 2));
+      inFlight -= 1;
+    });
+
+    const out = await downloadAndStagePrecons(entries, "run-cap");
+
+    expect(out.totalBatches).toBe(11);
+    expect(peak).toBe(8);
   });
 
   it("writes nothing when every fetch fails", async () => {

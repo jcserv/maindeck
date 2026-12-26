@@ -151,4 +151,43 @@ describe("preconIngestWorkflow", () => {
     );
     expect(mockedCleanup).toHaveBeenCalledWith("test-run-id", 2);
   });
+
+  it("runs at most 4 batches at once and lets a window settle before failing", async () => {
+    mockedManifest.mockResolvedValue({ version: "v2", deckIndex: [] });
+    mockedGetCheckpoint.mockResolvedValue(null);
+    mockedDownload.mockResolvedValue({
+      totalBatches: 9,
+      failedFetches: 0,
+      skippedNonPlayable: 0,
+    });
+    let inFlight = 0;
+    let peak = 0;
+    let settled = 0;
+    let settledAtRelease = -1;
+    mockedUpsert.mockImplementation(async (_runId, index) => {
+      inFlight += 1;
+      peak = Math.max(peak, inFlight);
+      await new Promise((resolve) => setTimeout(resolve, index === 4 ? 0 : 5));
+      inFlight -= 1;
+      settled += 1;
+      if (index === 4) throw new Error("batch 4 failed");
+      return {
+        decksInserted: 0,
+        decksUpdated: 0,
+        decksUnchanged: 0,
+        decksFailed: 0,
+        cardsUnmatched: 0,
+      };
+    });
+    mockedReleaseLock.mockImplementation(async () => {
+      settledAtRelease = settled;
+    });
+
+    await expect(preconIngestWorkflow()).rejects.toThrow("batch 4 failed");
+
+    expect(peak).toBe(4);
+    expect(mockedUpsert).toHaveBeenCalledTimes(8);
+    expect(settledAtRelease).toBe(8);
+    expect(mockedCommit).not.toHaveBeenCalled();
+  });
 });

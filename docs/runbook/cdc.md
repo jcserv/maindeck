@@ -102,7 +102,8 @@ Source-side checks run only inside a cycle or the daemon; `pnpm cdc:status` runs
 
 ## 2. Read the Migration Check
 
-The `cdc-migrations` CI job checks each migration that a pull request adds or edits.
+The `migrate:check` CI job checks each migration that a pull request adds or edits.
+It runs the `migrate:check` script of every package that defines one; this check is the one in `apps/cdc`.
 It prints an action for every finding that is not a pass.
 
 | Result | CI | What to do |

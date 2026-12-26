@@ -1,0 +1,27 @@
+name: setup
+description: Install Node, pnpm, workspace dependencies, and the generated database client
+runs:
+  using: composite
+  steps:
+    - uses: pnpm/action-setup@v6
+    - uses: actions/setup-node@v7
+      with:
+        node-version-file: .nvmrc
+        cache: pnpm
+    - uses: actions/cache@v6
+      id: deps
+      with:
+        path: |
+          node_modules
+          apps/*/node_modules
+          packages/*/node_modules
+          packages/adapters/*/node_modules
+          packages/db/src/generated
+        key: ${{ runner.os }}-deps-${{ hashFiles('pnpm-lock.yaml', 'packages/db/prisma/schema.prisma') }}
+    - if: steps.deps.outputs.cache-hit != 'true'
+      shell: bash
+      env:
+        DATABASE_URL: postgresql://user:pass@localhost:5432/db
+      run: |
+        pnpm install --frozen-lockfile
+        pnpm db:generate

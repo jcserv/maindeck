@@ -26,7 +26,7 @@ Run every command from the repository root.
 ```bash
 cp apps/cdc/.env.example apps/cdc/.env
 docker compose -f apps/cdc/docker-compose.yml up -d --wait
-DATABASE_URL=postgresql://maindeck:maindeck@localhost:5433/maindeck_cdc pnpm db:migrate:deploy
+DATABASE_URL=postgresql://maindeck:maindeck@localhost:5433/maindeck_cdc pnpm migrate:deploy
 pnpm cdc:setup
 ```
 

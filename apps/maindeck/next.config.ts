@@ -1,6 +1,5 @@
 import { resolve } from "node:path";
 import type { NextConfig } from "next";
-import withBundleAnalyzer from "@next/bundle-analyzer";
 import { loadEnvConfig, updateInitialEnv } from "@next/env";
 import { withWorkflow } from "workflow/next";
 
@@ -13,10 +12,6 @@ const { parsedEnv } = loadEnvConfig(
   true,
 );
 updateInitialEnv(parsedEnv ?? {});
-
-const bundleAnalyzer = withBundleAnalyzer({
-  enabled: process.env["ANALYZE"] === "true",
-});
 
 const nextConfig: NextConfig = {
   cacheComponents: true,
@@ -98,4 +93,4 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default withWorkflow(bundleAnalyzer(nextConfig));
+export default withWorkflow(nextConfig);

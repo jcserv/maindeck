@@ -1,7 +1,7 @@
 import { writeFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 import { render } from "@testing-library/react";
-import type { DeckComparisonResult } from "@maindeck/lib/deck/compare";
+import type { DeckComparisonResult } from "@maindeck/lib/deck/compare/compare";
 
 // Render the real wrapper Link as a plain anchor — the perf wiring (useRouter,
 // IntersectionObserver) is irrelevant to a static render of the comparison view.

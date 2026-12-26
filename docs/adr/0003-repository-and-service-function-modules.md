@@ -41,7 +41,7 @@ The exemptions are `*queries.ts` and repository modules in `packages/lib/src`, t
 
 ## Known gaps
 
-Some non-query modules in `packages/lib/src` import `next/*`: `auth/deck-access.ts`, `auth/session.ts`, `deck/cache-tags.ts`, `deck/external-fetch.ts`, `deck/external/archidekt.ts`, `deck/external/moxfield.ts`, and `search/commander-suggestions.ts`.
+Some non-query modules in `packages/lib/src` import `next/*`: `auth/deck-access.ts`, `auth/session.ts`, `deck/cache-tags.ts`, `deck/compare/external-fetch.ts`, `deck/external/archidekt.ts`, `deck/external/moxfield.ts`, and `search/commander-suggestions.ts`.
 They predate this decision and were left as they are.
 New service modules do not import `next/*`; `notFound()`, `redirect()`, and tag invalidation stay in the Server Action.
 

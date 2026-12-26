@@ -8,18 +8,18 @@ vi.mock("next/navigation", () => ({
 vi.mock("@maindeck/lib/auth/session", () => ({
   getSession: vi.fn(),
 }));
-vi.mock("../queries", () => ({
+vi.mock("../../queries", () => ({
   getDeckById: vi.fn(),
 }));
-vi.mock("@maindeck/lib/deck/external-fetch", () => ({
+vi.mock("@maindeck/lib/deck/compare/external-fetch", () => ({
   fetchExternalComparableDeck: vi.fn(),
   buildComparableDeckFromText: vi.fn(),
 }));
 
 import { getSession } from "@maindeck/lib/auth/session";
-import { getDeckById } from "../queries";
-import { fetchExternalComparableDeck, buildComparableDeckFromText } from "@maindeck/lib/deck/external-fetch";
-import { canViewDeck, loadComparison, loadExternalComparison, loadTextComparison } from "../compare-queries";
+import { getDeckById } from "../../queries";
+import { fetchExternalComparableDeck, buildComparableDeckFromText } from "@maindeck/lib/deck/compare/external-fetch";
+import { canViewDeck, loadComparison, loadExternalComparison, loadTextComparison } from "../queries";
 
 const mockFetchExternal = vi.mocked(fetchExternalComparableDeck);
 const mockBuildFromText = vi.mocked(buildComparableDeckFromText);

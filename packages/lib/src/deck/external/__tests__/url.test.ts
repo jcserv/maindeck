@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { detectExternalSource, isExternalDeckUrl } from "../external-deck-url";
+import { detectExternalSource, isExternalDeckUrl } from "../url";
 
 describe("detectExternalSource", () => {
   it("identifies moxfield URLs", () => {

@@ -331,9 +331,12 @@ async function applyCardWrites(
   }
 
   if (diff.toInsert.length > 0) {
-    // skipDuplicates handles concurrent ingest workflows racing on the same
-    // names/slugs. createManyAndReturn does not support skipDuplicates on
-    // Postgres, so we re-fetch IDs by name after the insert.
+    // skipDuplicates lets a concurrent batch win a race on a card name: the
+    // re-fetch below picks up the row it committed. A card that loses a race
+    // on its slug is skipped with no row under its name, so the missing check
+    // below throws and the step retry re-diffs. createManyAndReturn does not
+    // support skipDuplicates on Postgres, so we re-fetch IDs by name after
+    // the insert.
     //
     // Stats credit `diff.toInsert.length` (pre-DB), not `createMany.count`.
     // On a step retry, rows already exist and `count` collapses to 0,

@@ -348,6 +348,46 @@ describe("downloadAndStage", () => {
     fetchSpy.mockRestore();
   });
 
+  it("keeps at most 8 staging writes in flight and waits for the rest before returning", async () => {
+    const cards: ScryfallCard[] = [];
+    for (let i = 0; i < 18001; i++) {
+      cards.push(makeCard({ id: `p-${i}`, name: `Paper ${i}` }));
+    }
+    const release: (() => void)[] = [];
+    storage.writeBatch.mockImplementation(
+      () => new Promise<void>((resolve) => release.push(resolve)),
+    );
+    const fetchSpy = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValue(streamCards(cards));
+    const idle = () => new Promise((resolve) => setTimeout(resolve, 100));
+
+    let settled = false;
+    const done = downloadAndStage("https://d.example/file.jsonl.gz", "run-cap").finally(
+      () => {
+        settled = true;
+      },
+    );
+
+    await vi.waitFor(() => expect(storage.writeBatch).toHaveBeenCalledTimes(8));
+    await idle();
+    expect(storage.writeBatch).toHaveBeenCalledTimes(8);
+
+    release[0]!();
+    await vi.waitFor(() => expect(storage.writeBatch).toHaveBeenCalledTimes(9));
+    release[1]!();
+    await vi.waitFor(() => expect(storage.writeBatch).toHaveBeenCalledTimes(10));
+
+    for (let i = 2; i < 9; i++) release[i]!();
+    await idle();
+    expect(settled).toBe(false);
+
+    release[9]!();
+    await expect(done).resolves.toEqual({ totalBatches: 10, filterSkipped: 0 });
+
+    fetchSpy.mockRestore();
+  });
+
   it("zero cards pass filter → no writeBatch, totalBatches 0", async () => {
     const cards: ScryfallCard[] = [
       makeCard({ games: ["mtgo"] }),
@@ -612,6 +652,48 @@ describe("upsertBatch", () => {
 
     await expect(upsertBatch("run", 0)).rejects.toThrow(/unique conflict/);
     expect(mockedPrisma.printing.createMany).not.toHaveBeenCalled();
+  });
+
+  it("inserts cards in name order so concurrent batches lock rows in the same order", async () => {
+    storage.readBatch.mockResolvedValue([
+      makeCard({ id: "s-c", name: "Cee" }),
+      makeCard({ id: "s-a", name: "Ay" }),
+      makeCard({ id: "s-b", name: "Bee" }),
+    ]);
+    mockedPrisma.card.findMany
+      .mockResolvedValueOnce([] as never)
+      .mockResolvedValueOnce([
+        { id: 1, name: "Ay" },
+        { id: 2, name: "Bee" },
+        { id: 3, name: "Cee" },
+      ] as never);
+
+    await upsertBatch("run", 0);
+
+    const data = mockedPrisma.card.createMany.mock.calls[0]![0]!.data as {
+      name: string;
+    }[];
+    expect(data.map((c) => c.name)).toEqual(["Ay", "Bee", "Cee"]);
+  });
+
+  it("upserts changed cards in name order", async () => {
+    storage.readBatch.mockResolvedValue([
+      makeCard({ id: "s-c", name: "Cee" }),
+      makeCard({ id: "s-a", name: "Ay" }),
+      makeCard({ id: "s-b", name: "Bee" }),
+    ]);
+    mockedPrisma.card.findMany.mockResolvedValue([
+      { id: 3, name: "Cee", version: "stale", nameSlug: "cee" },
+      { id: 1, name: "Ay", version: "stale", nameSlug: "ay" },
+      { id: 2, name: "Bee", version: "stale", nameSlug: "bee" },
+    ] as never);
+
+    await upsertBatch("run", 0);
+
+    const rows = mockedPrisma.$executeRaw.mock.calls[0]![1] as Prisma.Sql;
+    expect(
+      rows.values.filter((v) => v === "Ay" || v === "Bee" || v === "Cee"),
+    ).toEqual(["Ay", "Bee", "Cee"]);
   });
 
   it("skips printings that fail to map (no image)", async () => {
@@ -892,6 +974,43 @@ describe("upsertBatch — token enrichment", () => {
     const sql = (tokenCall[0] as readonly string[]).join("");
     expect(sql).toContain("INSERT INTO card_tokens");
     expect(sql).not.toMatch(/INSERT INTO card_token\b/);
+  });
+
+  it("orders token rows by card id, then token id", async () => {
+    const token = (id: string, name: string) => ({
+      id,
+      component: "token" as const,
+      name,
+      type_line: "Token Creature",
+      uri: `https://api.scryfall.com/cards/${id}`,
+    });
+    storage.readBatch.mockResolvedValue([
+      makeCard({
+        id: "s-2",
+        name: "Second",
+        all_parts: [token("token-c", "C Token")],
+      }),
+      makeCard({
+        id: "s-1",
+        name: "First",
+        all_parts: [token("token-b", "B Token"), token("token-a", "A Token")],
+      }),
+    ]);
+    mockedPrisma.card.findMany
+      .mockResolvedValueOnce([] as never)
+      .mockResolvedValueOnce([
+        { id: 1, name: "First" },
+        { id: 2, name: "Second" },
+      ] as never);
+
+    await upsertBatch("run", 0);
+
+    const rows = mockedPrisma.$executeRaw.mock.calls.at(-1)![1] as Prisma.Sql;
+    expect(rows.values).toEqual([
+      1, "A Token", "token-a",
+      1, "B Token", "token-b",
+      2, "C Token", "token-c",
+    ]);
   });
 
   it("does not create CardToken rows for meld_part, meld_result, or combo_piece parts", async () => {

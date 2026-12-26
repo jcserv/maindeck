@@ -3,10 +3,59 @@ import { join } from "node:path";
 import { defineConfig, globalIgnores } from "eslint/config";
 import nextVitals from "eslint-config-next/core-web-vitals";
 import nextTs from "eslint-config-next/typescript";
+import boundaries from "eslint-plugin-boundaries";
 import importPlugin from "eslint-plugin-import";
 
 const fromRoot = (path) => join(import.meta.dirname, path);
 const appRequire = createRequire(fromRoot("apps/maindeck/package.json"));
+
+const libShellRoles = [
+  { path: "**/*queries.ts", importsPrismaClient: true },
+  { path: "**/repo.ts", importsPrismaClient: true },
+  { path: "**/*-repo.ts", importsPrismaClient: true },
+  { path: "**/service.ts" },
+  { path: "**/*-service.ts" },
+];
+
+const libShellNamed = [
+  { path: "auth/auth.ts", importsPrismaClient: true },
+  { path: "auth/deck-access.ts" },
+  { path: "auth/session.ts" },
+  { path: "card/first-printing.ts" },
+  { path: "deck/cache-tags.ts" },
+  { path: "deck/card/editor-actions.ts" },
+  { path: "deck/category/registry.ts" },
+  { path: "deck/compare/external-fetch.ts" },
+  { path: "deck/external/archidekt.ts" },
+  { path: "deck/external/index.ts" },
+  { path: "deck/external/moxfield.ts" },
+  { path: "deck/external/url.ts" },
+  { path: "deck/io/card-resolver.ts" },
+  { path: "deck/io/intake.ts" },
+  { path: "deck/io/printing-resolver.ts" },
+  { path: "deck/io/resolve.ts" },
+  { path: "deck/manabase/candidates.ts", importsPrismaClient: true },
+  { path: "deck/mutation/apply.ts" },
+  { path: "deck/mutation/index.ts" },
+  { path: "deck/mutation/revision.ts" },
+  { path: "deck/mutation/runner.ts" },
+  { path: "deck/mutation/snapshot.ts" },
+  { path: "deck/wishlist-deck.ts" },
+  { path: "search/card-search.ts", importsPrismaClient: true },
+  { path: "search/commander-suggestions.ts" },
+  { path: "staging/index.ts" },
+  { path: "user/feed.ts", importsPrismaClient: true },
+];
+
+const libShellModules = [...libShellRoles, ...libShellNamed];
+const toLibGlobs = (modules) =>
+  modules.map(({ path }) => `packages/lib/src/${path}`);
+const libShellGlobs = toLibGlobs(libShellModules);
+const prismaClientImporterGlobs = toLibGlobs(
+  libShellModules.filter(({ importsPrismaClient }) => importsPrismaClient),
+);
+
+const testGlobs = ["**/*.test.ts", "**/*.test.tsx", "**/__tests__/**"];
 
 const eslintConfig = defineConfig([
   ...nextVitals,
@@ -101,18 +150,7 @@ const eslintConfig = defineConfig([
   },
   {
     files: ["apps/maindeck/**/*.{ts,tsx}", "packages/lib/src/**/*.{ts,tsx}"],
-    ignores: [
-      "packages/lib/src/**/*queries.ts",
-      "packages/lib/src/**/repo.ts",
-      "packages/lib/src/**/*-repo.ts",
-      "**/*.test.ts",
-      "**/*.test.tsx",
-      "**/__tests__/**",
-      "packages/lib/src/auth/auth.ts",
-      "packages/lib/src/search/card-search.ts",
-      "packages/lib/src/deck/manabase/candidates.ts",
-      "packages/lib/src/user/feed.ts",
-    ],
+    ignores: [...prismaClientImporterGlobs, ...testGlobs],
     rules: {
       "@typescript-eslint/no-restricted-imports": [
         "error",
@@ -123,6 +161,55 @@ const eslintConfig = defineConfig([
             message:
               "Only *queries.ts and repository modules (repo.ts, *-repo.ts) in packages/lib may import the Prisma client. See docs/adr/0003-repository-and-service-function-modules.md.",
           })),
+        },
+      ],
+    },
+  },
+  {
+    files: ["packages/lib/src/**/*.{ts,tsx}"],
+    ignores: [...libShellGlobs, ...testGlobs],
+    plugins: { boundaries },
+    settings: {
+      "boundaries/root-path": import.meta.dirname,
+      "boundaries/files": [
+        { pattern: "packages/lib/src/**", category: "lib" },
+        { pattern: libShellGlobs, category: "lib-shell" },
+        { pattern: "packages/db/src/db.ts", category: "prisma-client" },
+        { pattern: "packages/clients/**", category: "service-client" },
+      ],
+    },
+    rules: {
+      "boundaries/dependencies": [
+        "error",
+        {
+          default: "allow",
+          checkAllOrigins: true,
+          policies: [
+            {
+              disallow: {
+                to: [
+                  {
+                    file: {
+                      categories: [
+                        "lib-shell",
+                        "prisma-client",
+                        "service-client",
+                      ],
+                    },
+                  },
+                  {
+                    module: {
+                      origin: "external",
+                      source: ["next", "server-only"],
+                    },
+                  },
+                ],
+                dependency: { kind: "value" },
+              },
+              message:
+                "Core modules in packages/lib may not import '{{dependency.source}}' at runtime: it is a shell module or performs IO. Use a type-only import, or see the shell lists in eslint.config.mjs.",
+            },
+          ],
         },
       ],
     },

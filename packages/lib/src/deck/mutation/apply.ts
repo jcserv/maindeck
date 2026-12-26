@@ -5,7 +5,7 @@ import {
   createDeckCardReturningId,
   deleteDeckCard,
   updateDeckCard,
-} from "@maindeck/lib/deck/card-repo";
+} from "@maindeck/lib/deck/card/repo";
 import {
   createCategoryLinks,
   deleteCategoryLinks,

@@ -16,9 +16,9 @@ import {
   findDeckCardsWithPrintings,
   updateDeckCard,
   updateDeckCardPrintings,
-} from "./card-repo";
-import { findCategoryNames } from "./category/repo";
-import { applyChanges } from "./mutation/index";
+} from "./repo";
+import { findCategoryNames } from "../category/repo";
+import { applyChanges } from "../mutation/index";
 
 export async function applyBulkCardAction(
   deckId: string,

@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { Zone } from "@maindeck/db/generated/prisma/enums";
-import type { BulkChange } from "@maindeck/lib/deck/editor-actions";
+import type { BulkChange } from "@maindeck/lib/deck/card/editor-actions";
 import type { ExistingDeckCard } from "@maindeck/lib/deck/mutation/diff";
 import { logWarn } from "@maindeck/utils/telemetry";
 

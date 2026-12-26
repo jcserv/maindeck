@@ -1,7 +1,7 @@
 import "server-only";
 
 import { withTransaction, type DbClient } from "@maindeck/lib/db/repo";
-import { findDeckCardsForReplace } from "@maindeck/lib/deck/card-repo";
+import { findDeckCardsForReplace } from "@maindeck/lib/deck/card/repo";
 import { ensureDeckCategories } from "@maindeck/lib/deck/category/registry";
 import {
   applyChanges,

@@ -19,7 +19,7 @@ import {
   filterPrintings,
   isExactSingleSetMatch,
   type SetOption,
-} from "@maindeck/lib/deck/printing-filter";
+} from "@maindeck/lib/deck/card/printing-filter";
 
 interface PrintingCarouselProps {
   printings: ClientPrinting[];

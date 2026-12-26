@@ -1,7 +1,7 @@
 import "server-only";
 import { DeckKind, Visibility } from "@maindeck/db/generated/prisma/enums";
 import { withTransaction } from "@maindeck/lib/db/repo";
-import { findDistinctDeckCardIds } from "../card-repo";
+import { findDistinctDeckCardIds } from "../card/repo";
 import { ensureDeckCategories } from "../category/registry";
 import { applyChanges } from "../mutation/index";
 import { planPackageApply, type PackageCard } from "./apply-plan";

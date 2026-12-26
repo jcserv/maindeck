@@ -21,7 +21,7 @@ import {
   planBulkCardAction,
   toZoneAction,
   type BulkCardAction,
-} from "@maindeck/lib/deck/bulk-actions";
+} from "@maindeck/lib/deck/card/bulk-actions";
 import type { DeckCard, ZoneAction } from "@maindeck/lib/deck/zone-view";
 import { cn } from "@/components/cn";
 import { toTitleCase } from "@maindeck/utils/text";

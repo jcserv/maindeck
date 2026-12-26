@@ -2,11 +2,11 @@
 
 import { normalizeCategory } from "@maindeck/lib/deck/constants";
 import { runOwnerDeckMutation } from "@maindeck/lib/deck/mutation/index";
-import { applyBulkCardAction as applyBulkAction } from "@maindeck/lib/deck/card-service";
+import { applyBulkCardAction as applyBulkAction } from "@maindeck/lib/deck/card/service";
 import {
   type BulkCardAction,
   type BulkSelectionTarget,
-} from "@maindeck/lib/deck/bulk-actions";
+} from "@maindeck/lib/deck/card/bulk-actions";
 
 function normalizeAction(action: BulkCardAction): BulkCardAction {
   switch (action.kind) {

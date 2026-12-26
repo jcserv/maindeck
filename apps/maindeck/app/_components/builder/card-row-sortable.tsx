@@ -26,7 +26,7 @@ import { cn } from "@/components/cn";
 import {
   updateCardQuantity,
   removeCardFromDeck,
-} from "@maindeck/lib/deck/editor-actions";
+} from "@maindeck/lib/deck/card/editor-actions";
 import { moveCardTo, setCardCategories } from "@/app/_actions/deck/categories";
 import type { Zone } from "@maindeck/db/generated/prisma/enums";
 

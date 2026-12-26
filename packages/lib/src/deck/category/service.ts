@@ -6,7 +6,7 @@ import {
   findDeckCardWithCategories,
   findDeckCardZone,
   findMainboardCardsForAutogen,
-} from "../card-repo";
+} from "../card/repo";
 import { classifyCard, type AutogenPreset } from "./autogen";
 import { ensureDeckCategories } from "./registry";
 import {

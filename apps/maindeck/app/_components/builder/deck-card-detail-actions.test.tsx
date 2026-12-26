@@ -24,7 +24,7 @@ vi.mock("@/app/_actions/deck/categories", () => ({
   setCardCategories: vi.fn(),
 }));
 
-vi.mock("@maindeck/lib/deck/editor-actions", () => ({
+vi.mock("@maindeck/lib/deck/card/editor-actions", () => ({
   updateCardQuantity: vi.fn(),
   removeCardFromDeck: vi.fn(),
 }));
@@ -37,7 +37,7 @@ import { DecklistDnd } from "@/app/_components/builder/decklist-dnd";
 import { DeckCardDetailActions } from "@/app/_components/builder/deck-card-detail-actions";
 import { DeckPreviewProvider } from "@/app/_components/deck/deck-preview-pane";
 import { moveCardTo, setCardCategories } from "@/app/_actions/deck/categories";
-import { removeCardFromDeck } from "@maindeck/lib/deck/editor-actions";
+import { removeCardFromDeck } from "@maindeck/lib/deck/card/editor-actions";
 
 const DECK_ID = "deck-1";
 const CATEGORIES = ["ramp", "removal"];

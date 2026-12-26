@@ -6,7 +6,7 @@ import userEvent from "@testing-library/user-event";
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }),
 }));
-vi.mock("@maindeck/lib/deck/editor-actions", () => ({ addCardToDeck: vi.fn() }));
+vi.mock("@maindeck/lib/deck/card/editor-actions", () => ({ addCardToDeck: vi.fn() }));
 vi.mock("@/app/_actions/deck/categories", () => ({ createCategory: vi.fn() }));
 
 import { DeckModeBar } from "./deck-mode-bar";

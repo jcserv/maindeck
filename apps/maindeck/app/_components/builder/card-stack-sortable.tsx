@@ -19,7 +19,7 @@ import {
 import {
   updateCardQuantity,
   removeCardFromDeck,
-} from "@maindeck/lib/deck/editor-actions";
+} from "@maindeck/lib/deck/card/editor-actions";
 import { setCardCategories } from "@/app/_actions/deck/categories";
 import { cn } from "@/components/cn";
 import type { DeckCard, ZoneAction } from "@maindeck/lib/deck/zone-view";

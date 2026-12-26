@@ -1,6 +1,6 @@
 "use server";
 
-import { updateDeckCardPrinting } from "@maindeck/lib/deck/card-service";
+import { updateDeckCardPrinting } from "@maindeck/lib/deck/card/service";
 import { runOwnerDeckMutation } from "@maindeck/lib/deck/mutation/index";
 
 /**

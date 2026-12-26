@@ -8,7 +8,7 @@ import { moveCardTo, setCardCategories } from "@/app/_actions/deck/categories";
 import {
   removeCardFromDeck,
   updateCardQuantity,
-} from "@maindeck/lib/deck/editor-actions";
+} from "@maindeck/lib/deck/card/editor-actions";
 import type { ZoneAction } from "@maindeck/lib/deck/zone-view";
 import type { Zone } from "@maindeck/db/generated/prisma/client";
 

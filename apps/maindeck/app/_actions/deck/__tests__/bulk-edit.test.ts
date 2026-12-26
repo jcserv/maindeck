@@ -35,7 +35,7 @@ vi.mock("@maindeck/lib/deck/mutation/index", async () => {
 
 import { requireSession } from "@maindeck/lib/auth/session";
 import { prisma } from "@maindeck/db";
-import { type BulkChange } from "@maindeck/lib/deck/editor-actions";
+import { type BulkChange } from "@maindeck/lib/deck/card/editor-actions";
 import { applyChanges } from "@maindeck/lib/deck/mutation/index";
 import { diffDeck, type ExistingDeckCard } from "@maindeck/lib/deck/mutation/diff";
 import { bulkReplaceDeck } from "../bulk-edit";

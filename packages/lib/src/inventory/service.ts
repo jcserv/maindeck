@@ -7,7 +7,7 @@ import {
   createDeckCard,
   deletePinnedDeckCards,
   findPinnedDeckCard,
-} from "@maindeck/lib/deck/card-repo";
+} from "@maindeck/lib/deck/card/repo";
 import {
   findLastCategoryOrder,
   upsertCategory,

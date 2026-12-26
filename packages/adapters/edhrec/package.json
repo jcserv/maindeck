@@ -12,5 +12,8 @@
   },
   "dependencies": {
     "server-only": "^0.0.1"
+  },
+  "devDependencies": {
+    "@maindeck/testutils": "workspace:*"
   }
 }

@@ -1,18 +1,14 @@
-import { resolve } from "node:path";
+import { serverOnlyAlias, setupFile } from "@maindeck/testutils/vitest";
 import { defineProject } from "vitest/config";
-
-const repoRoot = resolve(import.meta.dirname, "../..");
 
 export default defineProject({
   resolve: {
-    alias: {
-      "server-only": resolve(repoRoot, "test/stubs/server-only.ts"),
-    },
+    alias: serverOnlyAlias,
   },
   test: {
     name: "utils",
     environment: "node",
-    setupFiles: [resolve(repoRoot, "test/setup.ts")],
+    setupFiles: [setupFile],
     include: ["src/**/*.test.ts"],
   },
 });

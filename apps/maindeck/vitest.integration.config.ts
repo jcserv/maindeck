@@ -1,4 +1,5 @@
 import { resolve } from "node:path";
+import { serverOnlyAlias, setupFile } from "@maindeck/testutils/vitest";
 import { defineConfig } from "vitest/config";
 import { workflow } from "@workflow/vitest";
 
@@ -30,13 +31,13 @@ export default defineConfig({
   resolve: {
     alias: {
       "@": resolve(__dirname, "./"),
-      "server-only": resolve(__dirname, "../../test/stubs/server-only.ts"),
+      ...serverOnlyAlias,
     },
   },
   test: {
     name: "integration",
     environment: "node",
-    setupFiles: ["../../test/setup.ts"],
+    setupFiles: [setupFile],
     include: ["workflows/**/*.integration.test.ts"],
     // Workflows take longer than typical unit tests — give the runtime room
     // to do retries, replays, and event-log polling.

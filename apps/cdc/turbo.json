@@ -7,7 +7,6 @@
         "$TURBO_DEFAULT$",
         "$TURBO_ROOT$/tsconfig.base.json",
         "$TURBO_ROOT$/vitest.config.ts",
-        "$TURBO_ROOT$/test/**",
         "$TURBO_ROOT$/packages/db/prisma/migrations/**"
       ]
     }

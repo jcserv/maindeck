@@ -1,10 +1,12 @@
 "use server";
 
-import { prisma } from "@maindeck/db";
 import { requireSession } from "@maindeck/lib/auth/session";
 import { withActionLogging } from "@maindeck/utils/telemetry";
-import { Visibility } from "@maindeck/db/generated/prisma/enums";
 import { invalidateTags, savedDecksTag } from "@maindeck/lib/deck/cache-tags";
+import {
+  saveDeck as saveDeckForUser,
+  unsaveDeck as unsaveDeckForUser,
+} from "@maindeck/lib/deck/engagement-service";
 
 /**
  * Save a Deck into the visitor's private bookmarks list.
@@ -19,22 +21,7 @@ export const saveDeck = withActionLogging(
   async (deckId: string): Promise<void> => {
     const session = await requireSession();
 
-    const deck = await prisma.deck.findUnique({
-      where: { id: deckId },
-      select: { userId: true, visibility: true },
-    });
-    if (!deck) {
-      throw new Error("Deck not found");
-    }
-    const isOwner = deck.userId === session.userId;
-    if (deck.visibility === Visibility.PRIVATE && !isOwner) {
-      throw new Error("Not authorized to save this deck");
-    }
-
-    await prisma.savedDeck.createMany({
-      data: [{ userId: session.userId, deckId }],
-      skipDuplicates: true,
-    });
+    await saveDeckForUser(session.userId, deckId);
 
     invalidateTags([savedDecksTag(session.userId)]);
   },
@@ -49,9 +36,7 @@ export const unsaveDeck = withActionLogging(
   async (deckId: string): Promise<void> => {
     const session = await requireSession();
 
-    await prisma.savedDeck.deleteMany({
-      where: { userId: session.userId, deckId },
-    });
+    await unsaveDeckForUser(session.userId, deckId);
 
     invalidateTags([savedDecksTag(session.userId)]);
   },

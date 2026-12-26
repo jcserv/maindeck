@@ -4,7 +4,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { updateTag } from "next/cache";
 import { auth } from "@maindeck/lib/auth/auth";
-import { prisma } from "@maindeck/db";
+import { deleteUser, updateUser } from "@maindeck/lib/user/repo";
 import { withActionLogging, logWarn } from "@maindeck/utils/telemetry";
 import {
   tryParseAuthForm,
@@ -232,10 +232,7 @@ export const changeUsername = withActionLogging(
         );
         const session = await requireSession();
         try {
-          await prisma.user.update({
-            where: { id: session.userId },
-            data: { username: input.username },
-          });
+          await updateUser(session.userId, { username: input.username });
           updateTag("session");
           return { ok: true };
         } catch (dbErr) {
@@ -315,9 +312,8 @@ export const updateDateOfBirth = withActionLogging(
           "updateUser rejected dateOfBirth field; falling back to Prisma",
         );
         const session = await requireSession();
-        await prisma.user.update({
-          where: { id: session.userId },
-          data: { dateOfBirth: input.dateOfBirth },
+        await updateUser(session.userId, {
+          dateOfBirth: input.dateOfBirth,
         });
         updateTag("session");
         return { ok: true };
@@ -334,7 +330,7 @@ export const deleteAccount = withActionLogging(
     const session = await requireSession();
 
     try {
-      await prisma.user.delete({ where: { id: session.userId } });
+      await deleteUser(session.userId);
     } catch {
       throw new Error(GENERIC_ERROR);
     }

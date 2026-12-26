@@ -10,8 +10,7 @@ import { isDeckSavedByUser } from "@maindeck/lib/deck/saved-queries";
 import { getViewerHoldingsForDeck } from "@maindeck/lib/inventory/queries";
 import { getSession } from "@maindeck/lib/auth/session";
 import { canCollaborateOnDeck } from "@maindeck/lib/auth/deck-access";
-import { prisma } from "@maindeck/db";
-import { ProposalStatus } from "@maindeck/db/generated/prisma/enums";
+import { countPendingProposals } from "@maindeck/lib/deck/proposal-repo";
 import {
   NOT_FOUND_METADATA,
   buildDeckJsonLd,
@@ -157,9 +156,7 @@ async function DeckContent({
     canLike ? hasViewerLikedDeck(deck.id, session?.userId) : false,
     session ? getViewerHoldingsForDeck(deck.id, session.userId) : [],
     isOwner
-      ? prisma.deckProposal.count({
-          where: { deckId: deck.id, status: ProposalStatus.PENDING },
-        })
+      ? countPendingProposals(deck.id)
       : 0,
     isOwner ? false : canCollaborateOnDeck(deck, session?.userId),
   ]);

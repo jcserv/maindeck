@@ -1,6 +1,7 @@
 import "server-only";
-import { prisma } from "@maindeck/db";
-import type { Prisma } from "@maindeck/db/generated/prisma/client";
+import { findCardLegalityMeta } from "@maindeck/lib/card/repo";
+import type { DbClient } from "@maindeck/lib/db/repo";
+import { findDeckForSnapshot } from "@maindeck/lib/deck/repo";
 import type { Legalities } from "@maindeck/lib/card/types-meta";
 import type {
   DeckSnapshot,
@@ -23,42 +24,9 @@ type CardMetaRow = {
 export async function loadSnapshotForDeck(
   deckId: string,
   changes: readonly PlannedChange[] = [],
-  tx?: Prisma.TransactionClient,
+  tx?: DbClient,
 ): Promise<DeckSnapshot> {
-  const client = tx ?? prisma;
-  const deck = await client.deck.findUnique({
-    where: { id: deckId },
-    select: {
-      id: true,
-      format: true,
-      cards: {
-        // Deterministic row order so merge-target selection and revision
-        // deltas don't depend on Postgres heap order.
-        orderBy: { id: "asc" },
-        select: {
-          id: true,
-          cardId: true,
-          quantity: true,
-          zone: true,
-          printingId: true,
-          isFoil: true,
-          categoryLinks: {
-            select: { deckCategory: { select: { name: true } } },
-            orderBy: { position: "asc" },
-          },
-          card: {
-            select: {
-              name: true,
-              typeLine: true,
-              colorIdentity: true,
-              legalities: true,
-            },
-          },
-        },
-      },
-      categories: { select: { name: true } },
-    },
-  });
+  const deck = await findDeckForSnapshot(deckId, tx);
 
   if (!deck) {
     throw new Error("Deck not found");
@@ -72,16 +40,10 @@ export async function loadSnapshotForDeck(
 
   let extraMeta: CardMetaRow[] = [];
   if (newCardIds.size > 0) {
-    extraMeta = (await client.card.findMany({
-      where: { id: { in: [...newCardIds] } },
-      select: {
-        id: true,
-        name: true,
-        typeLine: true,
-        colorIdentity: true,
-        legalities: true,
-      },
-    })) as CardMetaRow[];
+    extraMeta = (await findCardLegalityMeta(
+      [...newCardIds],
+      tx,
+    )) as CardMetaRow[];
   }
 
   const cardMeta = buildCardMeta(

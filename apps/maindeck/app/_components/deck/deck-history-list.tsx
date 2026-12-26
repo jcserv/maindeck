@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { revertDeckRevision } from "@/app/_actions/deck/revisions";
-import type { RevisionView } from "@/app/_actions/deck/revisions";
+import type { RevisionView } from "@maindeck/lib/deck/revision-service";
 import { RevisionDiff } from "@/app/_components/deck/revision-diff";
 
 interface DeckHistoryListProps {

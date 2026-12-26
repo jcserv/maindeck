@@ -1,4 +1,7 @@
-import { prisma } from "@maindeck/db";
+import {
+  findCardsByNamePrefix,
+  findCardsByNamesInsensitive,
+} from "@maindeck/lib/card/repo";
 import { runWithConcurrency } from "@maindeck/utils/concurrency";
 import type { ParsedCard } from "./parse";
 
@@ -72,10 +75,7 @@ export async function resolveCardNames(
 ): Promise<CardResolution[]> {
   const names = [...new Set(parsed.map((c) => c.name))];
 
-  const exactMatches = await prisma.card.findMany({
-    where: { name: { in: names, mode: "insensitive" } },
-    select: { id: true, name: true },
-  });
+  const exactMatches = await findCardsByNamesInsensitive(names);
 
   const exactByLower = new Map<string, { id: number; name: string }>();
   for (const card of exactMatches) {
@@ -90,16 +90,7 @@ export async function resolveCardNames(
       unresolved,
       FUZZY_CONCURRENCY,
       (name) =>
-        prisma.card.findMany({
-          where: {
-            name: {
-              startsWith: name.slice(0, FUZZY_PREFIX_LEN),
-              mode: "insensitive",
-            },
-          },
-          select: { id: true, name: true },
-          take: FUZZY_TAKE,
-        }),
+        findCardsByNamePrefix(name.slice(0, FUZZY_PREFIX_LEN), FUZZY_TAKE),
     );
 
     for (let i = 0; i < unresolved.length; i++) {

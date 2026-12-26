@@ -199,6 +199,39 @@ describe("scryfallIngestWorkflow", () => {
     );
   });
 
+  it("runs at most 4 batches at once and lets a window settle before failing", async () => {
+    mockedFetch.mockResolvedValue({
+      downloadUri: "https://d.example/file.jsonl.gz",
+      updatedAt: "2026-02-02T00:00:00Z",
+    });
+    mockedGetCheckpoint.mockResolvedValue("2026-01-01T00:00:00Z");
+    mockedDownload.mockResolvedValue({ totalBatches: 9, filterSkipped: 0 });
+
+    let inFlight = 0;
+    let peak = 0;
+    let settledBeforeRelease = 0;
+    mockedUpsert.mockImplementation(async (_runId, index) => {
+      inFlight += 1;
+      peak = Math.max(peak, inFlight);
+      await new Promise((resolve) => setTimeout(resolve, index === 4 ? 1 : 10));
+      inFlight -= 1;
+      settledBeforeRelease += 1;
+      if (index === 4) throw new Error("batch 4 failed");
+      return emptyBatchStats();
+    });
+    let settledAtRelease = -1;
+    mockedReleaseLock.mockImplementation(async () => {
+      settledAtRelease = settledBeforeRelease;
+    });
+
+    await expect(scryfallIngestWorkflow()).rejects.toThrow("batch 4 failed");
+
+    expect(peak).toBe(4);
+    expect(settledAtRelease).toBe(8);
+    expect(mockedUpsert).toHaveBeenCalledTimes(8);
+    expect(mockedCommit).not.toHaveBeenCalled();
+  });
+
   it("skips when another run holds the ingest lock", async () => {
     mockedFetch.mockResolvedValue({
       downloadUri: "https://d.example/file.jsonl.gz",

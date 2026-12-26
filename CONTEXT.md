@@ -103,7 +103,7 @@ The last `updatedAt` successfully ingested for a given source (`IngestCheckpoint
 The pluggable batch store between Scryfall download and Postgres upsert (local FS in dev, Vercel Blob in prod, S3 as an option). The interface is `BatchStorage` (`writeBatch`/`readBatch`/`cleanup`).
 
 **Batch**:
-A 500-card chunk written during download and read back during upsert. Batches are addressed by `(runId, index)`.
+A 2000-card chunk written during download and read back during upsert. Batches are addressed by `(runId, index)`.
 
 **Diff**:
 The split of a **Batch** into insert / update / unchanged buckets, keyed by Scryfall `version` hash. Drives the `cardsInserted` / `cardsUpdated` / `cardsUnchanged` stats.

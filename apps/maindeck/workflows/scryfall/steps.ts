@@ -42,7 +42,9 @@ export {
   writeCheckpoint,
 } from "@/workflows/_shared/checkpoint";
 
-const BATCH = 500;
+const BATCH = 2000;
+const STAGE_WRITE_CONCURRENCY = 8;
+const WRITE_CHUNK = 500;
 
 export const SCRYFALL_SOURCE = "scryfall:default_cards";
 
@@ -102,6 +104,22 @@ export async function downloadAndStage(
   let batchIndex = 0;
   let filterSkipped = 0;
 
+  const inFlight = new Set<Promise<void>>();
+  let writeFailure: { error: unknown } | undefined;
+  const stageBatch = async (items: ScryfallCard[]): Promise<void> => {
+    const write: Promise<void> = storage
+      .writeBatch(runId, batchIndex++, items)
+      .catch((error: unknown) => {
+        writeFailure ??= { error };
+      })
+      .finally(() => {
+        inFlight.delete(write);
+      });
+    inFlight.add(write);
+    if (inFlight.size >= STAGE_WRITE_CONCURRENCY) await Promise.race(inFlight);
+    if (writeFailure) throw writeFailure.error;
+  };
+
   for await (const value of values) {
     const parsed = parseScryfallCard(value);
     if (!parsed || !filterCard(parsed)) {
@@ -110,13 +128,15 @@ export async function downloadAndStage(
     }
     batch.push(parsed);
     if (batch.length >= BATCH) {
-      await storage.writeBatch(runId, batchIndex++, batch);
+      await stageBatch(batch);
       batch = [];
     }
   }
   if (batch.length > 0) {
-    await storage.writeBatch(runId, batchIndex++, batch);
+    await stageBatch(batch);
   }
+  await Promise.all(inFlight);
+  if (writeFailure) throw writeFailure.error;
 
   return { totalBatches: batchIndex, filterSkipped };
 }
@@ -268,6 +288,15 @@ export async function ingestCollectorPrintings(): Promise<PrintingStats> {
   return stats;
 }
 
+function compareText(a: string, b: string): number {
+  if (a < b) return -1;
+  return a > b ? 1 : 0;
+}
+
+function sortByName<T extends { name: string }>(rows: readonly T[]): T[] {
+  return [...rows].sort((a, b) => compareText(a.name, b.name));
+}
+
 async function loadExistingCards(
   cardByName: Map<string, CardCreateData>,
 ) {
@@ -302,34 +331,46 @@ async function applyCardWrites(
   }
 
   if (diff.toInsert.length > 0) {
-    // skipDuplicates handles concurrent ingest workflows racing on the same
-    // names/slugs. createManyAndReturn does not support skipDuplicates on
-    // Postgres, so we re-fetch IDs by name after the insert.
+    // skipDuplicates lets a concurrent batch win a race on a card name: the
+    // re-fetch below picks up the row it committed. A card that loses a race
+    // on its slug is skipped with no row under its name, so the missing check
+    // below throws and the step retry re-diffs. createManyAndReturn does not
+    // support skipDuplicates on Postgres, so we re-fetch IDs by name after
+    // the insert.
     //
     // Stats credit `diff.toInsert.length` (pre-DB), not `createMany.count`.
     // On a step retry, rows already exist and `count` collapses to 0,
     // under-reporting inserts; the diff-size is the stable input the workflow
     // event log will memoize. See `node_modules/workflow/docs/foundations/idempotency.mdx`.
-    await prisma.card.createMany({
-      data: diff.toInsert,
-      skipDuplicates: true,
-    });
-    stats.cardsInserted += diff.toInsert.length;
-    const insertedNames = diff.toInsert.map((c) => c.name);
+    const toInsert = sortByName(diff.toInsert);
+    for (let i = 0; i < toInsert.length; i += WRITE_CHUNK) {
+      await prisma.card.createMany({
+        data: toInsert.slice(i, i + WRITE_CHUNK),
+        skipDuplicates: true,
+      });
+    }
+    stats.cardsInserted += toInsert.length;
+    const insertedNames = toInsert.map((c) => c.name);
     const rows = await prisma.card.findMany({
       where: { name: { in: insertedNames } },
       select: { id: true, name: true },
     });
     for (const row of rows) idByName.set(row.name, row.id);
+    const missing = insertedNames.filter((name) => !idByName.has(name));
+    if (missing.length > 0) {
+      throw new Error(
+        `card insert skipped ${missing.length} row(s) on a unique conflict with a concurrent batch (e.g. "${missing[0]}"); retrying re-diffs against the committed rows`,
+      );
+    }
   }
 
   if (diff.toUpdate.length > 0) {
     // Single bulk upsert per chunk; $executeRaw is auto-committed (one
     // statement needs no transaction). WHERE skips no-op writes that would
     // still bump updated_at and burn WAL.
-    const UPSERT_CHUNK = 500;
-    for (let i = 0; i < diff.toUpdate.length; i += UPSERT_CHUNK) {
-      const chunk = diff.toUpdate.slice(i, i + UPSERT_CHUNK);
+    const toUpdate = sortByName(diff.toUpdate);
+    for (let i = 0; i < toUpdate.length; i += WRITE_CHUNK) {
+      const chunk = toUpdate.slice(i, i + WRITE_CHUNK);
       const rows = chunk.map(
         (c) =>
           Prisma.sql`(${c.name}, ${c.nameSlug}, ${c.mainType}::"CardType",
@@ -413,17 +454,18 @@ async function applyPrintingWrites(
     // skipDuplicates lets parallel ingest workflows race on the same
     // scryfallId without one crashing the batch. Stats credit the pre-DB diff
     // size for the same reason as Cards above (idempotent under retry).
-    await prisma.printing.createMany({
-      data: diff.toInsert,
-      skipDuplicates: true,
-    });
+    for (let i = 0; i < diff.toInsert.length; i += WRITE_CHUNK) {
+      await prisma.printing.createMany({
+        data: diff.toInsert.slice(i, i + WRITE_CHUNK),
+        skipDuplicates: true,
+      });
+    }
     stats.printingsInserted += diff.toInsert.length;
   }
 
   if (diff.toUpdate.length > 0) {
-    const UPSERT_CHUNK = 500;
-    for (let i = 0; i < diff.toUpdate.length; i += UPSERT_CHUNK) {
-      const chunk = diff.toUpdate.slice(i, i + UPSERT_CHUNK);
+    for (let i = 0; i < diff.toUpdate.length; i += WRITE_CHUNK) {
+      const chunk = diff.toUpdate.slice(i, i + WRITE_CHUNK);
       const rows = chunk.map(
         (p) =>
           Prisma.sql`(${p.cardId}, ${p.scryfallId}, ${p.setCode}, ${p.setName},
@@ -496,11 +538,13 @@ async function upsertTokens(
     ...new Map(
       tokenRows.map((r) => [`${r.cardId} ${r.tokenScryfallId}`, r]),
     ).values(),
-  ];
+  ].sort(
+    (a, b) =>
+      a.cardId - b.cardId || compareText(a.tokenScryfallId, b.tokenScryfallId),
+  );
 
-  const UPSERT_CHUNK = 500;
-  for (let i = 0; i < dedupedRows.length; i += UPSERT_CHUNK) {
-    const chunk = dedupedRows.slice(i, i + UPSERT_CHUNK);
+  for (let i = 0; i < dedupedRows.length; i += WRITE_CHUNK) {
+    const chunk = dedupedRows.slice(i, i + WRITE_CHUNK);
     const rows = chunk.map(
       (r) =>
         Prisma.sql`(${r.cardId}, ${r.tokenName}, ${r.tokenScryfallId})`,
@@ -510,6 +554,7 @@ async function upsertTokens(
       VALUES ${Prisma.join(rows)}
       ON CONFLICT (card_id, token_scryfall_id) DO UPDATE SET
         token_name = EXCLUDED.token_name
+      WHERE card_tokens.token_name IS DISTINCT FROM EXCLUDED.token_name
     `;
   }
 }

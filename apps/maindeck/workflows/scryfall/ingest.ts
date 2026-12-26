@@ -14,6 +14,8 @@ import {
   upsertBatch,
 } from "./steps";
 
+const UPSERT_CONCURRENCY = 4;
+
 export async function scryfallIngestWorkflow() {
   "use workflow";
   const manifest = await fetchBulkManifest();
@@ -60,16 +62,25 @@ export async function scryfallIngestWorkflow() {
       skipped: result.filterSkipped,
     };
 
-    for (let i = 0; i < totalBatches; i++) {
-      const batchStats = await upsertBatch(workflowRunId, i, totalBatches);
-      stats.cardsInserted += batchStats.cardsInserted;
-      stats.cardsUpdated += batchStats.cardsUpdated;
-      stats.cardsUnchanged += batchStats.cardsUnchanged;
-      stats.printingsInserted += batchStats.printingsInserted;
-      stats.printingsUpdated += batchStats.printingsUpdated;
-      stats.printingsUnchanged += batchStats.printingsUnchanged;
-      stats.printingsFailed += batchStats.printingsFailed;
-      stats.skipped += batchStats.skipped;
+    for (let start = 0; start < totalBatches; start += UPSERT_CONCURRENCY) {
+      const size = Math.min(UPSERT_CONCURRENCY, totalBatches - start);
+      const settled = await Promise.allSettled(
+        Array.from({ length: size }, (_, offset) =>
+          upsertBatch(workflowRunId, start + offset, totalBatches),
+        ),
+      );
+      for (const result of settled) {
+        if (result.status === "rejected") throw result.reason;
+        const batchStats = result.value;
+        stats.cardsInserted += batchStats.cardsInserted;
+        stats.cardsUpdated += batchStats.cardsUpdated;
+        stats.cardsUnchanged += batchStats.cardsUnchanged;
+        stats.printingsInserted += batchStats.printingsInserted;
+        stats.printingsUpdated += batchStats.printingsUpdated;
+        stats.printingsUnchanged += batchStats.printingsUnchanged;
+        stats.printingsFailed += batchStats.printingsFailed;
+        stats.skipped += batchStats.skipped;
+      }
     }
 
     // Enrich with curated Japanese collector printings via the search API.

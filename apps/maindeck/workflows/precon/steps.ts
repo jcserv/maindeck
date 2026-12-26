@@ -117,7 +117,7 @@ export async function downloadAndStagePrecons(
   type FetchResult =
     | { ok: true; batch: PreconDeckBatch }
     | { ok: false; code: string; skipped: SkipDetail }
-    | { ok: false; code: string; err: unknown };
+    | { ok: false; code: string; fileName: string; err: unknown };
 
   const results = await runWithConcurrency<MtgjsonDeckIndexEntry, FetchResult>(
     deckIndex,
@@ -157,7 +157,7 @@ export async function downloadAndStagePrecons(
           },
         };
       } catch (err) {
-        return { ok: false, code: entry.code, err };
+        return { ok: false, code: entry.code, fileName: entry.fileName, err };
       }
     },
   );
@@ -173,7 +173,7 @@ export async function downloadAndStagePrecons(
     } else {
       failedFetches += 1;
       logWarn(
-        { source: "precon.steps", runId, deckCode: r.code },
+        { source: "precon.steps", runId, deckCode: r.code, fileName: r.fileName },
         "mtgjson deck fetch failed",
         r.err,
       );
@@ -407,7 +407,7 @@ async function upsertPreconDeck(
       userId: WOTC_USER_ID,
       name: input.name,
       format: mapMtgjsonTypeToFormat(input.type),
-      visibility: Visibility.PUBLIC,
+      visibility: Visibility.PRIVATE,
       ...externalKey,
       externalVersion: input.contentHash,
       releasedAt,
@@ -443,6 +443,12 @@ async function upsertPreconDeck(
     return { kind: "failed", unmatched: result.unmatchedNames.length };
   }
 
+  if (deck.visibility !== Visibility.PUBLIC) {
+    await prisma.deck.update({
+      where: { id: deck.id },
+      data: { visibility: Visibility.PUBLIC },
+    });
+  }
   await markFailureResolved(input.fileName);
   return existing ? { kind: "updated" } : { kind: "inserted" };
 }
@@ -522,7 +528,12 @@ export async function upsertPreconBatch(
     } catch (err) {
       stats.decksFailed += 1;
       logWarn(
-        { source: "precon.steps", runId, deckCode: deck.code },
+        {
+          source: "precon.steps",
+          runId,
+          deckCode: deck.code,
+          fileName: deck.fileName,
+        },
         "precon upsert failed",
         err,
       );
@@ -539,7 +550,12 @@ export async function upsertPreconBatch(
         });
       } catch (rollbackErr) {
         logWarn(
-          { source: "precon.steps", runId, deckCode: deck.code },
+          {
+            source: "precon.steps",
+            runId,
+            deckCode: deck.code,
+            fileName: deck.fileName,
+          },
           "precon externalVersion rollback failed",
           rollbackErr,
         );
@@ -554,7 +570,12 @@ export async function upsertPreconBatch(
         });
       } catch (recordErr) {
         logWarn(
-          { source: "precon.steps", runId, deckCode: deck.code },
+          {
+            source: "precon.steps",
+            runId,
+            deckCode: deck.code,
+            fileName: deck.fileName,
+          },
           "precon failure record write failed",
           recordErr,
         );

@@ -103,7 +103,10 @@ beforeEach(() => {
   mockedGetStorage.mockReturnValue(storage as never);
 
   mockedPrisma.deck.findMany.mockResolvedValue([] as never);
-  mockedPrisma.deck.upsert.mockResolvedValue({ id: "deck-1" } as never);
+  mockedPrisma.deck.upsert.mockResolvedValue({
+    id: "deck-1",
+    visibility: "PRIVATE",
+  } as never);
   mockedPrisma.deck.update.mockResolvedValue({} as never);
   mockedPrisma.deck.updateMany.mockResolvedValue({ count: 0 } as never);
   mockedPrisma.ingestDeckFailure.upsert.mockResolvedValue({} as never);
@@ -418,6 +421,107 @@ describe("upsertPreconBatch", () => {
     expect(mockedPrisma.deck.upsert).toHaveBeenCalledTimes(1);
   });
 
+  it("counts an adopted legacy row with a different hash as updated and upserts it by file name", async () => {
+    storage.readBatch.mockResolvedValueOnce([
+      makeBatchEntry({ fileName: "TestPrecon_TST", code: "TST", contentHash: "hash-NEW" }),
+    ]);
+    mockedPrisma.deck.findMany.mockResolvedValueOnce([
+      {
+        id: "legacy-tst",
+        externalId: "TST",
+        name: "Test Precon",
+        externalVersion: "hash-OLD",
+        releasedAt: null,
+      },
+    ] as never);
+    mockedPrisma.deck.updateMany.mockResolvedValueOnce({ count: 1 } as never);
+
+    const stats = await upsertPreconBatch("run1", 0);
+
+    expect(stats.decksUpdated).toBe(1);
+    expect(stats.decksInserted).toBe(0);
+    expect(mockedPrisma.deck.upsert).toHaveBeenCalledTimes(1);
+    expect(mockedPrisma.deck.upsert.mock.calls[0]?.[0]).toMatchObject({
+      where: {
+        externalSource_externalId: {
+          externalSource: "mtgjson",
+          externalId: "TestPrecon_TST",
+        },
+      },
+    });
+  });
+
+  it("creates a new deck PRIVATE and publishes it once intake succeeds", async () => {
+    storage.readBatch.mockResolvedValueOnce([makeBatchEntry()]);
+
+    await upsertPreconBatch("run1", 0);
+
+    expect(mockedPrisma.deck.upsert.mock.calls[0]?.[0]).toMatchObject({
+      create: { visibility: "PRIVATE" },
+    });
+    expect(mockedPrisma.deck.update).toHaveBeenCalledWith({
+      where: { id: "deck-1" },
+      data: { visibility: "PUBLIC" },
+    });
+  });
+
+  it("leaves a new deck PRIVATE when intake reports unmatched cards", async () => {
+    storage.readBatch.mockResolvedValueOnce([makeBatchEntry()]);
+    mockedIntake.mockResolvedValueOnce({
+      applied: 0,
+      added: 0,
+      removed: 0,
+      updated: 0,
+      unmatchedNames: ["Made-Up Card"],
+      warnings: [],
+    });
+
+    await upsertPreconBatch("run1", 0);
+
+    expect(mockedPrisma.deck.update).not.toHaveBeenCalledWith(
+      expect.objectContaining({ data: { visibility: "PUBLIC" } }),
+    );
+  });
+
+  it("does not rewrite visibility when an updated deck is already PUBLIC", async () => {
+    storage.readBatch.mockResolvedValueOnce([makeBatchEntry()]);
+    mockedPrisma.deck.upsert.mockResolvedValueOnce({
+      id: "deck-1",
+      visibility: "PUBLIC",
+    } as never);
+
+    await upsertPreconBatch("run1", 0);
+
+    expect(mockedPrisma.deck.update).not.toHaveBeenCalled();
+  });
+
+  it("processes at most 2 decks of a batch at once", async () => {
+    storage.readBatch.mockResolvedValueOnce(
+      Array.from({ length: 7 }, (_, i) => makeBatchEntry({ fileName: `D_${i}` })),
+    );
+    let inFlight = 0;
+    let peak = 0;
+    mockedIntake.mockImplementation(async () => {
+      inFlight += 1;
+      peak = Math.max(peak, inFlight);
+      await new Promise((resolve) => setTimeout(resolve, 2));
+      inFlight -= 1;
+      return {
+        applied: 2,
+        added: 2,
+        removed: 0,
+        updated: 0,
+        unmatchedNames: [],
+        warnings: [],
+      };
+    });
+
+    const stats = await upsertPreconBatch("run1", 0);
+
+    expect(stats.decksInserted).toBe(7);
+    expect(peak).toBe(2);
+  });
+
   it("backfills releasedAt on an unchanged deck when the prior row was missing it", async () => {
     storage.readBatch.mockResolvedValueOnce([
       makeBatchEntry({ contentHash: "hash-SAME", releaseDate: "2026-03-15" }),
@@ -580,6 +684,31 @@ describe("downloadAndStagePrecons", () => {
     ]);
     const first = storage.writeBatch.mock.calls.find((c) => c[1] === 0)!;
     expect((first[2] as PreconDeckBatch[])[0]!.fileName).toBe("D_0.json");
+  });
+
+  it("writes at most 8 staged batches at once", async () => {
+    const entries = Array.from({ length: 501 }, (_, i) => ({
+      code: "SET",
+      fileName: `D_${i}.json`,
+      name: `D ${i}`,
+      releaseDate: "2026-01-01",
+    }));
+    vi.spyOn(globalThis, "fetch").mockImplementation(
+      async () => new Response(JSON.stringify(deckBody("SET")), { status: 200 }),
+    );
+    let inFlight = 0;
+    let peak = 0;
+    storage.writeBatch.mockImplementation(async () => {
+      inFlight += 1;
+      peak = Math.max(peak, inFlight);
+      await new Promise((resolve) => setTimeout(resolve, 2));
+      inFlight -= 1;
+    });
+
+    const out = await downloadAndStagePrecons(entries, "run-cap");
+
+    expect(out.totalBatches).toBe(11);
+    expect(peak).toBe(8);
   });
 
   it("writes nothing when every fetch fails", async () => {

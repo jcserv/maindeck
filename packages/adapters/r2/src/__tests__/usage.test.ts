@@ -45,6 +45,20 @@ describe("readR2Usage", () => {
     });
   });
 
+  it.each([
+    "GetBucketNotificationConfiguration",
+    "GetBucketSippyConfiguration",
+  ])("treats %s as a known read, not as Class A", async (action) => {
+    const usage = await read(
+      reply({
+        ...account,
+        operations: [...account.operations, operation(action, 3)],
+      }),
+    );
+    expect(usage.classAOperations).toBe(120);
+    expect(usage.unclassifiedActions).toEqual([]);
+  });
+
   it("counts an unknown operation as Class A and names it", async () => {
     const usage = await read(
       reply({

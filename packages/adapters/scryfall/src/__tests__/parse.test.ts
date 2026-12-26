@@ -17,14 +17,14 @@ describe("parseManifestEntries", () => {
       data: [
         {
           type: "default_cards",
-          download_uri: "https://x/d.json",
+          jsonl_download_uri: "https://x/d.jsonl.gz",
           updated_at: "2026-01-01",
         },
         { type: "broken" },
         null,
         {
           type: "oracle_cards",
-          download_uri: "https://x/o.json",
+          jsonl_download_uri: "https://x/o.jsonl.gz",
           updated_at: "2026-01-02",
         },
       ],

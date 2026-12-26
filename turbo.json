@@ -27,6 +27,12 @@
         "$TURBO_ROOT$/vitest.config.ts"
       ]
     },
+    "migrate:check": {
+      "cache": false
+    },
+    "migrate:deploy": {
+      "cache": false
+    },
     "build": {
       "dependsOn": ["^build"],
       "cache": false

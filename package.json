@@ -29,6 +29,8 @@
     "db:generate": "pnpm --filter @maindeck/db generate",
     "db:migrate": "pnpm --filter @maindeck/db migrate",
     "db:migrate:deploy": "pnpm --filter @maindeck/db migrate:deploy",
+    "migrate:check": "turbo run migrate:check",
+    "migrate:deploy": "turbo run migrate:deploy",
     "db:studio": "pnpm --filter @maindeck/db studio",
     "cdc:cycle": "node apps/cdc/bin/run.ts cycle",
     "cdc:daemon": "node apps/cdc/bin/run.ts daemon",

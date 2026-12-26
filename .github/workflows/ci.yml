@@ -1,166 +1,64 @@
-name: CI
+name: ci
 on:
   pull_request:
   push:
     branches: [main]
 jobs:
-  lint:
+  plan:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      checks: ${{ steps.plan.outputs.checks }}
     steps:
       - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v7
-        with:
-          node-version-file: .nvmrc
-          cache: pnpm
-      - uses: actions/cache@v6
-        id: deps
-        with:
-          path: |
-            node_modules
-            apps/*/node_modules
-            packages/*/node_modules
-            packages/adapters/*/node_modules
-            packages/db/src/generated
-          key: ${{ runner.os }}-deps-${{ hashFiles('pnpm-lock.yaml', 'packages/db/prisma/schema.prisma') }}
-      - run: pnpm install --frozen-lockfile
-        if: steps.deps.outputs.cache-hit != 'true'
+      - id: plan
         env:
-          DATABASE_URL: postgresql://user:pass@localhost:5432/db
-      - run: pnpm db:generate
-        if: steps.deps.outputs.cache-hit != 'true'
-        env:
-          DATABASE_URL: postgresql://user:pass@localhost:5432/db
-      - uses: actions/cache@v6
-        with:
-          path: .turbo
-          key: ${{ runner.os }}-turbo-lint-${{ github.sha }}
-          restore-keys: |
-            ${{ runner.os }}-turbo-lint-
-      - run: pnpm lint
+          CHECKS: lint typecheck test=test:coverage migrate:check test:unit test:e2e
+        run: |
+          checks=$(jq -c --arg checks "$CHECKS" '.scripts as $scripts | [
+            $checks | split(" ")[] | split("=")
+            | { name: .[0], script: (.[1] // .[0]) }
+            | select($scripts[.script])
+          ]' package.json)
+          echo "checks=$checks" >> "$GITHUB_OUTPUT"
 
-  typecheck:
+  check:
+    name: ${{ matrix.name }}
+    needs: plan
+    if: needs.plan.outputs.checks != '[]'
     runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v7
-        with:
-          node-version-file: .nvmrc
-          cache: pnpm
-      - uses: actions/cache@v6
-        id: deps
-        with:
-          path: |
-            node_modules
-            apps/*/node_modules
-            packages/*/node_modules
-            packages/adapters/*/node_modules
-            packages/db/src/generated
-          key: ${{ runner.os }}-deps-${{ hashFiles('pnpm-lock.yaml', 'packages/db/prisma/schema.prisma') }}
-      - run: pnpm install --frozen-lockfile
-        if: steps.deps.outputs.cache-hit != 'true'
-        env:
-          DATABASE_URL: postgresql://user:pass@localhost:5432/db
-      - run: pnpm db:generate
-        if: steps.deps.outputs.cache-hit != 'true'
-        env:
-          DATABASE_URL: postgresql://user:pass@localhost:5432/db
-      - uses: actions/cache@v6
-        with:
-          path: .turbo
-          key: ${{ runner.os }}-turbo-typecheck-${{ github.sha }}
-          restore-keys: |
-            ${{ runner.os }}-turbo-typecheck-
-      - run: pnpm typecheck
-
-  test:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v7
-        with:
-          node-version-file: .nvmrc
-          cache: pnpm
-      - uses: actions/cache@v6
-        id: deps
-        with:
-          path: |
-            node_modules
-            apps/*/node_modules
-            packages/*/node_modules
-            packages/adapters/*/node_modules
-            packages/db/src/generated
-          key: ${{ runner.os }}-deps-${{ hashFiles('pnpm-lock.yaml', 'packages/db/prisma/schema.prisma') }}
-      - run: pnpm install --frozen-lockfile
-        if: steps.deps.outputs.cache-hit != 'true'
-        env:
-          DATABASE_URL: postgresql://user:pass@localhost:5432/db
-      - run: pnpm db:generate
-        if: steps.deps.outputs.cache-hit != 'true'
-        env:
-          DATABASE_URL: postgresql://user:pass@localhost:5432/db
-      - uses: actions/cache@v6
-        with:
-          path: .turbo
-          key: ${{ runner.os }}-turbo-coverage-${{ github.sha }}
-          restore-keys: |
-            ${{ runner.os }}-turbo-coverage-
-      - run: pnpm test:coverage
-      - uses: actions/upload-artifact@v7
-        if: always()
-        with:
-          name: coverage
-          path: coverage
-
-  cdc-migrations:
-    if: github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.checks) }}
     steps:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 2
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v7
-        with:
-          node-version-file: .nvmrc
-          cache: pnpm
+      - uses: ./.github/actions/setup
       - uses: actions/cache@v6
-        id: deps
         with:
-          path: |
-            node_modules
-            apps/*/node_modules
-            packages/*/node_modules
-            packages/adapters/*/node_modules
-            packages/db/src/generated
-          key: ${{ runner.os }}-deps-${{ hashFiles('pnpm-lock.yaml', 'packages/db/prisma/schema.prisma') }}
-      - run: pnpm install --frozen-lockfile
-        if: steps.deps.outputs.cache-hit != 'true'
-        env:
-          DATABASE_URL: postgresql://user:pass@localhost:5432/db
-      - run: pnpm db:generate
-        if: steps.deps.outputs.cache-hit != 'true'
-        env:
-          DATABASE_URL: postgresql://user:pass@localhost:5432/db
-      - run: node apps/cdc/bin/check-migrations.ts HEAD^1
+          path: .turbo
+          key: ${{ runner.os }}-turbo-${{ matrix.name }}-${{ github.sha }}
+          restore-keys: |
+            ${{ runner.os }}-turbo-${{ matrix.name }}-
+      - env:
+          SCRIPT: ${{ matrix.script }}
+        run: pnpm run "$SCRIPT"
+      - uses: actions/upload-artifact@v7
+        if: always() && hashFiles('coverage/**') != ''
+        with:
+          name: coverage
+          path: coverage
 
   migrate:
-    needs: [lint, typecheck, test]
+    needs: [check]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     environment: Production
     steps:
       - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v7
-        with:
-          node-version-file: .nvmrc
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-        env:
-          DATABASE_URL: ${{ secrets.PROD_DATABASE_URL }}
-      - run: pnpm db:migrate:deploy
+      - uses: ./.github/actions/setup
+      - run: pnpm migrate:deploy
         env:
           DATABASE_URL: ${{ secrets.PROD_DATABASE_URL }}

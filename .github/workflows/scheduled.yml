@@ -2,18 +2,20 @@ name: scheduled
 run-name: >-
   ${{
     (github.event.schedule == '0 12 * * *' || inputs.target == 'ingest-monitor') && 'ingest-monitor' ||
+    (github.event.schedule == '0 12 * * 1' || inputs.target == 'bundle-analysis') && 'bundle-analysis' ||
     inputs.target || github.event.schedule
   }}
 
 on:
   schedule:
     - cron: '0 12 * * *'
+    - cron: '0 12 * * 1'
   workflow_dispatch:
     inputs:
       target:
         description: Scheduled job to run manually
         type: choice
-        options: [ingest-monitor]
+        options: [ingest-monitor, bundle-analysis]
         default: ingest-monitor
         required: true
 
@@ -58,3 +60,28 @@ jobs:
             while IFS= read -r line; do echo "::error::$line"; done <<< "$problems"
             exit 1
           fi
+
+  bundle-analysis:
+    if: github.event.schedule == '0 12 * * 1' || (github.event_name == 'workflow_dispatch' && inputs.target == 'bundle-analysis')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - run: pnpm analyze
+        env:
+          DATABASE_URL: postgresql://user:pass@localhost:5432/db
+          CRON_SECRET: ci-build-placeholder
+          BETTER_AUTH_SECRET: ci-build-placeholder
+          RESEND_API_KEY: ci-build-placeholder
+          EMAIL_FROM: ci@example.com
+          NEXT_TELEMETRY_DISABLED: '1'
+      - uses: actions/upload-artifact@v7
+        with:
+          name: bundle-analysis
+          path: apps/maindeck/.next/analyze
+          retention-days: 30

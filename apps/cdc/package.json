@@ -14,6 +14,7 @@
     "status": "node bin/run.ts status",
     "compare": "node e2e/harness/run.ts compare",
     "e2e": "node e2e/harness/run.ts",
+    "migrate:check": "node bin/check-migrations.ts HEAD^1",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
   },

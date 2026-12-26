@@ -44,6 +44,7 @@ const libShellNamed = [
   { path: "search/card-search.ts", importsPrismaClient: true },
   { path: "search/commander-suggestions.ts" },
   { path: "staging/index.ts" },
+  { path: "staging/local.ts" },
   { path: "user/feed.ts", importsPrismaClient: true },
 ];
 

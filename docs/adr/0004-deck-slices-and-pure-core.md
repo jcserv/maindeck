@@ -66,7 +66,8 @@ An import rule keeps domain logic free of IO without that extra layer.
 
 - The rule reports `import { type X } from "<shell module>"` as a runtime import.
   Core modules must write `import type { X }`.
-- Node built-ins such as `node:fs` are not banned, so `packages/lib/src/staging/local.ts` counts as core although it reads and writes files.
+- Node built-ins such as `node:fs` are not banned, so the rule cannot detect a module that performs file IO on its own.
+  `packages/lib/src/staging/local.ts` reads and writes files and is listed in `libShellNamed` by hand for that reason.
 - `packages/lib/src/deck/external/url.ts` performs no IO.
   It is shell only because it imports the deck-id parsers from the Archidekt and Moxfield client packages at runtime.
 - The modules listed under "Known gaps" in ADR 0003 still import `next/*`.

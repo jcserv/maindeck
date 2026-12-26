@@ -6,7 +6,7 @@ import { notFound, redirect } from "next/navigation";
 import { getDeckById, hasViewerLikedDeck } from "@maindeck/lib/deck/queries";
 import { getForkAncestry } from "@maindeck/lib/deck/fork-queries";
 import { getTokensForDeck } from "@maindeck/lib/deck/token-queries";
-import { isDeckSavedByUser } from "@maindeck/lib/deck/saved-queries";
+import { isDeckSavedByUser } from "@maindeck/lib/deck/engagement/saved-queries";
 import { getViewerHoldingsForDeck } from "@maindeck/lib/inventory/queries";
 import { getSession } from "@maindeck/lib/auth/session";
 import { canCollaborateOnDeck } from "@maindeck/lib/auth/deck-access";

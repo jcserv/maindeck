@@ -6,7 +6,7 @@ import { invalidateTags, savedDecksTag } from "@maindeck/lib/deck/cache-tags";
 import {
   saveDeck as saveDeckForUser,
   unsaveDeck as unsaveDeckForUser,
-} from "@maindeck/lib/deck/engagement-service";
+} from "@maindeck/lib/deck/engagement/service";
 
 /**
  * Save a Deck into the visitor's private bookmarks list.

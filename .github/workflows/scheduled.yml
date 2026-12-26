@@ -83,5 +83,6 @@ jobs:
       - uses: actions/upload-artifact@v7
         with:
           name: bundle-analysis
-          path: apps/maindeck/.next/analyze
+          path: apps/maindeck/.next/diagnostics/analyze
           retention-days: 30
+          if-no-files-found: error

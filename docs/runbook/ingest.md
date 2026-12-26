@@ -111,7 +111,8 @@ A run that skips (`manifest unchanged`, lock held, Scryfall too stale) reports `
 
 `status` is one of `pending`, `running`, `completed`, `failed`, `cancelled` (per `WorkflowRunStatusSchema` in `@workflow/world`).
 
-**Monitor:** the `ingest-monitor` job in `.github/workflows/scheduled.yml` polls this route daily at 12:00 UTC against `https://maindeck.xyz`.
+**Monitor:** the `ingest-monitor` job in `.github/workflows/scheduled.yml` polls this route daily at 12:00 UTC against `https://monitor.maindeck.xyz`.
+That host is a DNS-only record for the same Vercel project, because Cloudflare's Bot Fight Mode answers GitHub's request with a 403 on `maindeck.xyz`.
 It judges each workflow by its checkpoint, not by its newest run, and fails when:
 
 - no checkpoint exists,

@@ -29,7 +29,8 @@ jobs:
     steps:
       - name: Check ingest health
         env:
-          STATUS_URL: https://maindeck.xyz/api/ingest/status
+          # DNS-only host: Cloudflare's Bot Fight Mode answers this request with a 403 on maindeck.xyz.
+          STATUS_URL: https://monitor.maindeck.xyz/api/ingest/status
           INGEST_STATUS_SECRET: ${{ secrets.INGEST_STATUS_SECRET }}
           MAX_AGE_DAYS: '8'
         run: |

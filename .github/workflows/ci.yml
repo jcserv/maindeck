@@ -13,13 +13,24 @@ jobs:
       - uses: actions/checkout@v7
       - id: plan
         env:
-          CHECKS: lint typecheck test=test:coverage migrate:check test:unit test:e2e
+          REQUIRED_CHECKS: lint typecheck test=test:coverage migrate:check
+          OPTIONAL_CHECKS: test:unit test:e2e
         run: |
-          checks=$(jq -c --arg checks "$CHECKS" '.scripts as $scripts | [
-            $checks | split(" ")[] | split("=")
-            | { name: .[0], script: (.[1] // .[0]) }
-            | select($scripts[.script])
-          ]' package.json)
+          checks=$(jq -c --arg required "$REQUIRED_CHECKS" --arg optional "$OPTIONAL_CHECKS" '
+            def entries($list; $required):
+              $list | split(" ")[] | split("=")
+              | { name: .[0], script: (.[1] // .[0]), required: $required };
+            .scripts as $scripts
+            | [entries($required; true), entries($optional; false)]
+            | map(select(.required and ($scripts[.script] | not)) | .script) as $missing
+            | if ($missing | length) > 0
+              then error("root package.json is missing required script(s): " + ($missing | join(", ")))
+              else . end
+            | map(
+                select($scripts[.script])
+                | { name, script, artifact: (.name | gsub(":"; "-")) }
+              )
+          ' package.json)
           echo "checks=$checks" >> "$GITHUB_OUTPUT"
 
   check:
@@ -48,7 +59,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: always() && hashFiles('coverage/**') != ''
         with:
-          name: coverage
+          name: coverage-${{ matrix.artifact }}
           path: coverage
 
   migrate:

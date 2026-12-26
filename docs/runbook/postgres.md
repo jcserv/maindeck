@@ -126,10 +126,10 @@ For migrations with a manual-CONCURRENTLY recipe (e.g. `20260421010000_perf_indi
    ```
 3. Run the wrapped deploy — it no-ops the already-resolved migration cleanly:
    ```bash
-   pnpm db:migrate:deploy
+   pnpm migrate:deploy
    ```
 
-`pnpm db:migrate:deploy` sets `PGOPTIONS='-c lock_timeout=5s -c statement_timeout=600000ms'` before spawning `prisma migrate deploy` (`packages/db/package.json`). The `lock_timeout` fails fast if a migration contends on a hot table (e.g. `card` during peak traffic); `statement_timeout` of 10 min covers `VALIDATE CONSTRAINT` on large tables.
+`pnpm migrate:deploy` sets `PGOPTIONS='-c lock_timeout=5s -c statement_timeout=600000ms'` before spawning `prisma migrate deploy` (`packages/db/package.json`). The `lock_timeout` fails fast if a migration contends on a hot table (e.g. `card` during peak traffic); `statement_timeout` of 10 min covers `VALIDATE CONSTRAINT` on large tables.
 
 ---
 

@@ -100,11 +100,11 @@ Response shape:
 
 `status` is one of `pending`, `running`, `completed`, `failed`, `cancelled` (per `WorkflowRunStatusSchema` in `@workflow/world`).
 
-**Monitor:** `.github/workflows/ingest-monitor.yml` polls this route daily at 12:00 UTC against `https://maindeck.xyz`.
+**Monitor:** the `ingest-monitor` job in `.github/workflows/scheduled.yml` polls this route daily at 12:00 UTC against `https://maindeck.xyz`.
 It fails, and GitHub notifies the repo owner, when either workflow's most recent run is `failed`, has no runs in the scan window, or started more than `MAX_AGE_DAYS` (8) ago.
 The age check covers a cron that stopped firing and a run stuck in `running`.
 It needs the `CRON_SECRET` repository secret set to the production value.
-Re-run it on demand with `gh workflow run ingest-monitor.yml`.
+Re-run it on demand with `gh workflow run scheduled.yml -f target=ingest-monitor`.
 
 The route lives at `apps/maindeck/app/api/ingest/status/route.ts` and uses `getWorld().runs.list({ resolveData: 'none', sortOrder: 'desc' })` — see `apps/maindeck/node_modules/workflow/docs/api-reference/workflow-api/world/storage.mdx` for the underlying storage interface.
 

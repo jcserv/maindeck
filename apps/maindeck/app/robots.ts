@@ -1,5 +1,5 @@
 import type { MetadataRoute } from "next";
-import { getSiteUrl } from "@maindeck/lib/deck/metadata";
+import { getSiteUrl } from "@maindeck/lib/deck/seo/metadata";
 
 /**
  * `robots.txt`. Allows crawlers into `/deck/*` and `/decks/*` (the public

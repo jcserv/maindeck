@@ -12,7 +12,7 @@ import { ImageResponse } from "next/og";
 import { connection } from "next/server";
 import { notFound } from "next/navigation";
 import { getDeckById } from "@maindeck/lib/deck/queries";
-import { buildDeckOgImageData } from "@maindeck/lib/deck/og-image-data";
+import { buildDeckOgImageData } from "@maindeck/lib/deck/seo/og-image-data";
 
 export const alt = "Maindeck deck preview";
 export const size = { width: 1200, height: 630 } as const;

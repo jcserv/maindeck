@@ -37,7 +37,7 @@ import { GameChangerChip } from "@/app/_components/builder/card-row";
 import { Kbd } from "@/components/ui/kbd";
 import { addCardToDeck } from "@maindeck/lib/deck/card/editor-actions";
 import { createCategory } from "@/app/_actions/deck/categories";
-import { canHavePartner } from "@maindeck/lib/deck/partner-keywords";
+import { canHavePartner } from "@maindeck/lib/deck/legality/partner-keywords";
 import { Format, Zone } from "@maindeck/db/generated/prisma/enums";
 import type { CardSearchResult } from "@maindeck/lib/search/card-search";
 import type { DeckCard } from "@maindeck/lib/deck/zone-view";

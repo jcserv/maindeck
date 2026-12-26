@@ -15,7 +15,7 @@ import {
   NOT_FOUND_METADATA,
   buildDeckJsonLd,
   buildDeckMetadata,
-} from "@maindeck/lib/deck/metadata";
+} from "@maindeck/lib/deck/seo/metadata";
 import { DeckHeader } from "@/app/_components/deck/deck-header";
 import { DeckBuilder } from "@/app/_components/builder/deck-builder";
 import { DeckRouteBridge } from "@/app/_components/header-search/header-search-context";

@@ -1,7 +1,12 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { prisma } from "@maindeck/db";
+import {
+  createDeck as createDeckRow,
+  deleteDeckReturningKind,
+  updateDeck as updateDeckRow,
+} from "@maindeck/lib/deck/repo";
+import { updateDeckReturningPrevious } from "@maindeck/lib/deck/service";
 import { requireSession } from "@maindeck/lib/auth/session";
 import { requireDeckOwner } from "@maindeck/lib/auth/deck-access";
 import { withActionLogging } from "@maindeck/utils/telemetry";
@@ -34,14 +39,12 @@ export const createDeck = withActionLogging(
       "visibility",
     ]);
 
-    const deck = await prisma.deck.create({
-      data: {
-        userId: session.userId,
-        name: input.name,
-        format: input.format,
-        description: input.description,
-        visibility: input.visibility,
-      },
+    const deck = await createDeckRow({
+      userId: session.userId,
+      name: input.name,
+      format: input.format,
+      description: input.description,
+      visibility: input.visibility,
     });
 
     invalidateTags(deckMetaMutationTagsAll({}));
@@ -60,19 +63,11 @@ export const updateDeck = withActionLogging(
       "visibility",
     ]);
 
-    const prev = await prisma.deck.findUnique({
-      where: { id: deckId },
-      select: { userId: true, visibility: true },
-    });
-
-    await prisma.deck.update({
-      where: { id: deckId },
-      data: {
-        ...(input.name ? { name: input.name } : {}),
-        format: input.format,
-        description: input.description,
-        visibility: input.visibility,
-      },
+    const prev = await updateDeckReturningPrevious(deckId, {
+      ...(input.name ? { name: input.name } : {}),
+      format: input.format,
+      description: input.description,
+      visibility: input.visibility,
     });
 
     invalidateTags(
@@ -92,10 +87,7 @@ export const updateDeckName = withActionLogging(
     await requireDeckOwner(deckId);
     const parsed = deckNameSchema.parse(name);
 
-    await prisma.deck.update({
-      where: { id: deckId },
-      data: { name: parsed },
-    });
+    await updateDeckRow(deckId, { name: parsed });
 
     invalidateTags(deckMetaMutationTagsAll({ deckId }));
   },
@@ -107,10 +99,7 @@ export const updateDeckDescription = withActionLogging(
     await requireDeckOwner(deckId);
     const trimmed = deckDescriptionSchema.parse(description);
 
-    await prisma.deck.update({
-      where: { id: deckId },
-      data: { description: trimmed || null },
-    });
+    await updateDeckRow(deckId, { description: trimmed || null });
 
     invalidateTags(deckMetaMutationTagsAll({ deckId }));
   },
@@ -122,14 +111,8 @@ export const updateDeckVisibility = withActionLogging(
     await requireDeckOwner(deckId);
     const parsed = visibilitySchema.parse(visibility);
 
-    const prev = await prisma.deck.findUnique({
-      where: { id: deckId },
-      select: { userId: true, visibility: true },
-    });
-
-    await prisma.deck.update({
-      where: { id: deckId },
-      data: { visibility: parsed },
+    const prev = await updateDeckReturningPrevious(deckId, {
+      visibility: parsed,
     });
 
     invalidateTags(
@@ -149,10 +132,7 @@ export const updateDeckManualBracket = withActionLogging(
     await requireDeckOwner(deckId);
     const parsed = deckBracketSchema.parse(bracket);
 
-    await prisma.deck.update({
-      where: { id: deckId },
-      data: { manualBracket: parsed },
-    });
+    await updateDeckRow(deckId, { manualBracket: parsed });
 
     invalidateTags(deckMetaMutationTagsAll({ deckId }));
   },
@@ -163,10 +143,7 @@ export const deleteDeck = withActionLogging(
   async (deckId: string): Promise<void> => {
     await requireDeckOwner(deckId);
 
-    const { kind } = await prisma.deck.delete({
-      where: { id: deckId },
-      select: { kind: true },
-    });
+    const { kind } = await deleteDeckReturningKind(deckId);
 
     invalidateTags(deckMetaMutationTagsAll({ deckId }));
 

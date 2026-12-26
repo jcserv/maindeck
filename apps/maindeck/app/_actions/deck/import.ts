@@ -1,9 +1,8 @@
 "use server";
 
-import { prisma } from "@maindeck/db";
 import { requireSession } from "@maindeck/lib/auth/session";
 import { intakeDecklist } from "@maindeck/lib/deck/io/intake";
-import { Format, Visibility } from "@maindeck/db/generated/prisma/enums";
+import { createDeckWithImport as createDeckWithImportForUser } from "@maindeck/lib/deck/service";
 import { withActionLogging } from "@maindeck/utils/telemetry";
 import { runOwnerDeckMutation } from "@maindeck/lib/deck/mutation/index";
 import {
@@ -55,31 +54,10 @@ export const createDeckWithImport = withActionLogging(
     const session = await requireSession();
     const parsed = createDeckWithImportSchema.parse(input);
 
-    const deck = await prisma.deck.create({
-      data: {
-        userId: session.userId,
-        name: parsed.name,
-        format: parsed.format ?? Format.COMMANDER,
-        visibility: parsed.visibility ?? Visibility.PRIVATE,
-        description: parsed.description ?? null,
-      },
-    });
+    const deckId = await createDeckWithImportForUser(session.userId, parsed);
 
-    try {
-      await intakeDecklist({
-        deckId: deck.id,
-        userId: session.userId,
-        text: parsed.importText,
-        mode: "append",
-        applyOptions: { skipRevision: true },
-      });
-    } catch (err) {
-      await prisma.deck.delete({ where: { id: deck.id } }).catch(() => {});
-      throw err;
-    }
+    invalidateTags(deckMetaMutationTagsAll({ deckId }));
 
-    invalidateTags(deckMetaMutationTagsAll({ deckId: deck.id }));
-
-    return deck.id;
+    return deckId;
   },
 );

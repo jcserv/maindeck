@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { ChevronLeft } from "lucide-react";
 import Link from "@/app/_components/link";
-import { prisma } from "@maindeck/db";
+import { findDeckForHistoryPage } from "@maindeck/lib/deck/repo";
 import { getSession } from "@maindeck/lib/auth/session";
 import { listDeckRevisions } from "@/app/_actions/deck/revisions";
 import { DeckHistoryList } from "@/app/_components/deck/deck-history-list";
@@ -20,10 +20,7 @@ async function DeckHistoryContent({
   highlightId?: string | undefined;
 }) {
   const [deck, session] = await Promise.all([
-    prisma.deck.findUnique({
-      where: { id },
-      select: { id: true, name: true, userId: true, visibility: true },
-    }),
+    findDeckForHistoryPage(id),
     getSession(),
   ]);
   if (!deck) notFound();

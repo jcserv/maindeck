@@ -1,6 +1,18 @@
 import { revalidateTag } from "next/cache";
 import { getWritable } from "workflow";
-import { prisma } from "@maindeck/db";
+import {
+  findCheckpointRanAt,
+  resolveDeckFailures,
+  upsertCheckpoint,
+  upsertDeckFailure,
+} from "@maindeck/lib/ingest/repo";
+import {
+  adoptLegacyPreconDeck,
+  clearPreconDeckVersion,
+  findPreconDecks,
+  updatePreconDeck,
+  upsertPreconDeckRow,
+} from "@maindeck/lib/precon/repo";
 import { intakeDecklist } from "@maindeck/lib/deck/io/intake";
 import {
   publicDecksTag,
@@ -94,10 +106,7 @@ export async function fetchPreconManifest(): Promise<PreconManifest> {
 // skip a run than write a deck full of unmatched names.
 export async function scryfallCheckpointFreshEnough(): Promise<boolean> {
   "use step";
-  const row = await prisma.ingestCheckpoint.findUnique({
-    where: { source: SCRYFALL_SOURCE },
-    select: { ranAt: true },
-  });
+  const row = await findCheckpointRanAt(SCRYFALL_SOURCE);
   if (!row) return false;
   return Date.now() - row.ranAt.getTime() < SCRYFALL_FRESHNESS_MAX_MS;
 }
@@ -273,33 +282,11 @@ async function recordFailure(input: {
   reason: string;
   details: Prisma.InputJsonValue;
 }): Promise<void> {
-  await prisma.ingestDeckFailure.upsert({
-    where: {
-      source_externalId: {
-        source: MTGJSON_ORIGIN,
-        externalId: input.externalId,
-      },
-    },
-    create: {
-      source: MTGJSON_ORIGIN,
-      externalId: input.externalId,
-      reason: input.reason,
-      details: input.details,
-      resolved: false,
-    },
-    update: {
-      reason: input.reason,
-      details: input.details,
-      resolved: false,
-    },
-  });
+  await upsertDeckFailure({ source: MTGJSON_ORIGIN, ...input });
 }
 
 async function markFailureResolved(externalId: string): Promise<void> {
-  await prisma.ingestDeckFailure.updateMany({
-    where: { source: MTGJSON_ORIGIN, externalId, resolved: false },
-    data: { resolved: true },
-  });
+  await resolveDeckFailures(MTGJSON_ORIGIN, externalId);
 }
 
 type PerDeckOutcome =
@@ -330,19 +317,10 @@ async function loadExistingPrecons(
 ): Promise<ExistingPrecons> {
   const fileNames = new Set(decks.map((d) => d.fileName));
   const codes = new Set(decks.map((d) => d.code));
-  const rows = await prisma.deck.findMany({
-    where: {
-      externalSource: MTGJSON_ORIGIN,
-      externalId: { in: [...fileNames, ...codes] },
-    },
-    select: {
-      id: true,
-      externalId: true,
-      name: true,
-      externalVersion: true,
-      releasedAt: true,
-    },
-  });
+  const rows = await findPreconDecks(MTGJSON_ORIGIN, [
+    ...fileNames,
+    ...codes,
+  ]);
   const byFileName = new Map<string, ExistingPrecon>();
   const legacyByCodeAndName = new Map<string, ExistingPrecon>();
   for (const row of rows) {
@@ -361,13 +339,11 @@ async function adoptLegacyPrecon(
   legacy: ExistingPrecon | undefined,
 ): Promise<ExistingPrecon | undefined> {
   if (!legacy) return undefined;
-  const adopted = await prisma.deck.updateMany({
-    where: {
-      id: legacy.id,
-      externalSource: MTGJSON_ORIGIN,
-      externalId: input.code,
-    },
-    data: { externalId: input.fileName },
+  const adopted = await adoptLegacyPreconDeck({
+    id: legacy.id,
+    externalSource: MTGJSON_ORIGIN,
+    legacyExternalId: input.code,
+    externalId: input.fileName,
   });
   return adopted.count === 1 ? legacy : undefined;
 }
@@ -393,16 +369,12 @@ async function upsertPreconDeck(
   if (existing && existing.externalVersion === input.contentHash) {
     // Lazy backfill for rows ingested before `releasedAt` existed.
     if (existing.releasedAt === null && releasedAt !== null) {
-      await prisma.deck.update({
-        where: { id: existing.id },
-        data: { releasedAt },
-      });
+      await updatePreconDeck(existing.id, { releasedAt });
     }
     return { kind: "unchanged" };
   }
 
-  const deck = await prisma.deck.upsert({
-    where: { externalSource_externalId: externalKey },
+  const deck = await upsertPreconDeckRow(externalKey, {
     create: {
       userId: WOTC_USER_ID,
       name: input.name,
@@ -431,10 +403,7 @@ async function upsertPreconDeck(
   if (result.unmatchedNames.length > 0) {
     // Roll the externalVersion back so the next run retries this deck once
     // Scryfall catches up and the names resolve.
-    await prisma.deck.update({
-      where: { id: deck.id },
-      data: { externalVersion: null },
-    });
+    await updatePreconDeck(deck.id, { externalVersion: null });
     await recordFailure({
       externalId: input.fileName,
       reason: "unmatched_cards",
@@ -444,10 +413,7 @@ async function upsertPreconDeck(
   }
 
   if (deck.visibility !== Visibility.PUBLIC) {
-    await prisma.deck.update({
-      where: { id: deck.id },
-      data: { visibility: Visibility.PUBLIC },
-    });
+    await updatePreconDeck(deck.id, { visibility: Visibility.PUBLIC });
   }
   await markFailureResolved(input.fileName);
   return existing ? { kind: "updated" } : { kind: "inserted" };
@@ -541,13 +507,7 @@ export async function upsertPreconBatch(
       // The deck row may already exist (upsert ran before intake threw);
       // without this, the next run sees a matching hash and skips.
       try {
-        await prisma.deck.updateMany({
-          where: {
-            externalSource: MTGJSON_ORIGIN,
-            externalId: deck.fileName,
-          },
-          data: { externalVersion: null },
-        });
+        await clearPreconDeckVersion(MTGJSON_ORIGIN, deck.fileName);
       } catch (rollbackErr) {
         logWarn(
           {
@@ -631,11 +591,7 @@ export async function commitPreconCheckpoint(
   version: string,
 ): Promise<void> {
   "use step";
-  await prisma.ingestCheckpoint.upsert({
-    where: { source },
-    create: { source, updatedAt: version },
-    update: { updatedAt: version },
-  });
+  await upsertCheckpoint(source, version);
   revalidateTag(publicDecksTag(), "max");
   revalidateTag(userDecksTag(WOTC_USER_ID), "max");
 }

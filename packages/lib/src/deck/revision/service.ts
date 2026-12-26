@@ -1,15 +1,15 @@
 import "server-only";
-import { findDeckCardQuantities } from "./card-repo";
-import { findCategoryNames } from "./category/repo";
-import { applyChanges } from "./mutation/index";
+import { findDeckCardQuantities } from "../card-repo";
+import { findCategoryNames } from "../category/repo";
+import { applyChanges } from "../mutation/index";
 import {
   deltaKey,
   deltasToBulkChanges,
   invertDeltas,
   parseRevisionDeltas,
   type RevisionDelta,
-} from "./revision";
-import { findRevisionChanges, findRevisionsForDeck } from "./revision-repo";
+} from "./deltas";
+import { findRevisionChanges, findRevisionsForDeck } from "./repo";
 
 function filterDeltas(
   deltas: RevisionDelta[],

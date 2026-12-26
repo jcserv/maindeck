@@ -15,7 +15,7 @@ import { updateDeck } from "@maindeck/lib/deck/repo";
 import {
   revisionDeltaSchema,
   type RevisionDelta,
-} from "@maindeck/lib/deck/revision";
+} from "@maindeck/lib/deck/revision/deltas";
 import {
   deckProposalsTag,
   deckTag,

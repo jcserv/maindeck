@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { submitDeckProposal } from "@/app/_actions/deck/collaboration";
 import { useCardBrowser } from "@/app/_components/builder/card-browser/use-card-browser";
-import { deltaKey, type RevisionDelta } from "@maindeck/lib/deck/revision";
+import { deltaKey, type RevisionDelta } from "@maindeck/lib/deck/revision/deltas";
 
 interface ExistingMainboardCard {
   cardId: number;

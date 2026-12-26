@@ -1,4 +1,4 @@
-import type { RevisionDelta } from "@maindeck/lib/deck/revision";
+import type { RevisionDelta } from "@maindeck/lib/deck/revision/deltas";
 import type { DbOp } from "./diff-snapshots";
 import { diffSnapshots, sameCategories } from "./diff-snapshots";
 import { checkStructural, projectChanges } from "./invariants";

@@ -9,8 +9,8 @@ import {
   rejectDeckProposal,
 } from "@/app/_actions/deck/collaboration";
 import type { DeckProposalView } from "@maindeck/lib/deck/collaboration-service";
-import { groupDeltasByZone } from "@maindeck/lib/deck/group-deltas";
-import { squashDeltas } from "@maindeck/lib/deck/revision";
+import { groupDeltasByZone } from "@maindeck/lib/deck/revision/group-deltas";
+import { squashDeltas } from "@maindeck/lib/deck/revision/deltas";
 import type { Zone } from "@maindeck/db/generated/prisma/enums";
 
 interface DeckProposalReviewListProps {

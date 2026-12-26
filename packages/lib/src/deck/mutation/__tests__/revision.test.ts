@@ -4,7 +4,7 @@ vi.mock("@maindeck/utils/telemetry", () => ({ logWarn: vi.fn() }));
 
 import type { Prisma } from "@maindeck/db/generated/prisma/client";
 import { Zone } from "@maindeck/db/generated/prisma/enums";
-import type { RevisionDelta } from "@maindeck/lib/deck/revision";
+import type { RevisionDelta } from "@maindeck/lib/deck/revision/deltas";
 import { recordDeckRevisionTx } from "../revision";
 
 const DECK_ID = "deck-1";

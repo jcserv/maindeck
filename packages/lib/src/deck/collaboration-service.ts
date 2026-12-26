@@ -23,7 +23,7 @@ import {
   deltasToBulkChanges,
   revisionDeltaSchema,
   type RevisionDelta,
-} from "./revision";
+} from "./revision/deltas";
 
 /**
  * Builds the write plan for a set of revision deltas against the deck's

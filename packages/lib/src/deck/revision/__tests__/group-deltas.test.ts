@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { Zone } from "@maindeck/db/generated/prisma/enums";
-import { groupDeltasByZone } from "@maindeck/lib/deck/group-deltas";
-import type { RevisionDelta } from "@maindeck/lib/deck/revision";
+import { groupDeltasByZone } from "@maindeck/lib/deck/revision/group-deltas";
+import type { RevisionDelta } from "@maindeck/lib/deck/revision/deltas";
 
 function delta(
   cardId: number,

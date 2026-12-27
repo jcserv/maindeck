@@ -5,6 +5,7 @@ import {
   selectStaleTestDatabases,
 } from "../src/stale-test-databases.ts";
 import {
+  maintenanceDatabaseUrl,
   resolveTestDatabaseUrl,
   WORKSPACE_ROOT,
 } from "../src/test-database.ts";
@@ -12,8 +13,6 @@ import {
 const DROP_FLAG = "--drop";
 
 const drop = process.argv.includes(DROP_FLAG);
-const maintenanceUrl = new URL(resolveTestDatabaseUrl());
-maintenanceUrl.pathname = "/postgres";
 
 const checkoutRoots = parseWorktreeRoots(
   execFileSync("git", ["worktree", "list", "--porcelain"], {
@@ -22,7 +21,9 @@ const checkoutRoots = parseWorktreeRoots(
   }),
 );
 
-const client = new pg.Client({ connectionString: maintenanceUrl.href });
+const client = new pg.Client({
+  connectionString: maintenanceDatabaseUrl(resolveTestDatabaseUrl()),
+});
 await client.connect();
 try {
   const { rows } = await client.query<{ datname: string }>(
@@ -35,16 +36,33 @@ try {
   if (stale.length === 0) {
     console.log("No stale test databases.");
   }
+  const skipped: string[] = [];
   for (const name of stale) {
     if (drop) {
-      await client.query(`DROP DATABASE ${client.escapeIdentifier(name)}`);
-      console.log(`Dropped ${name}`);
+      try {
+        await client.query(`DROP DATABASE ${client.escapeIdentifier(name)}`);
+        console.log(`Dropped ${name}`);
+      } catch (error) {
+        skipped.push(name);
+        console.error(
+          `Skipped ${name}: ${error instanceof Error ? error.message : String(error)}`,
+        );
+      }
     } else {
       console.log(`Stale: ${name}`);
     }
   }
   if (stale.length > 0 && !drop) {
+    console.log(
+      "Stale means no live worktree of this repository uses the database. A database that belongs to another clone on this Postgres server is listed too, and that clone recreates it on its next run.",
+    );
     console.log(`Dry run. Pass ${DROP_FLAG} to drop the databases listed.`);
+  }
+  if (skipped.length > 0) {
+    console.error(
+      `Could not drop ${skipped.length} of ${stale.length}: ${skipped.join(", ")}`,
+    );
+    process.exitCode = 1;
   }
 } finally {
   await client.end();

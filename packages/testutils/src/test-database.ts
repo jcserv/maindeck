@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { realpathSync } from "node:fs";
 import { resolve } from "node:path";
 
+const MAINTENANCE_DATABASE_NAME = "postgres";
 const TEST_DATABASE_NAME_PATTERN = /^maindeck_test(_[a-z0-9]+)?$/;
 
 export const WORKSPACE_ROOT = resolve(import.meta.dirname, "../../..");
@@ -21,8 +22,14 @@ export function testDatabaseNameForCheckout(root: string): string {
   return `maindeck_test_${hash}`;
 }
 
-function databaseNameOf(url: string): string {
+export function databaseNameOf(url: string): string {
   return new URL(url).pathname.slice(1);
+}
+
+export function maintenanceDatabaseUrl(url: string): string {
+  const maintenanceUrl = new URL(url);
+  maintenanceUrl.pathname = `/${MAINTENANCE_DATABASE_NAME}`;
+  return maintenanceUrl.href;
 }
 
 export function resolveTestDatabaseUrl(): string {

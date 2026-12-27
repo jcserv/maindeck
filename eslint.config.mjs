@@ -102,6 +102,7 @@ const eslintConfig = defineConfig([
             "apps/maindeck/app/**/*.{ts,tsx}",
             "apps/maindeck/components/**/*.{ts,tsx}",
             "apps/maindeck/workflows/**/*.{ts,tsx}",
+            "apps/maindeck/instrumentation-client.ts",
             "apps/cdc/src/**/*.ts",
             "packages/*/src/**/*.ts",
             "packages/clients/*/src/**/*.ts",

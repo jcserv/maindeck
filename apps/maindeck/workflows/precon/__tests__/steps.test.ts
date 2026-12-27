@@ -4,7 +4,7 @@ import { getWritable } from "workflow";
 import { prisma } from "@maindeck/db";
 import { intakeDecklist } from "@maindeck/lib/deck/io/intake";
 import { getBatchStorage } from "@maindeck/lib/staging/index";
-import { logInfo } from "@maindeck/utils/telemetry";
+import { logInfo } from "@maindeck/otel/logger";
 import {
   cleanupPreconStaging,
   commitPreconCheckpoint,
@@ -57,7 +57,7 @@ vi.mock("next/cache", () => ({
   revalidateTag: vi.fn(),
 }));
 
-vi.mock("@maindeck/utils/telemetry", () => ({
+vi.mock("@maindeck/otel/logger", () => ({
   logInfo: vi.fn(),
   logWarn: vi.fn(),
 }));

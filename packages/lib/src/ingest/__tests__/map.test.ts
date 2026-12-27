@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import * as telemetry from "@maindeck/utils/telemetry";
+import * as telemetry from "@maindeck/otel/logger";
 import { hashObject, toCardCreate, toPrintingCreate } from "../map";
 import type { Legalities } from "@maindeck/lib/card/types-meta";
 import type { ScryfallCard } from "@maindeck/client-scryfall/types";

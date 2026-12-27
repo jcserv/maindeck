@@ -3,7 +3,7 @@
 import { notFound } from "next/navigation";
 import { z } from "zod";
 import { requireSession } from "@maindeck/lib/auth/session";
-import { withActionLogging } from "@maindeck/utils/telemetry";
+import { withActionLogging } from "@maindeck/otel/action";
 import { DeckKind, Format, Visibility } from "@maindeck/db/generated/prisma/enums";
 import { runOwnerDeckMutation } from "@maindeck/lib/deck/mutation/runner";
 import { deckCreateTags, invalidateTags } from "@maindeck/lib/deck/cache-tags";

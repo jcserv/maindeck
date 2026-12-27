@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import type { Prisma } from "@maindeck/db/generated/prisma/client";
 import type { Rarity } from "@maindeck/db/generated/prisma/enums";
 import { toNameSlug } from "@maindeck/utils/text";
-import { logWarn } from "@maindeck/utils/telemetry";
+import { logWarn } from "@maindeck/otel/logger";
 import { normalizeLegalities } from "./formats";
 import type { ScryfallCard } from "@maindeck/client-scryfall/types";
 import { getMainType } from "@maindeck/lib/card/main-type";

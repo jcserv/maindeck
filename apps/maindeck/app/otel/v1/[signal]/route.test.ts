@@ -26,6 +26,7 @@ beforeEach(() => {
   vi.stubEnv("OTEL_EXPORTER_OTLP_HEADERS", "authorization=Bearer%20secret");
   rateLimitMock.mockResolvedValue({
     success: true,
+    available: true,
     limit: 120,
     remaining: 119,
     resetSeconds: 60,
@@ -81,6 +82,7 @@ describe("POST /otel/v1/[signal]", () => {
   it("answers 429 when the client is over the rate limit", async () => {
     rateLimitMock.mockResolvedValue({
       success: false,
+      available: true,
       limit: 120,
       remaining: 0,
       resetSeconds: 7,
@@ -88,6 +90,34 @@ describe("POST /otel/v1/[signal]", () => {
     const res = await post("traces");
     expect(res.status).toBe(429);
     expect(res.headers.get("Retry-After")).toBe("7");
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("answers 429 when every client together is over the global ceiling", async () => {
+    rateLimitMock.mockImplementation(async (key, limit) => ({
+      success: key !== "otel:global",
+      available: true,
+      limit,
+      remaining: 0,
+      resetSeconds: 11,
+    }));
+    const res = await post("traces");
+    expect(res.status).toBe(429);
+    expect(res.headers.get("Retry-After")).toBe("11");
+    expect(rateLimitMock).toHaveBeenCalledWith("otel:1.2.3.4", 120, 60);
+    expect(rateLimitMock).toHaveBeenCalledWith("otel:global", 1200, 60);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("answers 503 without calling out when the rate limiter is unavailable", async () => {
+    rateLimitMock.mockResolvedValue({
+      success: true,
+      available: false,
+      limit: 120,
+      remaining: 120,
+      resetSeconds: 60,
+    });
+    expect((await post("traces")).status).toBe(503);
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
@@ -102,6 +132,21 @@ describe("POST /otel/v1/[signal]", () => {
   it("rejects a body over the size cap even when Content-Length understates it", async () => {
     const res = await post("logs", { body: "x".repeat(1024 * 1024 + 1) });
     expect(res.status).toBe(413);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("passes the collector's Retry-After back to the browser", async () => {
+    fetchMock.mockResolvedValue(
+      new Response(null, { status: 429, headers: { "retry-after": "30" } }),
+    );
+    const res = await post("traces");
+    expect(res.status).toBe(429);
+    expect(res.headers.get("Retry-After")).toBe("30");
+  });
+
+  it("answers 502 when a configured collector header is malformed", async () => {
+    vi.stubEnv("OTEL_EXPORTER_OTLP_HEADERS", "x team=a");
+    expect((await post("traces")).status).toBe(502);
     expect(fetchMock).not.toHaveBeenCalled();
   });
 

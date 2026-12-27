@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { getActionErrorMessage } from "@maindeck/utils/telemetry";
+import { getActionErrorMessage } from "@maindeck/otel/action";
 import { DECK_NAME_MAX } from "@maindeck/lib/deck/constants";
 import { createPackage } from "@/app/_actions/deck/packages";
 

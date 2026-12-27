@@ -30,7 +30,7 @@ import {
   bulkReplaceDeck,
   type BulkReplaceResult,
 } from "@/app/_actions/deck/bulk-edit";
-import { getActionErrorMessage } from "@maindeck/utils/telemetry";
+import { getActionErrorMessage } from "@maindeck/otel/action";
 import { registerDeckAction } from "@/app/_components/hotkeys/deck-actions-bus";
 
 interface BulkEditDialogProps {

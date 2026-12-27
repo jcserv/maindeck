@@ -23,6 +23,7 @@
     "@maindeck/client-scryfall": "workspace:*",
     "@maindeck/client-vercel-blob": "workspace:*",
     "@maindeck/db": "workspace:*",
+    "@maindeck/otel": "workspace:*",
     "@maindeck/utils": "workspace:*",
     "server-only": "^0.0.1",
     "zod": "catalog:"

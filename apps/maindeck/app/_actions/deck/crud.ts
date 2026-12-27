@@ -9,7 +9,7 @@ import {
 import { updateDeckReturningPrevious } from "@maindeck/lib/deck/service";
 import { requireSession } from "@maindeck/lib/auth/session";
 import { requireDeckOwner } from "@maindeck/lib/auth/deck-access";
-import { withActionLogging } from "@maindeck/utils/telemetry";
+import { withActionLogging } from "@maindeck/otel/action";
 import { DeckKind, Visibility } from "@maindeck/db/generated/prisma/enums";
 import { z } from "zod";
 import {

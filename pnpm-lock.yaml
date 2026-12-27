@@ -9,6 +9,9 @@ catalogs:
     '@next/env':
       specifier: 16.2.6
       version: 16.2.6
+    '@opentelemetry/api':
+      specifier: ~1.9.1
+      version: 1.9.1
     '@types/node':
       specifier: ^25.6.0
       version: 25.6.0
@@ -71,12 +74,12 @@ importers:
 
   apps/cdc:
     dependencies:
-      '@clickhouse/clickstack-node':
-        specifier: ^1.0.2
-        version: 1.0.2(@opentelemetry/api@1.9.1)
       '@maindeck/client-clickhouse':
         specifier: workspace:*
         version: link:../../packages/clients/clickhouse
+      '@maindeck/client-clickstack':
+        specifier: workspace:*
+        version: link:../../packages/clients/clickstack
       '@maindeck/client-motherduck':
         specifier: workspace:*
         version: link:../../packages/clients/motherduck
@@ -86,9 +89,9 @@ importers:
       '@maindeck/client-r2':
         specifier: workspace:*
         version: link:../../packages/clients/r2
-      '@opentelemetry/api':
-        specifier: ~1.9.1
-        version: 1.9.1
+      '@maindeck/otel':
+        specifier: workspace:*
+        version: link:../../packages/otel
       libpg-query:
         specifier: 18.3.0
         version: 18.3.0
@@ -114,12 +117,6 @@ importers:
       '@base-ui/react':
         specifier: ^1.4.1
         version: 1.4.1(@date-fns/tz@1.4.1)(@types/react@19.2.14)(date-fns@4.1.0)(react-dom@19.2.6(react@19.2.6))(react@19.2.6)
-      '@clickhouse/clickstack-browser':
-        specifier: ^1.2.1
-        version: 1.2.1(@opentelemetry/api@1.9.1)(@opentelemetry/browser-sdk@0.6.0(@opentelemetry/api@1.9.1))
-      '@clickhouse/clickstack-node':
-        specifier: ^1.0.2
-        version: 1.0.2(@opentelemetry/api@1.9.1)
       '@dnd-kit/core':
         specifier: ^6.3.1
         version: 6.3.1(react-dom@19.2.6(react@19.2.6))(react@19.2.6)
@@ -132,6 +129,9 @@ importers:
       '@maindeck/client-better-auth':
         specifier: workspace:*
         version: link:../../packages/clients/better-auth
+      '@maindeck/client-clickstack':
+        specifier: workspace:*
+        version: link:../../packages/clients/clickstack
       '@maindeck/client-edhrec':
         specifier: workspace:*
         version: link:../../packages/clients/edhrec
@@ -150,6 +150,9 @@ importers:
       '@maindeck/lib':
         specifier: workspace:*
         version: link:../../packages/lib
+      '@maindeck/otel':
+        specifier: workspace:*
+        version: link:../../packages/otel
       '@maindeck/utils':
         specifier: workspace:*
         version: link:../../packages/utils
@@ -287,6 +290,18 @@ importers:
         specifier: workspace:*
         version: link:../../testutils
 
+  packages/clients/clickstack:
+    dependencies:
+      '@clickhouse/clickstack-browser':
+        specifier: ^1.2.1
+        version: 1.2.1(@opentelemetry/api@1.9.1)(@opentelemetry/browser-sdk@0.6.0(@opentelemetry/api@1.9.1))
+      '@clickhouse/clickstack-node':
+        specifier: ^1.0.2
+        version: 1.0.2(@opentelemetry/api@1.9.1)
+      '@opentelemetry/api':
+        specifier: 'catalog:'
+        version: 1.9.1
+
   packages/clients/edhrec:
     dependencies:
       server-only:
@@ -352,9 +367,9 @@ importers:
 
   packages/clients/redis:
     dependencies:
-      '@maindeck/utils':
+      '@maindeck/otel':
         specifier: workspace:*
-        version: link:../../utils
+        version: link:../../otel
       '@upstash/redis':
         specifier: ^1.38.0
         version: 1.38.0
@@ -473,6 +488,9 @@ importers:
       '@maindeck/db':
         specifier: workspace:*
         version: link:../db
+      '@maindeck/otel':
+        specifier: workspace:*
+        version: link:../otel
       '@maindeck/utils':
         specifier: workspace:*
         version: link:../utils
@@ -495,6 +513,22 @@ importers:
       react-dom:
         specifier: 'catalog:'
         version: 19.2.6(react@19.2.6)
+
+  packages/otel:
+    dependencies:
+      '@opentelemetry/api':
+        specifier: 'catalog:'
+        version: 1.9.1
+      '@opentelemetry/core':
+        specifier: ^2.12.2
+        version: 2.12.2(@opentelemetry/api@1.9.1)
+    devDependencies:
+      '@maindeck/testutils':
+        specifier: workspace:*
+        version: link:../testutils
+      '@opentelemetry/context-async-hooks':
+        specifier: ^2.12.2
+        version: 2.12.2(@opentelemetry/api@1.9.1)
 
   packages/testutils:
     dependencies:
@@ -523,9 +557,6 @@ importers:
 
   packages/utils:
     dependencies:
-      '@opentelemetry/api':
-        specifier: ~1.9.1
-        version: 1.9.1
       server-only:
         specifier: ^0.0.1
         version: 0.0.1
@@ -536,9 +567,6 @@ importers:
       '@maindeck/testutils':
         specifier: workspace:*
         version: link:../testutils
-      '@opentelemetry/context-async-hooks':
-        specifier: ^2.12.2
-        version: 2.12.2(@opentelemetry/api@1.9.1)
 
 packages:
 

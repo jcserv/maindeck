@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
+import { after } from "next/server";
 import { Geist, Geist_Mono } from "next/font/google";
 import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
+import { otlpEndpoint } from "@maindeck/otel/env";
 import { ThemeProvider } from "@/app/_components/theme/theme-provider";
 import { SiteFooter } from "@/app/_components/shell/site-footer";
 import { GlobalHotkeys } from "@/app/_components/hotkeys/global-hotkeys";
@@ -28,6 +30,13 @@ export default function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  if (otlpEndpoint()) {
+    after(async () => {
+      const { flushNodeTelemetry } = await import("@maindeck/client-clickstack/node");
+      await flushNodeTelemetry();
+    });
+  }
+
   return (
     <html
       lang="en"

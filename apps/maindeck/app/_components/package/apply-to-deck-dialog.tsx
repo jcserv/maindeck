@@ -13,7 +13,7 @@ import {
 } from "@/components/ui/dialog";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { getActionErrorMessage } from "@maindeck/utils/telemetry";
+import { getActionErrorMessage } from "@maindeck/otel/action";
 import type { Format } from "@maindeck/db/generated/prisma/enums";
 import Link from "@/app/_components/link";
 import { applyPackageToDeck } from "@/app/_actions/deck/packages";

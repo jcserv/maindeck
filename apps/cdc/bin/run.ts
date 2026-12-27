@@ -10,7 +10,7 @@ import {
 } from "@maindeck/client-motherduck/client";
 import { readEndpointLastActiveAt } from "@maindeck/client-neon/client";
 import { readR2Usage } from "@maindeck/client-r2/usage";
-import { SpanStatusCode, trace } from "@opentelemetry/api";
+import { withActiveSpan } from "@maindeck/otel/span";
 import pg from "pg";
 import {
   loadConfig,
@@ -324,19 +324,7 @@ async function main(): Promise<number> {
   const runCommand = () =>
     commands[command as keyof typeof commands](config, createDeps(config));
   if (command === "daemon") return runCommand();
-  return trace
-    .getTracer("maindeck-cdc")
-    .startActiveSpan(`cdc ${command}`, async (span) => {
-      try {
-        return await runCommand();
-      } catch (err) {
-        span.recordException(err instanceof Error ? err : String(err));
-        span.setStatus({ code: SpanStatusCode.ERROR });
-        throw err;
-      } finally {
-        span.end();
-      }
-    });
+  return withActiveSpan("maindeck-cdc", `cdc ${command}`, runCommand);
 }
 
 try {

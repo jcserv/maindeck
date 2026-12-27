@@ -1,16 +1,12 @@
+import { otlpEndpoint } from "@maindeck/otel/env";
+
 export async function register() {
   if (process.env["NEXT_RUNTIME"] !== "nodejs") return;
-  if (!process.env["OTEL_EXPORTER_OTLP_ENDPOINT"]?.trim()) return;
+  if (!otlpEndpoint()) return;
 
-  const { init } = await import("@clickhouse/clickstack-node");
-  init({
+  const { startNodeTelemetry } = await import("@maindeck/client-clickstack/node");
+  startNodeTelemetry({
     serviceName: "maindeck",
-    instrumentations: {
-      "@opentelemetry/instrumentation-http": {
-        ignoreIncomingRequestHook: (request) =>
-          request.url?.startsWith("/_next/static/") === true ||
-          request.url?.startsWith("/otel/") === true,
-      },
-    },
+    ignoreIncomingPathPrefixes: ["/_next/static/", "/otel/"],
   });
 }

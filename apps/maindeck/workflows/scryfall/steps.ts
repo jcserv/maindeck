@@ -36,7 +36,7 @@ import {
   toPrintingCreate,
 } from "@maindeck/lib/ingest/map";
 import { getBatchStorage } from "@maindeck/lib/staging/index";
-import { logWarn } from "@maindeck/utils/telemetry";
+import { logWarn } from "@maindeck/otel/logger";
 
 const BATCH = 2000;
 const STAGE_WRITE_CONCURRENCY = 8;

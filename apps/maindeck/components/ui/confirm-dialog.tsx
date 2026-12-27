@@ -13,7 +13,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { FormError } from "@/components/ui/form-error";
-import { isNextControlFlow } from "@maindeck/utils/telemetry";
+import { isNextControlFlow } from "@maindeck/otel/action";
 import type { VariantProps } from "class-variance-authority";
 
 type ButtonVariant = VariantProps<typeof buttonVariants>["variant"];

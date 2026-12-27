@@ -1,7 +1,7 @@
 import { context, trace, TraceFlags } from "@opentelemetry/api";
 import { AsyncLocalStorageContextManager } from "@opentelemetry/context-async-hooks";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { logInfo } from "../telemetry";
+import { logInfo } from "../logger";
 
 const spanContext = {
   traceId: "0af7651916cd43dd8448eb211c80319c",

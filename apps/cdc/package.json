@@ -19,12 +19,12 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@clickhouse/clickstack-node": "^1.0.2",
     "@maindeck/client-clickhouse": "workspace:*",
+    "@maindeck/client-clickstack": "workspace:*",
     "@maindeck/client-motherduck": "workspace:*",
     "@maindeck/client-neon": "workspace:*",
     "@maindeck/client-r2": "workspace:*",
-    "@opentelemetry/api": "~1.9.1",
+    "@maindeck/otel": "workspace:*",
     "libpg-query": "18.3.0",
     "pg": "^8.20.0",
     "zod": "catalog:"

@@ -3,7 +3,7 @@
 import { requireSession } from "@maindeck/lib/auth/session";
 import { intakeDecklist } from "@maindeck/lib/deck/io/intake";
 import { createDeckWithImport as createDeckWithImportForUser } from "@maindeck/lib/deck/service";
-import { withActionLogging } from "@maindeck/utils/telemetry";
+import { withActionLogging } from "@maindeck/otel/action";
 import { runOwnerDeckMutation } from "@maindeck/lib/deck/mutation/runner";
 import {
   deckMetaMutationTagsAll,

@@ -1,6 +1,6 @@
 import "server-only";
 import { requireDeckOwner } from "@maindeck/lib/auth/deck-access";
-import { withActionLogging } from "@maindeck/utils/telemetry";
+import { withActionLogging } from "@maindeck/otel/action";
 import { assertNever } from "@maindeck/utils/assert";
 import {
   deckCardMutationTags,

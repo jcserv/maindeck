@@ -1,5 +1,5 @@
 import { getWorkflowMetadata } from "workflow";
-import { logWarn } from "@maindeck/utils/telemetry";
+import { logWarn } from "@maindeck/otel/logger";
 import { getLastCheckpoint } from "@/workflows/_shared/checkpoint";
 import {
   acquireIngestLock,

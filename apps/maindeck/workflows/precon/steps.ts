@@ -35,7 +35,7 @@ import {
 } from "@maindeck/client-mtgjson/client";
 import { withWorkflowErrors } from "@/workflows/_shared/workflow-errors";
 import { getBatchStorage } from "@maindeck/lib/staging/index";
-import { logInfo, logWarn } from "@maindeck/utils/telemetry";
+import { logInfo, logWarn } from "@maindeck/otel/logger";
 import { runWithConcurrency } from "@maindeck/utils/concurrency";
 import { SCRYFALL_SOURCE } from "@/workflows/scryfall/steps";
 

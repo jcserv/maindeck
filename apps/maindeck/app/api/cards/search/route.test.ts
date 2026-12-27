@@ -19,6 +19,7 @@ function req(path: string) {
 function allow() {
   rateLimitMock.mockResolvedValue({
     success: true,
+    available: true,
     limit: 90,
     remaining: 89,
     resetSeconds: 60,
@@ -33,6 +34,7 @@ describe("GET /api/cards/search", () => {
   it("returns 429 with a Retry-After header when the limiter denies the request", async () => {
     rateLimitMock.mockResolvedValue({
       success: false,
+      available: true,
       limit: 90,
       remaining: 0,
       resetSeconds: 7,

@@ -12,7 +12,7 @@ This version has breaking changes — APIs, conventions, and file structure may 
 - **Cache Components is enabled.** Don't use `export const revalidate`, `export const dynamic`, or `unstable_cache` — use `'use cache'` + `cacheLife()` + `cacheTag()` instead. See `apps/maindeck/node_modules/next/dist/docs/01-app/03-api-reference/05-config/01-next-config-js/cacheComponents.md`.
 - **The card browser (`apps/maindeck/app/_components/builder/card-browser/`) has pluggable data sources** selected via `source-picker.tsx` (`scryfall` = local DB browse; `edhrec` = commander suggestions). Each source feeds the shared `BrowserState` from its own hook, but every result is a `CardSearchResult` so the add-to-deck flow is source-agnostic. External sources must be fetched server-side behind a rate-limited route with a timeout (see `packages/clients/edhrec`, `packages/lib/src/search/commander-suggestions.ts`, and `apps/maindeck/app/api/cards/edhrec/route.ts`) and map names→cards via `findCardsByNames` — never block the UI on the upstream call.
 - **External service clients live in `packages/clients/<name>`** (`@maindeck/client-<name>`), one package per service.
-  A client package may depend on `@maindeck/utils` and no other workspace package.
+  A client package may depend on `@maindeck/utils` and `@maindeck/otel`, and no other workspace package.
   The one exception is `@maindeck/testutils`, as a dev dependency for its vitest config.
   Domain logic, caching, and database access belong in `packages/lib`.
 - **Database access is layered as function modules per domain in `packages/lib`.**
@@ -30,7 +30,7 @@ This version has breaking changes — APIs, conventions, and file structure may 
   A module must not export a name it imported, whether through `export * from`, `export { x } from`, or an import followed by `export { x }`.
   ESLint enforces it with the local rule `maindeck/no-reexport` (`eslint-rules/no-reexport.mjs`).
   A file named `index.ts` is allowed only when it holds its own code, and importers write the `/index` suffix explicitly.
-- **Package names map to directories.** `@maindeck/lib/*` is `packages/lib/src/*`, `@maindeck/db` is `packages/db`, `@maindeck/utils/*` is `packages/utils/src/*`, and `@/*` works only inside `apps/maindeck`.
+- **Package names map to directories.** `@maindeck/lib/*` is `packages/lib/src/*`, `@maindeck/db` is `packages/db`, `@maindeck/utils/*` is `packages/utils/src/*`, `@maindeck/otel/*` is `packages/otel/src/*`, and `@/*` works only inside `apps/maindeck`.
 
 ## Agent skills
 

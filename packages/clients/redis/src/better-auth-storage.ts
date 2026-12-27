@@ -1,5 +1,5 @@
 import { getRateLimitClient } from "./client";
-import { logWarn } from "@maindeck/utils/telemetry";
+import { logWarn } from "@maindeck/otel/logger";
 
 interface BetterAuthRateLimitRecord {
   key: string;

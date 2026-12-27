@@ -96,6 +96,7 @@ describe("SimpleBar search", () => {
   });
 
   it("shows a retry message on 429 then auto-recovers without retyping", async () => {
+    const retryResponse = Promise.withResolvers<Response>();
     const search = vi
       .fn()
       .mockResolvedValueOnce(
@@ -106,7 +107,7 @@ describe("SimpleBar search", () => {
           json: { error: "Too many requests" },
         }),
       )
-      .mockResolvedValueOnce(mockRes({ ok: true, status: 200, json: [CARD] }));
+      .mockReturnValueOnce(retryResponse.promise);
     installFetch(search);
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     renderBar();
@@ -114,6 +115,7 @@ describe("SimpleBar search", () => {
     await user.type(getInput(), "bolt");
 
     expect(await screen.findByText(RETRY_MESSAGE)).toBeInTheDocument();
+    retryResponse.resolve(mockRes({ ok: true, status: 200, json: [CARD] }));
     expect(
       await screen.findByText("Lightning Bolt", {}, { timeout: 3000 }),
     ).toBeInTheDocument();

@@ -8,6 +8,7 @@ const createDeckMock = vi.fn();
 const createDeckWithImportMock = vi.fn();
 const pushMock = vi.fn();
 const backMock = vi.fn();
+const fetchMock = vi.fn(async (_url: string) => Response.json([]));
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: pushMock, back: backMock, replace: vi.fn() }),
@@ -25,7 +26,16 @@ import { DeckCreateForm } from "./deck-create-form";
 
 beforeEach(() => {
   vi.clearAllMocks();
+  vi.stubGlobal("fetch", fetchMock);
 });
+
+async function flushSuggestionRequest() {
+  await waitFor(() =>
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/api/cards/search?q=Lightning%20Bolt",
+    ),
+  );
+}
 
 describe("DeckCreateForm", () => {
   it("has no a11y violations", async () => {
@@ -105,6 +115,7 @@ describe("DeckCreateForm", () => {
     expect(
       await screen.findByRole("button", { name: /create & import 4 cards/i }),
     ).toBeInTheDocument();
+    await flushSuggestionRequest();
   });
 
   it("paste source: submitting with import text calls createDeckWithImport", async () => {
@@ -133,6 +144,7 @@ describe("DeckCreateForm", () => {
     });
     expect(createDeckMock).not.toHaveBeenCalled();
     expect(pushMock).toHaveBeenCalledWith("/deck/deck-xyz");
+    await flushSuggestionRequest();
   });
 
   it("surfaces a friendly error inline when the server action throws", async () => {

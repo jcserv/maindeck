@@ -895,6 +895,51 @@ describe("downloadAndStagePrecons", () => {
       },
     ]);
   });
+
+  it("reports an unknown product type once, sampling the first deck that has it", async () => {
+    const entries = ["AAA", "BBB"].map((code) => ({
+      code,
+      fileName: `${code}.json`,
+      name: `Mystery ${code}`,
+      releaseDate: "2026-04-01",
+    }));
+
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const code = String(input).includes("AAA") ? "AAA" : "BBB";
+      return new Response(
+        JSON.stringify({
+          data: {
+            code,
+            name: `Mystery ${code}`,
+            type: "Mystery Booster Deck",
+            releaseDate: "2026-04-01",
+            commander: [],
+            mainBoard: [{ name: "Forest", count: 60 }],
+            sideBoard: [],
+          },
+        }),
+        { status: 200 },
+      );
+    });
+
+    await downloadAndStagePrecons(entries, "run-unknown-twice");
+
+    const written = storage.writeBatch.mock.calls[0]![2] as PreconDeckBatch[];
+    expect(written.map((b) => b.code)).toEqual(["AAA", "BBB"]);
+
+    const unknownCall = mockedLogInfo.mock.calls.find(
+      (c) => c[1] === "precon accepted with unmapped type (defaulted to CASUAL)",
+    );
+    expect(unknownCall?.[0]).toMatchObject({
+      unknownTypes: [
+        {
+          type: "Mystery Booster Deck",
+          sampleName: "Mystery AAA",
+          sampleCode: "AAA",
+        },
+      ],
+    });
+  });
 });
 
 describe("cleanupPreconStaging", () => {

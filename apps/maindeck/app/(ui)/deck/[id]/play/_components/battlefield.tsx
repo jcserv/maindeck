@@ -119,6 +119,7 @@ export function Battlefield({ cards, onTap, onUntap, onSendTo, className }: Batt
         longPressRef.current = null;
       }
       dragRef.current = null;
+      setDraggingId(null);
     };
   }, []);
 

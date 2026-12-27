@@ -240,6 +240,16 @@ export function updateDeckCard(
   return db.deckCard.update({ where: { id: deckCardId }, data });
 }
 
+export function touchCategoryMemberCards(
+  categoryId: string,
+  db: DbClient = prisma,
+) {
+  return db.deckCard.updateMany({
+    where: { categoryLinks: { some: { deckCategoryId: categoryId } } },
+    data: { updatedAt: new Date() },
+  });
+}
+
 export function updateDeckCardPrintings(
   updates: readonly { id: string; printingId: number; isFoil: boolean }[],
 ) {

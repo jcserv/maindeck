@@ -10,7 +10,7 @@ vi.mock("@maindeck/db", () => ({
 }));
 
 import { prisma } from "@maindeck/db";
-import { getViewerHoldingsForDeck } from "../queries";
+import { getViewerHoldingsForDeck } from "../repo";
 
 const mockDeckCardFindMany = vi.mocked(prisma.deckCard.findMany);
 const mockHoldingFindMany = vi.mocked(prisma.holding.findMany);
@@ -90,10 +90,10 @@ describe("getViewerHoldingsForDeck", () => {
   });
 });
 
-describe("inventory queries caching", () => {
+describe("inventory repo caching", () => {
   it("source does NOT contain `'use cache'` — ownership reads must never enter the deck-scoped cache", () => {
-    const queriesPath = fileURLToPath(new URL("../queries.ts", import.meta.url));
-    const source = readFileSync(queriesPath, "utf8");
+    const repoPath = fileURLToPath(new URL("../repo.ts", import.meta.url));
+    const source = readFileSync(repoPath, "utf8");
     expect(source).not.toContain("'use cache'");
     expect(source).not.toContain('"use cache"');
   });

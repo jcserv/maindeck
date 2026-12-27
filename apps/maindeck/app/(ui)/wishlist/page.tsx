@@ -5,7 +5,7 @@ import { Eyebrow } from "@/components/ui/eyebrow";
 import { requireSession } from "@maindeck/lib/auth/session";
 import { getOrCreateWishlistDeck } from "@maindeck/lib/deck/wishlist-deck";
 import { getDeckById } from "@maindeck/lib/deck/queries";
-import { getViewerHoldingsForDeck } from "@maindeck/lib/inventory/queries";
+import { getViewerHoldingsForDeck } from "@maindeck/lib/inventory/repo";
 import { DeckBuilder } from "@/app/_components/builder/deck-builder";
 import { DeckRouteBridge } from "@/app/_components/header-search/header-search-context";
 import { DeckVisibilityPicker } from "@/app/_components/deck/deck-visibility-picker";

@@ -88,6 +88,9 @@ export function TypeaheadTextarea({
     const el = textareaRef.current;
     if (!el) return;
 
+    if (debounceRef.current) clearTimeout(debounceRef.current);
+    abortRef.current?.abort();
+
     const text = el.value;
     // Find the current line boundaries (re-compute at apply time)
     const pos = el.selectionStart ?? 0;
@@ -127,6 +130,8 @@ export function TypeaheadTextarea({
       const pick = suggestions[highlightedIndex];
       if (pick) applySuggestion(pick);
     } else if (e.key === "Escape") {
+      if (debounceRef.current) clearTimeout(debounceRef.current);
+      abortRef.current?.abort();
       setOpen(false);
       setHighlightedIndex(-1);
     }

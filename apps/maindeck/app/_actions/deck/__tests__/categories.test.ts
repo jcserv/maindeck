@@ -35,6 +35,7 @@ vi.mock("@maindeck/db", () => ({
     deckCard: {
       findMany: vi.fn(),
       findUnique: vi.fn(),
+      updateMany: vi.fn(),
     },
     $transaction: vi.fn(),
   },
@@ -69,6 +70,7 @@ const mockCategoryDelete = vi.mocked(prisma.deckCategory.delete);
 const mockCategoryUpdate = vi.mocked(prisma.deckCategory.update);
 const mockCardFindMany = vi.mocked(prisma.deckCard.findMany);
 const mockCardFindUnique = vi.mocked(prisma.deckCard.findUnique);
+const mockCardUpdateMany = vi.mocked(prisma.deckCard.updateMany);
 const mockTransaction = vi.mocked(prisma.$transaction);
 const mockUpdateTag = vi.mocked(updateTag);
 const mockApply = vi.mocked(applyChanges);
@@ -116,7 +118,10 @@ beforeEach(() => {
   mockTransaction.mockImplementation(async (arg: unknown) => {
     if (typeof arg === "function") {
       return arg({
-        deckCard: { findMany: mockCardFindMany },
+        deckCard: {
+          findMany: mockCardFindMany,
+          updateMany: mockCardUpdateMany,
+        },
         deckCategory: {
           findMany: mockCategoryFindMany,
           findFirst: mockCategoryFindFirst,
@@ -213,7 +218,7 @@ describe("deleteCategory", () => {
     expect(mockCategoryDelete).toHaveBeenCalledWith(
       expect.objectContaining({ where: { id: categoryId } }),
     );
-    // No member load, no card mutation: the cascade handles memberships.
+    // No member load, no card removal: the cascade handles memberships.
     expect(mockCardFindMany).not.toHaveBeenCalled();
     expect(mockApply).not.toHaveBeenCalled();
     expect(mockUpdateTag).toHaveBeenCalledWith(`deck:${DECK_ID}`);

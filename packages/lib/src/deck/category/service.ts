@@ -6,6 +6,7 @@ import {
   findDeckCardWithCategories,
   findDeckCardZone,
   findMainboardCardsForAutogen,
+  touchCategoryMemberCards,
 } from "../card/repo";
 import { classifyCard, type AutogenPreset } from "./autogen";
 import { ensureDeckCategories } from "./registry";
@@ -96,10 +97,10 @@ export async function deleteDeckCategory(
     throw new Error(`Category "${categoryName}" not found`);
   }
 
-  if (mode === "deleteCards") {
-    // One transaction: if the registry delete fails, the card removals roll
-    // back with it instead of leaving the deck gutted but the category alive.
-    await withTransaction(async (tx) => {
+  // One transaction: if the registry delete fails, the card removals roll
+  // back with it instead of leaving the deck gutted but the category alive.
+  await withTransaction(async (tx) => {
+    if (mode === "deleteCards") {
       const members = await loadCategoryMembers(deckId, categoryName, tx);
       const primaryMembers = members.filter(
         (m) => m.categories[0] === categoryName,
@@ -115,12 +116,10 @@ export async function deleteDeckCategory(
           { tx },
         );
       }
-      await deleteCategory(category.id, tx);
-    });
-    return;
-  }
-
-  await deleteCategory(category.id);
+    }
+    await touchCategoryMemberCards(category.id, tx);
+    await deleteCategory(category.id, tx);
+  });
 }
 
 /**

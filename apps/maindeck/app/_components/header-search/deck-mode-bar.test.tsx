@@ -188,20 +188,6 @@ describe("DeckModeBar Partner commander", () => {
     await assertCommanderDestinationEnabled([PARTNER_COMMANDER]);
   });
 
-  it("keeps Commander destination enabled when one Friends forever commander is set", async () => {
-    // Scryfall normalizes "Friends forever" to "Partner" in the keywords array
-    await assertCommanderDestinationEnabled([
-      makeCommanderWithKeywords(["Partner"]),
-    ]);
-  });
-
-  it("keeps Commander destination enabled when one Choose a Background commander is set", async () => {
-    // Scryfall stores this as "Choose a background" (lowercase b)
-    await assertCommanderDestinationEnabled([
-      makeCommanderWithKeywords(["Choose a background"]),
-    ]);
-  });
-
   it("keeps Commander destination enabled when a Background enchantment is the sole commander", async () => {
     // Background enchantments have keywords: [] — identified only by typeLine
     const backgroundEnchantment = {

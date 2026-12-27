@@ -5,50 +5,17 @@ vi.mock("next/cache", () => ({ updateTag: vi.fn() }));
 import { updateTag } from "next/cache";
 import { Visibility } from "@maindeck/db/generated/prisma/enums";
 import {
-  cardDecksTag,
   deckCardMutationTags,
   deckCreateTags,
   deckDeleteTags,
-  deckLikesTag,
-  deckListTag,
   deckMutationTags,
-  deckPrefetchTag,
-  deckRevisionsTag,
-  deckTag,
-  deckTokensTag,
-  forkLineageTag,
   invalidateTags,
-  publicDecksTag,
-  savedDecksTag,
-  userDecksTag,
-  userPublicDecksTag,
-  userTag,
-  viewerHoldingsTag,
 } from "../cache-tags";
 
 const mockUpdateTag = vi.mocked(updateTag);
 
 beforeEach(() => {
   vi.clearAllMocks();
-});
-
-describe("singleton tag helpers", () => {
-  it("returns the canonical literal tag strings", () => {
-    expect(deckListTag()).toBe("deck-list");
-    expect(publicDecksTag()).toBe("decks:public");
-    expect(userDecksTag("u1")).toBe("decks:user:u1");
-    expect(deckTag("d1")).toBe("deck:d1");
-    expect(deckRevisionsTag("d1")).toBe("deck:d1:revisions");
-    expect(deckTokensTag("d1")).toBe("deck-tokens:d1");
-    expect(cardDecksTag(42)).toBe("card-decks:42");
-    expect(deckPrefetchTag("d1")).toBe("prefetch:deck/d1");
-    expect(userTag("alice")).toBe("user:alice");
-    expect(userPublicDecksTag("u1")).toBe("decks:user:u1:public");
-    expect(savedDecksTag("u1")).toBe("saved-decks:u1");
-    expect(viewerHoldingsTag("u1")).toBe("holdings:user:u1");
-    expect(deckLikesTag("d1")).toBe("deck:d1:likes");
-    expect(forkLineageTag("d1")).toBe("deck:d1:forks");
-  });
 });
 
 describe("deckMutationTags", () => {

@@ -28,6 +28,7 @@ export default mergeConfig(
     resolve: { alias: { "@": resolve(__dirname, "./") } },
     test: {
       name: "integration",
+      pool: "forks",
       include: ["workflows/**/*.integration.test.ts"],
       globalSetup: [postgresGlobalSetup],
       setupFiles: [

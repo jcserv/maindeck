@@ -324,11 +324,11 @@ async function loadExistingPrecons(
   const byFileName = new Map<string, ExistingPrecon>();
   const legacyByCodeAndName = new Map<string, ExistingPrecon>();
   for (const row of rows) {
-    if (row.externalId === null) continue;
-    if (fileNames.has(row.externalId)) {
-      byFileName.set(row.externalId, row);
+    const externalId = row.externalId!;
+    if (fileNames.has(externalId)) {
+      byFileName.set(externalId, row);
     } else {
-      legacyByCodeAndName.set(legacyKey(row.externalId, row.name), row);
+      legacyByCodeAndName.set(legacyKey(externalId, row.name), row);
     }
   }
   return { byFileName, legacyByCodeAndName };

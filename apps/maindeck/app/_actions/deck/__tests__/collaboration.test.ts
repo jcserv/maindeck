@@ -11,9 +11,9 @@ vi.mock("@maindeck/lib/auth/session", () => ({
   requireSession: vi.fn(),
   getSession: vi.fn(),
 }));
-vi.mock("@maindeck/lib/deck/mutation/index", async () => {
-  const actual = await vi.importActual<typeof import("@maindeck/lib/deck/mutation/index")>(
-    "@maindeck/lib/deck/mutation/index",
+vi.mock("@maindeck/lib/deck/mutation/apply", async () => {
+  const actual = await vi.importActual<typeof import("@maindeck/lib/deck/mutation/apply")>(
+    "@maindeck/lib/deck/mutation/apply",
   );
   return {
     ...actual,
@@ -55,7 +55,7 @@ vi.mock("@maindeck/db", () => {
 
 import { prisma } from "@maindeck/db";
 import { getSession, requireSession } from "@maindeck/lib/auth/session";
-import { applyChanges } from "@maindeck/lib/deck/mutation/index";
+import { applyChanges } from "@maindeck/lib/deck/mutation/apply";
 import { StructuralViolation } from "@maindeck/lib/deck/mutation/errors";
 import {
   approveDeckProposal,

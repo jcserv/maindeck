@@ -1,7 +1,7 @@
 "use server";
 
 import { intakeDecklist } from "@maindeck/lib/deck/io/intake";
-import { runOwnerDeckMutation } from "@maindeck/lib/deck/mutation/index";
+import { runOwnerDeckMutation } from "@maindeck/lib/deck/mutation/runner";
 
 export type BulkReplaceResult = {
   added: number;

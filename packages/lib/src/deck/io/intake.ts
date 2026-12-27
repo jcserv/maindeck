@@ -3,12 +3,9 @@ import "server-only";
 import { withTransaction, type DbClient } from "@maindeck/lib/db/repo";
 import { findDeckCardsForReplace } from "@maindeck/lib/deck/card/repo";
 import { ensureDeckCategories } from "@maindeck/lib/deck/category/registry";
-import {
-  applyChanges,
-  diffDeck,
-  InvariantViolation,
-  type ExistingDeckCard,
-} from "@maindeck/lib/deck/mutation/index";
+import { applyChanges } from "@maindeck/lib/deck/mutation/apply";
+import { diffDeck, type ExistingDeckCard } from "@maindeck/lib/deck/mutation/diff";
+import { InvariantViolation } from "@maindeck/lib/deck/mutation/errors";
 import { formatLegalityIssue } from "@maindeck/lib/deck/legality/shared";
 import type { PlannedChange } from "@maindeck/lib/deck/mutation/types";
 import { detectFormat, parseDecklist } from "./parse";

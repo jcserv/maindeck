@@ -8,7 +8,7 @@ vi.mock("next/navigation", () => ({
     throw new Error(`NEXT_REDIRECT:${path}`);
   }),
 }));
-vi.mock("@maindeck/lib/auth/auth", () => ({
+vi.mock("@maindeck/lib/auth/server", () => ({
   auth: {
     api: {
       getSession: vi.fn(),
@@ -16,7 +16,7 @@ vi.mock("@maindeck/lib/auth/auth", () => ({
   },
 }));
 
-import { auth } from "@maindeck/lib/auth/auth";
+import { auth } from "@maindeck/lib/auth/server";
 import { getSession, requireSession } from "../session";
 
 const mockGetSession = vi.mocked(auth.api.getSession);

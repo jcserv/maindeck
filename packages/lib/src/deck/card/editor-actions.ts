@@ -2,12 +2,10 @@
 
 import { Zone } from "@maindeck/db/generated/prisma/client";
 import { normalizeCategory } from "@maindeck/lib/deck/constants";
-import {
-  applyChanges,
-  InvariantViolation,
-  type PlannedChange,
-  runOwnerDeckMutation,
-} from "@maindeck/lib/deck/mutation/index";
+import { applyChanges } from "@maindeck/lib/deck/mutation/apply";
+import { InvariantViolation } from "@maindeck/lib/deck/mutation/errors";
+import type { PlannedChange } from "@maindeck/lib/deck/mutation/types";
+import { runOwnerDeckMutation } from "@maindeck/lib/deck/mutation/runner";
 
 export type BulkChange = PlannedChange;
 

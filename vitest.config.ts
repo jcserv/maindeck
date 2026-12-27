@@ -68,7 +68,7 @@ export default defineConfig({
         "packages/db/src/db.ts",
         "packages/utils/src/telemetry.ts",
         "packages/clients/resend/src/mailer.ts",
-        "packages/lib/src/auth/auth.ts",
+        "packages/lib/src/auth/server.ts",
         "packages/clients/better-auth/src/**",
         "packages/clients/redis/src/**",
         "packages/utils/src/request.ts",
@@ -88,9 +88,6 @@ export default defineConfig({
         "apps/maindeck/workflows/_shared/**",
         "apps/maindeck/workflows/precon/ingest.ts",
         "apps/maindeck/workflows/scryfall/ingest.ts",
-
-        // Re-export barrels — no executable lines; implementations are tested via their source files.
-        "packages/lib/src/deck/mutation/index.ts",
 
         // Playtest React components — no per-component unit-coverage strategy (same as app/_components).
         // Use ** to avoid glob misinterpretation of (ui) and [id] in the path.

@@ -6,7 +6,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import type { LegalityIssue } from "@maindeck/lib/deck/legality/index";
+import type { LegalityIssue } from "@maindeck/lib/deck/mutation/types";
 import { formatLegalityIssue } from "@maindeck/lib/deck/legality/shared";
 
 interface DeckLegalityBadgeProps {

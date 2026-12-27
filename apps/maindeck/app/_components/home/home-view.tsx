@@ -2,7 +2,8 @@ import { Suspense } from "react";
 import { getDecksByUser } from "@maindeck/lib/deck/queries";
 import { type Format, type Visibility } from "@maindeck/db/generated/prisma/enums";
 import { HomeGreeting } from "./home-greeting";
-import { DeckStrip, type DeckStripItem } from "./deck-strip";
+import { type DeckStripItem } from "@maindeck/lib/deck/queries";
+import { DeckStrip } from "./deck-strip";
 import { FeaturedDecks, FeaturedDecksSkeleton } from "./featured-decks";
 import { UpdatesFeed, UpdatesFeedSkeleton } from "./updates-feed";
 

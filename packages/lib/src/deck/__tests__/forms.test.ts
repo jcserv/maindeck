@@ -5,6 +5,8 @@ import {
   DECK_DESCRIPTION_MAX,
   DECK_NAME_MAX,
   IMPORT_TEXT_MAX,
+} from "../constants";
+import {
   categoryDeleteModeSchema,
   categoryNameSchema,
   createDeckSchema,

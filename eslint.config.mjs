@@ -5,6 +5,7 @@ import nextVitals from "eslint-config-next/core-web-vitals";
 import nextTs from "eslint-config-next/typescript";
 import boundaries from "eslint-plugin-boundaries";
 import importPlugin from "eslint-plugin-import";
+import noReexport from "./eslint-rules/no-reexport.mjs";
 
 const fromRoot = (path) => join(import.meta.dirname, path);
 const appRequire = createRequire(fromRoot("apps/maindeck/package.json"));
@@ -18,7 +19,7 @@ const libShellRoles = [
 ];
 
 const libShellNamed = [
-  { path: "auth/auth.ts", importsPrismaClient: true },
+  { path: "auth/server.ts", importsPrismaClient: true },
   { path: "auth/deck-access.ts" },
   { path: "auth/session.ts" },
   { path: "card/first-printing.ts" },
@@ -36,7 +37,6 @@ const libShellNamed = [
   { path: "deck/io/resolve.ts" },
   { path: "deck/manabase/candidates.ts", importsPrismaClient: true },
   { path: "deck/mutation/apply.ts" },
-  { path: "deck/mutation/index.ts" },
   { path: "deck/mutation/revision.ts" },
   { path: "deck/mutation/runner.ts" },
   { path: "deck/mutation/snapshot.ts" },
@@ -62,7 +62,7 @@ const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
   {
-    plugins: { import: importPlugin },
+    plugins: { import: importPlugin, maindeck: { rules: { "no-reexport": noReexport } } },
     settings: {
       "import/resolver": {
         typescript: {
@@ -135,6 +135,7 @@ const eslintConfig = defineConfig([
           ],
         },
       ],
+      "maindeck/no-reexport": "error",
       complexity: ["warn", 20],
       "max-lines-per-function": [
         "warn",

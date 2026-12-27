@@ -7,25 +7,31 @@ vi.mock("workflow", () => ({
 vi.mock("../steps", () => ({
   SCRYFALL_SOURCE: "scryfall:default_cards",
   fetchBulkManifest: vi.fn(),
-  getLastCheckpoint: vi.fn(),
-  acquireIngestLock: vi.fn(),
-  releaseIngestLock: vi.fn(),
   downloadAndStage: vi.fn(),
   upsertBatch: vi.fn(),
   ingestCollectorPrintings: vi.fn(),
   commitScryfallCheckpoint: vi.fn(),
   cleanupStaging: vi.fn(),
 }));
+vi.mock("@/workflows/_shared/ingest-lock", () => ({
+  acquireIngestLock: vi.fn(),
+  releaseIngestLock: vi.fn(),
+}));
+vi.mock("@/workflows/_shared/checkpoint", () => ({
+  getLastCheckpoint: vi.fn(),
+}));
 
+import { getLastCheckpoint } from "@/workflows/_shared/checkpoint";
 import {
   acquireIngestLock,
+  releaseIngestLock,
+} from "@/workflows/_shared/ingest-lock";
+import {
   cleanupStaging,
   commitScryfallCheckpoint,
   downloadAndStage,
   fetchBulkManifest,
-  getLastCheckpoint,
   ingestCollectorPrintings,
-  releaseIngestLock,
   SCRYFALL_SOURCE,
   upsertBatch,
 } from "../steps";

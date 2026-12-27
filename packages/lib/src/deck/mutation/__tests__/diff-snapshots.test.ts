@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { Format, Zone } from "@maindeck/db/generated/prisma/enums";
 import { projectChanges } from "../invariants";
 import { diffSnapshots } from "../diff-snapshots";
-import { snapshotFromCards } from "../snapshot";
+import { snapshotFromCards } from "../snapshot-pure";
 import type { PlannedChange, SnapshotCard } from "../types";
 
 function dc(

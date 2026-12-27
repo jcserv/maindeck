@@ -1,7 +1,7 @@
 import "server-only";
 import { findDeckCardQuantities } from "../card/repo";
 import { findCategoryNames } from "../category/repo";
-import { applyChanges } from "../mutation/index";
+import { applyChanges } from "../mutation/apply";
 import {
   deltaKey,
   deltasToBulkChanges,

@@ -4,13 +4,11 @@ import { withTransaction, type DbClient } from "@maindeck/lib/db/repo";
 import { findDeckCardQuantities } from "../card/repo";
 import { findCategoryNames } from "../category/repo";
 import { StructuralViolation } from "../mutation/errors";
-import {
-  applyChanges,
-  loadSnapshotForDeck,
-  planMutation,
-  type ExistingDeckCard,
-  type PlannedChange,
-} from "../mutation/index";
+import { applyChanges } from "../mutation/apply";
+import { loadSnapshotForDeck } from "../mutation/snapshot";
+import { planMutation } from "../mutation/plan";
+import type { ExistingDeckCard } from "../mutation/diff";
+import type { PlannedChange } from "../mutation/types";
 import {
   createPendingProposal,
   findProposalChangesOrThrow,

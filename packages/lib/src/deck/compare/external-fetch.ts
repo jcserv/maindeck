@@ -7,11 +7,8 @@ import {
 import { type Format } from "@maindeck/db/generated/prisma/enums";
 import { detectFormat, parseDecklist } from "../io/parse";
 import { resolveCardNames } from "../io/card-resolver";
-import { getSourceForUrl, ExternalFetchError } from "../external/index";
+import { getSourceForUrl } from "../external/index";
 import type { ComparableDeck, ComparableDeckCard } from "./comparison";
-
-// Re-export so existing importers (compare/queries, page) don't need path updates.
-export { ExternalFetchError };
 
 // ─── Card name → ComparableDeckCard resolution ───────────────────────────────
 

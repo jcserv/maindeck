@@ -1,13 +1,13 @@
 "use server";
 
 import type { Zone } from "@maindeck/db/generated/prisma/client";
-import { runOwnerDeckMutation } from "@maindeck/lib/deck/mutation/index";
+import { runOwnerDeckMutation } from "@maindeck/lib/deck/mutation/runner";
 import {
   categoryDeleteModeSchema,
   categoryNameSchema,
   reorderCategoriesSchema,
-  type CategoryDeleteMode,
 } from "@maindeck/lib/deck/forms";
+import type { CategoryDeleteMode } from "@maindeck/lib/deck/constants";
 import type { AutogenPreset } from "@maindeck/lib/deck/category/autogen";
 import * as categoryService from "@maindeck/lib/deck/category/service";
 

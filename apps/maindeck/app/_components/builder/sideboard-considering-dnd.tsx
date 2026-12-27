@@ -18,11 +18,11 @@ import {
   type DeckCard,
   type ZoneAction,
 } from "@maindeck/lib/deck/zone-view";
+import { resolveOwnership } from "@/app/_components/builder/decklist";
 import {
-  resolveOwnership,
   useDeckViewOptions,
   type DeckViewOptions,
-} from "@/app/_components/builder/decklist";
+} from "@/app/_components/builder/decklist-view-options";
 import type { ViewerHolding } from "@maindeck/lib/inventory/state";
 import { cn } from "@/components/cn";
 

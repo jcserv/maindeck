@@ -2,11 +2,9 @@
 
 import { Zone } from "@maindeck/db/generated/prisma/client";
 import { getDeckFormatAndColorIdentity } from "@maindeck/lib/deck/service";
-import {
-  applyChanges,
-  runOwnerDeckMutation,
-  type PlannedChange,
-} from "@maindeck/lib/deck/mutation/index";
+import { applyChanges } from "@maindeck/lib/deck/mutation/apply";
+import { runOwnerDeckMutation } from "@maindeck/lib/deck/mutation/runner";
+import type { PlannedChange } from "@maindeck/lib/deck/mutation/types";
 import { addLandsSchema, type AddLandsInput } from "@maindeck/lib/deck/forms";
 import {
   getBasicLandCardIds,

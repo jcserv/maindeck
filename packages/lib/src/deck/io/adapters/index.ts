@@ -24,5 +24,3 @@ export const serializers: readonly DecklistSerializer[] = [
   textAdapter,
   arenaAdapter,
 ];
-
-export { textAdapter, arenaAdapter };

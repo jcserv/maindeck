@@ -6,8 +6,6 @@ import { type Format } from "@maindeck/db/generated/prisma/enums";
 import { type DeckStripItem } from "@maindeck/lib/deck/queries";
 import { TimeAgo } from "./time-ago";
 
-export type { DeckStripItem };
-
 function formatLabel(format: Format): string {
   return format.charAt(0) + format.slice(1).toLowerCase();
 }

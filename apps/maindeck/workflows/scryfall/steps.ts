@@ -38,20 +38,6 @@ import {
 import { getBatchStorage } from "@maindeck/lib/staging/index";
 import { logWarn } from "@maindeck/utils/telemetry";
 
-// Lock + checkpoint primitives now live in `workflows/_shared/` per the
-// workflow DevKit's recommended layout for cross-workflow utilities
-// (`node_modules/workflow/docs/foundations/workflows-and-steps.mdx` lines
-// 182–203). Re-exported here so existing call sites and tests keep working
-// without an import-path churn.
-export {
-  acquireIngestLock,
-  releaseIngestLock,
-} from "@/workflows/_shared/ingest-lock";
-export {
-  getLastCheckpoint,
-  writeCheckpoint,
-} from "@/workflows/_shared/checkpoint";
-
 const BATCH = 2000;
 const STAGE_WRITE_CONCURRENCY = 8;
 const WRITE_CHUNK = 500;

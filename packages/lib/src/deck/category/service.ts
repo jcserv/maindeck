@@ -19,9 +19,8 @@ import {
   renameCategory,
   updateCategoryOrders,
 } from "./repo";
-import { normalizeCategory } from "../constants";
-import type { CategoryDeleteMode } from "../forms";
-import { applyChanges } from "../mutation/index";
+import { normalizeCategory, type CategoryDeleteMode } from "../constants";
+import { applyChanges } from "../mutation/apply";
 
 /**
  * A MAINBOARD card's ordered memberships, `[0]` = primary. Cards can belong to

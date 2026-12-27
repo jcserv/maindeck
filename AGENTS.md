@@ -25,6 +25,11 @@ This version has breaking changes — APIs, conventions, and file structure may 
   A module is shell (may perform IO) when its path matches the role globs or the named list in `eslint.config.mjs`; every other non-test module is core.
   Core modules may not import the Prisma client, `next/*`, `server-only`, `@maindeck/client-*`, or a shell module at runtime, and ESLint enforces it; use `import type` for types.
   See `docs/adr/0004-deck-slices-and-pure-core.md`.
+- **No barrel files and no re-exports.**
+  Import each name from the module that defines it.
+  A module must not export a name it imported, whether through `export * from`, `export { x } from`, or an import followed by `export { x }`.
+  ESLint enforces it with the local rule `maindeck/no-reexport` (`eslint-rules/no-reexport.mjs`).
+  A file named `index.ts` is allowed only when it holds its own code, and importers write the `/index` suffix explicitly.
 - **Package names map to directories.** `@maindeck/lib/*` is `packages/lib/src/*`, `@maindeck/db` is `packages/db`, `@maindeck/utils/*` is `packages/utils/src/*`, and `@/*` works only inside `apps/maindeck`.
 
 ## Agent skills

@@ -12,11 +12,11 @@ import {
   type DeckCard,
   type ZoneAction,
 } from "@maindeck/lib/deck/zone-view";
+import { resolveOwnership } from "@/app/_components/builder/decklist";
 import {
   useDeckViewOptions,
-  resolveOwnership,
   type DeckViewOptions,
-} from "@/app/_components/builder/decklist";
+} from "@/app/_components/builder/decklist-view-options";
 import type { ViewerHolding } from "@maindeck/lib/inventory/state";
 
 interface SideboardConsideringProps {

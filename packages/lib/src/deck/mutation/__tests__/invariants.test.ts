@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { Format, Zone } from "@maindeck/db/generated/prisma/enums";
 import { fullLegality } from "@maindeck/lib/deck/legality/index";
 import { checkStructural, projectChanges } from "../invariants";
-import { snapshotFromCards } from "../snapshot";
+import { snapshotFromCards } from "../snapshot-pure";
 import type { PlannedChange, SnapshotCard } from "../types";
 
 function dc(

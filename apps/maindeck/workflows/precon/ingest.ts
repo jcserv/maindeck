@@ -1,10 +1,10 @@
 import { FatalError, getWorkflowMetadata } from "workflow";
 import { logWarn } from "@maindeck/utils/telemetry";
+import { getLastCheckpoint } from "@/workflows/_shared/checkpoint";
 import {
   acquireIngestLock,
-  getLastCheckpoint,
   releaseIngestLock,
-} from "@/workflows/_shared";
+} from "@/workflows/_shared/ingest-lock";
 import {
   cleanupPreconStaging,
   commitPreconCheckpoint,

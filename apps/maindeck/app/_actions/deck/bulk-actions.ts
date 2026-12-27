@@ -1,7 +1,7 @@
 "use server";
 
 import { normalizeCategory } from "@maindeck/lib/deck/constants";
-import { runOwnerDeckMutation } from "@maindeck/lib/deck/mutation/index";
+import { runOwnerDeckMutation } from "@maindeck/lib/deck/mutation/runner";
 import { applyBulkCardAction as applyBulkAction } from "@maindeck/lib/deck/card/service";
 import {
   type BulkCardAction,

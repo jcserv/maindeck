@@ -19,12 +19,7 @@ import {
   subscribeCollapsed,
   writeCollapsed,
 } from "./decklist-collapsed";
-import {
-  DEFAULT_DECK_VIEW_OPTIONS,
-  useDeckViewOptions,
-  type DeckViewOptionKey,
-  type DeckViewOptions,
-} from "./decklist-view-options";
+import { useDeckViewOptions } from "./decklist-view-options";
 import {
   groupCards,
   parseSortDir,
@@ -293,19 +288,6 @@ export function useDecklistPreviewSync(
     setOrderedCards?.(orderedPreviewCards);
   });
 }
-
-export {
-  DEFAULT_DECK_VIEW_OPTIONS,
-  useDeckViewOptions,
-  type DeckViewOptionKey,
-  type DeckViewOptions,
-};
-
-export {
-  CategorySectionView,
-  UNCATEGORIZED_KEY,
-  type CategorySectionViewProps,
-} from "./decklist-section";
 
 export function Decklist({
   deck,

@@ -9,9 +9,9 @@ vi.mock("next/navigation", () => ({
 vi.mock("@maindeck/lib/auth/session", () => ({
   requireSession: vi.fn(),
 }));
-vi.mock("@maindeck/lib/deck/mutation/index", async () => {
-  const actual = await vi.importActual<typeof import("@maindeck/lib/deck/mutation/index")>(
-    "@maindeck/lib/deck/mutation/index",
+vi.mock("@maindeck/lib/deck/mutation/apply", async () => {
+  const actual = await vi.importActual<typeof import("@maindeck/lib/deck/mutation/apply")>(
+    "@maindeck/lib/deck/mutation/apply",
   );
   return {
     ...actual,
@@ -44,7 +44,8 @@ import { updateTag } from "next/cache";
 import { requireSession } from "@maindeck/lib/auth/session";
 import { prisma } from "@maindeck/db";
 import { Zone } from "@maindeck/db/generated/prisma/client";
-import { applyChanges, type PlannedChange } from "@maindeck/lib/deck/mutation/index";
+import { applyChanges } from "@maindeck/lib/deck/mutation/apply";
+import type { PlannedChange } from "@maindeck/lib/deck/mutation/types";
 import {
   autogenerateCategories,
   createCategory,

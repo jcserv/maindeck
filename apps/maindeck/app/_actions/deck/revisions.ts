@@ -1,7 +1,7 @@
 "use server";
 
 import { requireDeckViewable } from "@maindeck/lib/auth/deck-access";
-import { runOwnerDeckMutation } from "@maindeck/lib/deck/mutation/index";
+import { runOwnerDeckMutation } from "@maindeck/lib/deck/mutation/runner";
 import {
   listDeckRevisions as listRevisions,
   revertDeckRevision as revertRevision,

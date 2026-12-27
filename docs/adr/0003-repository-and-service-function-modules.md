@@ -34,7 +34,7 @@ A use case with more than one step, a transaction, or a rule about the loaded ro
 Type-only imports, and imports of generated enums and types from `@maindeck/db/generated/prisma/*`, are allowed anywhere.
 The exemptions are `*queries.ts` and repository modules in `packages/lib/src`, test files, and four named modules:
 
-- `packages/lib/src/auth/auth.ts` hands the Prisma client to the Better Auth adapter.
+- `packages/lib/src/auth/server.ts` hands the Prisma client to the Better Auth adapter.
 - `packages/lib/src/search/card-search.ts`, `packages/lib/src/deck/manabase/candidates.ts`, and `packages/lib/src/user/feed.ts` are cached-read modules that predate the `*queries.ts` naming and were not renamed.
 
 The `packages/lib/src` exemptions are the entries marked `importsPrismaClient` in the shared shell lists in `eslint.config.mjs`, described in [ADR 0004](0004-deck-slices-and-pure-core.md).

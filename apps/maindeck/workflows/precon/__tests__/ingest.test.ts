@@ -9,9 +9,11 @@ vi.mock("workflow", async () => {
   };
 });
 
-vi.mock("@/workflows/_shared", () => ({
+vi.mock("@/workflows/_shared/ingest-lock", () => ({
   acquireIngestLock: vi.fn(),
   releaseIngestLock: vi.fn(),
+}));
+vi.mock("@/workflows/_shared/checkpoint", () => ({
   getLastCheckpoint: vi.fn(),
 }));
 
@@ -32,11 +34,11 @@ vi.mock("../steps", () => ({
   commitPreconCheckpoint: vi.fn(),
 }));
 
+import { getLastCheckpoint } from "@/workflows/_shared/checkpoint";
 import {
   acquireIngestLock,
-  getLastCheckpoint,
   releaseIngestLock,
-} from "@/workflows/_shared";
+} from "@/workflows/_shared/ingest-lock";
 import { preconIngestWorkflow } from "../ingest";
 import {
   cleanupPreconStaging,

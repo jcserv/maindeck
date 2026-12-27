@@ -9,18 +9,22 @@ import type { ScryfallCard } from "@maindeck/client-scryfall/types";
 import { fallbackSlug } from "@maindeck/lib/ingest/diff";
 import { getBatchStorage } from "@maindeck/lib/staging/index";
 import {
+  getLastCheckpoint,
+  writeCheckpoint,
+} from "@/workflows/_shared/checkpoint";
+import {
   acquireIngestLock,
+  releaseIngestLock,
+} from "@/workflows/_shared/ingest-lock";
+import {
   cleanupStaging,
   commitScryfallCheckpoint,
   downloadAndStage,
   fetchBulkManifest,
-  getLastCheckpoint,
   ingestCollectorPrintings,
   invalidateSearchCache,
-  releaseIngestLock,
   SCRYFALL_SOURCE,
   upsertBatch,
-  writeCheckpoint,
 } from "../steps";
 
 vi.mock("@maindeck/db", () => {

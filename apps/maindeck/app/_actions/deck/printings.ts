@@ -1,7 +1,7 @@
 "use server";
 
 import { updateDeckCardPrinting } from "@maindeck/lib/deck/card/service";
-import { runOwnerDeckMutation } from "@maindeck/lib/deck/mutation/index";
+import { runOwnerDeckMutation } from "@maindeck/lib/deck/mutation/runner";
 
 /**
  * Updates the printing and/or foil selection for a single DeckCard row.

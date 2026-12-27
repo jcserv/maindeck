@@ -9,9 +9,9 @@ vi.mock("next/navigation", () => ({
 vi.mock("@maindeck/lib/auth/session", () => ({
   requireSession: vi.fn(),
 }));
-vi.mock("@maindeck/lib/deck/mutation/index", async () => {
-  const actual = await vi.importActual<typeof import("@maindeck/lib/deck/mutation/index")>(
-    "@maindeck/lib/deck/mutation/index",
+vi.mock("@maindeck/lib/deck/mutation/apply", async () => {
+  const actual = await vi.importActual<typeof import("@maindeck/lib/deck/mutation/apply")>(
+    "@maindeck/lib/deck/mutation/apply",
   );
   return {
     ...actual,
@@ -28,7 +28,7 @@ vi.mock("@maindeck/db", () => ({
 
 import { requireSession } from "@maindeck/lib/auth/session";
 import { prisma } from "@maindeck/db";
-import { applyChanges } from "@maindeck/lib/deck/mutation/index";
+import { applyChanges } from "@maindeck/lib/deck/mutation/apply";
 import { applyBulkCardAction } from "../bulk-actions";
 
 const mockSession = vi.mocked(requireSession);

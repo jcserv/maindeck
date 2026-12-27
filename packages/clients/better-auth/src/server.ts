@@ -1,12 +1,8 @@
 import "server-only";
-import { betterAuth, type BetterAuthOptions } from "better-auth";
+import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import { nextCookies } from "better-auth/next-js";
 import { username } from "better-auth/plugins";
-
-type RateLimitStorage = NonNullable<
-  NonNullable<BetterAuthOptions["rateLimit"]>["customStorage"]
->;
 
 interface AuthEmail {
   to: string;
@@ -17,8 +13,6 @@ interface AuthDeps {
   baseURL: string | undefined;
   secret: string | undefined;
   prisma: Parameters<typeof prismaAdapter>[0];
-  /** Omit to fall back to better-auth's in-memory store. */
-  rateLimitStorage?: RateLimitStorage;
   sendResetPasswordEmail(email: AuthEmail): Promise<void>;
   sendVerificationEmail(email: AuthEmail): Promise<void>;
   sendChangeEmailVerification(email: AuthEmail): Promise<void>;
@@ -34,8 +28,7 @@ export function createAuth(deps: AuthDeps) {
     // to /sign-in, /sign-up, and /request-password-reset; the customRules below
     // override those with more deliberate per-endpoint windows.
     //
-    // Storage: the injected store when given, otherwise the built-in in-memory
-    // store (dev convenience — counters still reset on cold start).
+    // Storage: the `rate_limit` table, through the Prisma adapter.
     rateLimit: {
       enabled: true,
       window: 60,
@@ -46,7 +39,7 @@ export function createAuth(deps: AuthDeps) {
         "/request-password-reset": { window: 60, max: 3 },
         "/reset-password": { window: 60, max: 5 },
       },
-      ...(deps.rateLimitStorage && { customStorage: deps.rateLimitStorage }),
+      storage: "database",
     },
     baseURL: deps.baseURL,
     secret: deps.secret,

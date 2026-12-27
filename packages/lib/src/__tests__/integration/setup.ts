@@ -9,6 +9,7 @@ await assertTestDatabase(prisma);
 beforeEach(async () => {
   await prisma.$transaction([
     prisma.user.deleteMany(),
+    prisma.rateLimit.deleteMany(),
     prisma.card.deleteMany(),
     prisma.ingestLock.deleteMany(),
     prisma.ingestCheckpoint.deleteMany(),

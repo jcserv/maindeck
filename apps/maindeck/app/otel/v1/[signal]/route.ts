@@ -1,5 +1,5 @@
 import { type NextRequest } from "next/server";
-import { rateLimit } from "@maindeck/client-redis/rate-limit";
+import { rateLimit } from "@maindeck/lib/rate-limit/service";
 import { otlpEndpoint } from "@maindeck/otel/env";
 import { forwardOtlp } from "@maindeck/otel/forward";
 import { getClientIp } from "@maindeck/utils/request";

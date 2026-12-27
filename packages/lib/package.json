@@ -17,7 +17,6 @@
     "@maindeck/client-edhrec": "workspace:*",
     "@maindeck/client-moxfield": "workspace:*",
     "@maindeck/client-mtgjson": "workspace:*",
-    "@maindeck/client-redis": "workspace:*",
     "@maindeck/client-resend": "workspace:*",
     "@maindeck/client-s3": "workspace:*",
     "@maindeck/client-scryfall": "workspace:*",

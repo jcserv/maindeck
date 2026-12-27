@@ -1,6 +1,6 @@
 import { type NextRequest } from "next/server";
 import { searchCards } from "@maindeck/lib/search/card-search";
-import { rateLimit } from "@maindeck/client-redis/rate-limit";
+import { rateLimit } from "@maindeck/lib/rate-limit/service";
 import { getClientIp } from "@maindeck/utils/request";
 
 const MAX_Q_LENGTH = 64;

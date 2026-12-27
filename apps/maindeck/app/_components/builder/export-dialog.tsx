@@ -106,6 +106,7 @@ export function ExportDialog({ deckId, deckName, trigger }: ExportDialogProps) {
   const [selectedZones, setSelectedZones] = useState<Zone[]>([]);
   const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
   const refreshCounterRef = useRef(0);
+  const copiedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   async function refreshExports(zones: Zone[], categories: string[]) {
     const id = ++refreshCounterRef.current;
@@ -167,7 +168,8 @@ export function ExportDialog({ deckId, deckName, trigger }: ExportDialogProps) {
     try {
       await navigator.clipboard.writeText(content);
       setCopied(true);
-      setTimeout(() => setCopied(false), 1500);
+      if (copiedTimerRef.current) clearTimeout(copiedTimerRef.current);
+      copiedTimerRef.current = setTimeout(() => setCopied(false), 1500);
     } catch {
       // Clipboard may be blocked; ignore
     }

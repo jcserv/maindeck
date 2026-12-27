@@ -11,6 +11,7 @@ import {
   publicDecksTag,
   userDecksTag,
 } from "@maindeck/lib/deck/cache-tags";
+import { countDeckCardsByDeckId } from "@maindeck/lib/deck/card/repo";
 
 // Only the printing columns actually consumed by UI and export code.
 // Prisma Decimal is not serializable across the Server→Client boundary,
@@ -26,21 +27,6 @@ export type SerializedPrinting = {
   priceEur: number | null;
   priceEurFoil: number | null;
 };
-
-export async function getDeckCardCounts(
-  deckIds: string[],
-): Promise<Map<string, number>> {
-  if (deckIds.length === 0) return new Map();
-  const rows = await prisma.deckCard.groupBy({
-    by: ["deckId"],
-    where: {
-      deckId: { in: deckIds },
-      zone: { in: ["MAINBOARD", "COMMANDER"] },
-    },
-    _sum: { quantity: true },
-  });
-  return new Map(rows.map((r) => [r.deckId, r._sum.quantity ?? 0]));
-}
 
 type DeckMinimal = {
   id: string;
@@ -145,7 +131,7 @@ export async function getDecksByUser(userId: string) {
     },
   });
 
-  const counts = await getDeckCardCounts(decks.map((d) => d.id));
+  const counts = await countDeckCardsByDeckId(decks.map((d) => d.id));
   return decks.map(({ cards, ...deck }) => {
     const { colors, heroImage } = deriveStripExtras(cards);
     return {
@@ -207,7 +193,7 @@ export async function getDecksByUserWithPreview(
     },
   })) as unknown as Omit<DeckWithPreview, "cardCount">[];
 
-  const counts = await getDeckCardCounts(decks.map((d) => d.id));
+  const counts = await countDeckCardsByDeckId(decks.map((d) => d.id));
   return decks.map((deck) => ({
     ...deck,
     cardCount: counts.get(deck.id) ?? 0,
@@ -406,7 +392,7 @@ export async function getPublicDecksWithPreview({
     cacheTag(deckLikesTag(d.id));
   }
 
-  const counts = await getDeckCardCounts(decks.map((d) => d.id));
+  const counts = await countDeckCardsByDeckId(decks.map((d) => d.id));
   return {
     decks: decks.map(({ externalSource, _count, ...d }) => ({
       ...d,
@@ -458,7 +444,7 @@ export async function getRecentPublicDecksForStrip(
       },
     });
 
-    const counts = await getDeckCardCounts(decks.map((d) => d.id));
+    const counts = await countDeckCardsByDeckId(decks.map((d) => d.id));
     return decks.map(({ cards, ...deck }) => {
       const { colors, heroImage } = deriveStripExtras(cards);
       return {

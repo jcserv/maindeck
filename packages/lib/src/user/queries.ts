@@ -8,7 +8,7 @@ import {
   userFollowersTag,
   userFollowingTag,
 } from "@maindeck/lib/deck/cache-tags";
-import { getDeckCardCounts } from "@maindeck/lib/deck/queries";
+import { countDeckCardsByDeckId } from "@maindeck/lib/deck/card/repo";
 
 /**
  * The page-size used by the public profile route. Exported so the page and
@@ -108,7 +108,7 @@ async function getDecksByVisibility(
     prisma.deck.count({ where: { userId, visibility } }),
   ])) as [Omit<ProfileDeck, "cardCount">[], number];
 
-  const counts = await getDeckCardCounts(decks.map((d) => d.id));
+  const counts = await countDeckCardsByDeckId(decks.map((d) => d.id));
   return {
     decks: decks.map((d) => ({ ...d, cardCount: counts.get(d.id) ?? 0 })),
     total,

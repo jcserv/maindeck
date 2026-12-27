@@ -131,6 +131,22 @@ export function findDeckColorIdentityRows(
   });
 }
 
+export async function countDeckCardsByDeckId(
+  deckIds: string[],
+  db: DbClient = prisma,
+): Promise<Map<string, number>> {
+  if (deckIds.length === 0) return new Map();
+  const rows = await db.deckCard.groupBy({
+    by: ["deckId"],
+    where: {
+      deckId: { in: deckIds },
+      zone: { in: [Zone.MAINBOARD, Zone.COMMANDER] },
+    },
+    _sum: { quantity: true },
+  });
+  return new Map(rows.map((r) => [r.deckId, r._sum.quantity ?? 0]));
+}
+
 export function findDistinctDeckCardIds(deckId: string, db: DbClient = prisma) {
   return db.deckCard.findMany({
     where: { deckId },

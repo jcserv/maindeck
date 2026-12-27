@@ -171,6 +171,19 @@ describe("POST /otel/v1/[signal]", () => {
     expect(new TextDecoder().decode(init?.body as ArrayBuffer)).toBe("payload");
   });
 
+  it("forwards an empty payload for a request with no body", async () => {
+    const request = new NextRequest("http://localhost/otel/v1/logs", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+    });
+
+    const res = await POST(request, { params: Promise.resolve({ signal: "logs" }) });
+
+    expect(res.status).toBe(200);
+    const [, init] = fetchMock.mock.calls[0]!;
+    expect((init?.body as ArrayBuffer).byteLength).toBe(0);
+  });
+
   it("passes the collector's Retry-After back to the browser", async () => {
     fetchMock.mockResolvedValue(
       new Response(null, { status: 429, headers: { "retry-after": "30" } }),

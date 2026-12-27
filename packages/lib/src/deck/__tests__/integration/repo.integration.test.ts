@@ -10,7 +10,9 @@ import { describe, expect, it } from "vitest";
 import {
   acquireDeckAdvisoryLock,
   deleteDeck,
+  findDeckForCollaboratePage,
   findDeckForDuplicate,
+  findDeckForHistoryPage,
   findDeckForSnapshot,
   findPackageWithCards,
 } from "../../repo";
@@ -160,6 +162,52 @@ describe("findPackageWithCards", () => {
     expect(
       found?.cards[1]?.categoryLinks.map((l) => l.deckCategory.name),
     ).toEqual(["Removal", "Ramp"]);
+  });
+});
+
+describe("findDeckForCollaboratePage", () => {
+  it("carries the owner and collaboration setting that decide who may open the page", async () => {
+    await seedDeck();
+    const deck = await seedDeck({
+      name: "Shared brew",
+      collaborationEnabled: true,
+    });
+
+    expect(await findDeckForCollaboratePage(deck.id)).toEqual({
+      id: deck.id,
+      name: "Shared brew",
+      userId: deck.userId,
+      collaborationEnabled: true,
+    });
+  });
+
+  it("returns null for a missing Deck, so the page can answer with a 404", async () => {
+    await seedDeck();
+
+    expect(await findDeckForCollaboratePage("missing-deck")).toBeNull();
+  });
+});
+
+describe("findDeckForHistoryPage", () => {
+  it("carries the owner and Visibility that decide who may open the page", async () => {
+    await seedDeck();
+    const deck = await seedDeck({
+      name: "Linked brew",
+      visibility: "UNLISTED",
+    });
+
+    expect(await findDeckForHistoryPage(deck.id)).toEqual({
+      id: deck.id,
+      name: "Linked brew",
+      userId: deck.userId,
+      visibility: "UNLISTED",
+    });
+  });
+
+  it("returns null for a missing Deck, so the page can answer with a 404", async () => {
+    await seedDeck();
+
+    expect(await findDeckForHistoryPage("missing-deck")).toBeNull();
   });
 });
 

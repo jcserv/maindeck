@@ -5,6 +5,7 @@ import {
 } from "@maindeck/lib/__tests__/integration/fixtures";
 import { describe, expect, it } from "vitest";
 import {
+  countPendingProposals,
   createPendingProposal,
   findProposalsForDeck,
   resolvePendingProposal,
@@ -32,6 +33,26 @@ describe("findProposalsForDeck", () => {
       "approved",
       "rejected",
     ]);
+  });
+});
+
+describe("countPendingProposals", () => {
+  it("counts the Deck's pending Proposals, not its resolved ones or another Deck's", async () => {
+    const deck = await seedDeck();
+    const otherDeck = await seedDeck();
+    const proposer = await seedUser();
+    const proposal = { deckId: deck.id, proposerId: proposer.id, changes: [] };
+    await prisma.deckProposal.createMany({
+      data: [
+        proposal,
+        proposal,
+        { ...proposal, status: "APPROVED" },
+        { ...proposal, status: "REJECTED" },
+        { ...proposal, deckId: otherDeck.id },
+      ],
+    });
+
+    expect(await countPendingProposals(deck.id)).toBe(2);
   });
 });
 

@@ -27,7 +27,7 @@ export type SerializedPrinting = {
   priceEurFoil: number | null;
 };
 
-async function getDeckCardCounts(
+export async function getDeckCardCounts(
   deckIds: string[],
 ): Promise<Map<string, number>> {
   if (deckIds.length === 0) return new Map();

@@ -1,6 +1,8 @@
 import { prisma } from "@maindeck/db";
 import { assertTestDatabase } from "@maindeck/testutils/test-database";
-import { beforeEach } from "vitest";
+import { beforeEach, vi } from "vitest";
+
+vi.mock("next/cache", () => import("./next-cache"));
 
 await assertTestDatabase(prisma);
 

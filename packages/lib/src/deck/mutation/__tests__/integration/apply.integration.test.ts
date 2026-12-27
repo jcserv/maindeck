@@ -13,8 +13,6 @@ import { applyChanges } from "../../apply";
 import { InvariantViolation } from "../../errors";
 import type { PlannedChange } from "../../types";
 
-vi.mock("next/cache", () => ({ updateTag: vi.fn() }));
-
 const mockUpdateTag = vi.mocked(updateTag);
 
 beforeEach(() => {

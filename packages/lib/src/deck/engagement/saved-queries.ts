@@ -3,7 +3,7 @@ import { prisma } from "@maindeck/db";
 import { IMAGE_PRINTING_FRAGMENT } from "@maindeck/lib/card/image";
 import { savedDecksTag } from "@maindeck/lib/deck/cache-tags";
 import type { Format, Visibility } from "@maindeck/db/generated/prisma/enums";
-import { type DeckPreviewCard } from "@maindeck/lib/deck/queries";
+import { getDeckCardCounts, type DeckPreviewCard } from "@maindeck/lib/deck/queries";
 
 /**
  * One row in `/saved`. When the underlying Deck has flipped to PRIVATE *and*
@@ -100,7 +100,7 @@ export async function getSavedDecksForUser(input: {
     )
     .map((r) => r.deck!.id);
 
-  const counts = await getSavedDeckCardCounts(visibleDeckIds);
+  const counts = await getDeckCardCounts(visibleDeckIds);
 
   const items: SavedDeckListItem[] = rows.map((r) => {
     if (!r.deck) {
@@ -127,21 +127,6 @@ export async function getSavedDecksForUser(input: {
   });
 
   return { items, total };
-}
-
-async function getSavedDeckCardCounts(
-  deckIds: string[],
-): Promise<Map<string, number>> {
-  if (deckIds.length === 0) return new Map();
-  const rows = await prisma.deckCard.groupBy({
-    by: ["deckId"],
-    where: {
-      deckId: { in: deckIds },
-      zone: { in: ["MAINBOARD", "COMMANDER"] },
-    },
-    _sum: { quantity: true },
-  });
-  return new Map(rows.map((r) => [r.deckId, r._sum.quantity ?? 0]));
 }
 
 /**

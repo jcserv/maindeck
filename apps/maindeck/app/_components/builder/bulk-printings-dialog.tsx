@@ -15,7 +15,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { bulkReselectPrintings } from "@/app/_actions/deck/bulk-printings";
 import type { BulkReselectPrintingsResult } from "@maindeck/lib/deck/card/service";
 import type { PrintingHeuristic } from "@maindeck/lib/card/printing-heuristics";
-import { getActionErrorMessage } from "@maindeck/utils/telemetry";
+import { getActionErrorMessage } from "@maindeck/otel/action";
 
 interface BulkPrintingsDialogProps {
   deckId: string;

@@ -1,0 +1,17 @@
+{
+  "name": "@maindeck/client-clickstack",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./*": "./src/*.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@clickhouse/clickstack-browser": "^1.2.1",
+    "@clickhouse/clickstack-node": "^1.0.2",
+    "@opentelemetry/api": "catalog:"
+  }
+}

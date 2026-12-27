@@ -2,7 +2,7 @@ import { z } from "zod";
 import { Zone } from "@maindeck/db/generated/prisma/enums";
 import type { BulkChange } from "@maindeck/lib/deck/card/editor-actions";
 import type { ExistingDeckCard } from "@maindeck/lib/deck/mutation/diff";
-import { logWarn } from "@maindeck/utils/telemetry";
+import { logWarn } from "@maindeck/otel/logger";
 
 const modernRevisionDeltaSchema = z.object({
   cardId: z.number().int(),

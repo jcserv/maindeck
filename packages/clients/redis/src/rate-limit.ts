@@ -1,8 +1,9 @@
 import { getRateLimitClient } from "./client";
-import { logWarn } from "@maindeck/utils/telemetry";
+import { logWarn } from "@maindeck/otel/logger";
 
 interface RateLimitResult {
   success: boolean;
+  available: boolean;
   limit: number;
   remaining: number;
   resetSeconds: number;
@@ -22,7 +23,7 @@ export async function rateLimit(
 ): Promise<RateLimitResult> {
   const client = getRateLimitClient();
   if (!client) {
-    return { success: true, limit, remaining: limit, resetSeconds: windowSeconds };
+    return { success: true, available: false, limit, remaining: limit, resetSeconds: windowSeconds };
   }
 
   const windowIndex = Math.floor(Date.now() / 1000 / windowSeconds);
@@ -37,12 +38,13 @@ export async function rateLimit(
     const resetAt = (windowIndex + 1) * windowSeconds;
     return {
       success: count <= limit,
+      available: true,
       limit,
       remaining: Math.max(0, limit - count),
       resetSeconds: Math.max(0, resetAt - Math.floor(Date.now() / 1000)),
     };
   } catch (err) {
     logWarn({ source: "rate-limit", key }, "rate limiter unavailable, failing open", err);
-    return { success: true, limit, remaining: limit, resetSeconds: windowSeconds };
+    return { success: true, available: false, limit, remaining: limit, resetSeconds: windowSeconds };
   }
 }

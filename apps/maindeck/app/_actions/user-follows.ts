@@ -1,7 +1,7 @@
 "use server";
 
 import { requireSession } from "@maindeck/lib/auth/session";
-import { withActionLogging } from "@maindeck/utils/telemetry";
+import { withActionLogging } from "@maindeck/otel/action";
 import { userFollowersTag, userFollowingTag, invalidateTags } from "@maindeck/lib/deck/cache-tags";
 import {
   followUser as followTargetUser,

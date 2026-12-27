@@ -5,12 +5,14 @@ import { redirect } from "next/navigation";
 import { updateTag } from "next/cache";
 import { auth } from "@maindeck/lib/auth/server";
 import { deleteUser, updateUser } from "@maindeck/lib/user/repo";
-import { withActionLogging, logWarn } from "@maindeck/utils/telemetry";
+import { logWarn } from "@maindeck/otel/logger";
+import { withActionLogging } from "@maindeck/otel/action";
 import {
   tryParseAuthForm,
   signUpSchema,
   forgotPasswordSchema,
   resetPasswordSchema,
+  verifyEmailSchema,
   changeEmailSchema,
   changeUsernameSchema,
   changePasswordSchema,
@@ -185,6 +187,31 @@ export const resetPassword = withActionLogging(
   },
 );
 
+export const verifyEmail = withActionLogging(
+  "auth.verifyEmail",
+  async (formData: FormData): Promise<ActionResult> => {
+    const parsed = tryParseAuthForm(verifyEmailSchema, formData, ["token"]);
+    if (!parsed.ok) return { error: parsed.error };
+
+    try {
+      await auth.api.verifyEmail({
+        query: { token: parsed.data.token },
+        headers: await headers(),
+      });
+    } catch (err) {
+      const expiredMsg = "This verification link has expired. Sign in to get a new one.";
+      const mapped = mapBetterAuthError(err, {
+        INVALID_TOKEN: expiredMsg,
+        TOKEN_EXPIRED: expiredMsg,
+      });
+      return { error: mapped ?? GENERIC_ERROR };
+    }
+
+    updateTag("session");
+    return { ok: true };
+  },
+);
+
 export const changeEmail = withActionLogging(
   "auth.changeEmail",
   async (formData: FormData): Promise<ActionResult> => {
@@ -194,10 +221,7 @@ export const changeEmail = withActionLogging(
 
     try {
       await auth.api.changeEmail({
-        body: {
-          newEmail: input.newEmail,
-          callbackURL: "/account?emailChanged=1",
-        },
+        body: { newEmail: input.newEmail },
         headers: await headers(),
       });
       return { ok: true };

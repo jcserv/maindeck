@@ -10,7 +10,7 @@ import {
 import { toCardCreate, type PrintingCreateData } from "@maindeck/lib/ingest/map";
 import type { ScryfallCard } from "@maindeck/client-scryfall/types";
 
-vi.mock("@maindeck/utils/telemetry", () => ({
+vi.mock("@maindeck/otel/logger", () => ({
   logWarn: vi.fn(),
 }));
 

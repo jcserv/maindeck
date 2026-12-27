@@ -13,7 +13,7 @@ import {
 } from "@/components/ui/dialog";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { getActionErrorMessage } from "@maindeck/utils/telemetry";
+import { getActionErrorMessage } from "@maindeck/otel/action";
 import { cn } from "@/components/cn";
 import Link from "@/app/_components/link";
 import {

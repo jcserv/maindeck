@@ -14,7 +14,7 @@ vi.mock("@/app/_actions/auth", () => ({
   deleteAccount: (...args: unknown[]) => deleteAccountMock(...args),
 }));
 
-vi.mock("@maindeck/utils/telemetry", () => ({
+vi.mock("@maindeck/otel/action", () => ({
   isNextControlFlow: () => false,
 }));
 

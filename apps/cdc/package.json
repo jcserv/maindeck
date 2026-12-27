@@ -7,11 +7,11 @@
     "#cdc/*": "./src/*.ts"
   },
   "scripts": {
-    "cycle": "node bin/run.ts cycle",
-    "daemon": "node bin/run.ts daemon",
-    "resume": "node bin/run.ts resume",
-    "setup:source": "node bin/run.ts setup",
-    "status": "node bin/run.ts status",
+    "cycle": "node --import ./bin/instrumentation.ts bin/run.ts cycle",
+    "daemon": "node --import ./bin/instrumentation.ts bin/run.ts daemon",
+    "resume": "node --import ./bin/instrumentation.ts bin/run.ts resume",
+    "setup:source": "node --import ./bin/instrumentation.ts bin/run.ts setup",
+    "status": "node --import ./bin/instrumentation.ts bin/run.ts status",
     "compare": "node e2e/harness/run.ts compare",
     "e2e": "node e2e/harness/run.ts",
     "migrate:check": "node bin/check-migrations.ts HEAD^1",
@@ -20,9 +20,11 @@
   },
   "dependencies": {
     "@maindeck/client-clickhouse": "workspace:*",
+    "@maindeck/client-clickstack": "workspace:*",
     "@maindeck/client-motherduck": "workspace:*",
     "@maindeck/client-neon": "workspace:*",
     "@maindeck/client-r2": "workspace:*",
+    "@maindeck/otel": "workspace:*",
     "libpg-query": "18.3.0",
     "pg": "^8.20.0",
     "zod": "catalog:"

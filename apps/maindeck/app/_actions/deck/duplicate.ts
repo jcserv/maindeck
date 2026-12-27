@@ -8,7 +8,7 @@ import {
 } from "@maindeck/lib/deck/cache-tags";
 import { getForkAncestorIds } from "@maindeck/lib/deck/repo";
 import { duplicateDeck as duplicateDeckForUser } from "@maindeck/lib/deck/service";
-import { withActionLogging } from "@maindeck/utils/telemetry";
+import { withActionLogging } from "@maindeck/otel/action";
 
 export const duplicateDeck = withActionLogging(
   "deck.duplicate",

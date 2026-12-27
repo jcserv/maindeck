@@ -2,6 +2,11 @@ import { resolve } from "node:path";
 import type { NextConfig } from "next";
 import { loadEnvConfig, updateInitialEnv } from "@next/env";
 import { withWorkflow } from "workflow/next";
+import {
+  otelResourceAttributes,
+  otelServiceName,
+  otlpEndpoint,
+} from "@maindeck/otel/env";
 
 const workspaceRoot = resolve(__dirname, "../..");
 
@@ -13,7 +18,16 @@ const { parsedEnv } = loadEnvConfig(
 );
 updateInitialEnv(parsedEnv ?? {});
 
+const browserServiceName = otlpEndpoint()
+  ? `${otelServiceName("maindeck")}-browser`
+  : "";
+
 const nextConfig: NextConfig = {
+  serverExternalPackages: ["@clickhouse/clickstack-node"],
+  env: {
+    NEXT_PUBLIC_OTEL_BROWSER_SERVICE_NAME: browserServiceName,
+    NEXT_PUBLIC_OTEL_RESOURCE_ATTRIBUTES: JSON.stringify(otelResourceAttributes()),
+  },
   cacheComponents: true,
   reactCompiler: true,
   outputFileTracingRoot: workspaceRoot,

@@ -20,6 +20,7 @@ function req(path: string) {
 function allow() {
   rateLimitMock.mockResolvedValue({
     success: true,
+    available: true,
     limit: 60,
     remaining: 59,
     resetSeconds: 60,
@@ -34,6 +35,7 @@ describe("GET /api/cards/edhrec", () => {
   it("returns 429 with rate-limit headers when denied", async () => {
     rateLimitMock.mockResolvedValue({
       success: false,
+      available: true,
       limit: 60,
       remaining: 0,
       resetSeconds: 9,

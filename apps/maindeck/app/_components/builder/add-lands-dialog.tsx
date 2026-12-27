@@ -14,7 +14,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { getActionErrorMessage } from "@maindeck/utils/telemetry";
+import { getActionErrorMessage } from "@maindeck/otel/action";
 import { formatTargets } from "@maindeck/lib/stats/compute";
 import {
   allocateBasics,

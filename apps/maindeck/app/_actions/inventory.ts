@@ -2,7 +2,7 @@
 
 import { z } from "zod";
 import { requireSession } from "@maindeck/lib/auth/session";
-import { withActionLogging } from "@maindeck/utils/telemetry";
+import { withActionLogging } from "@maindeck/otel/action";
 import {
   deckTag,
   invalidateTags,

@@ -68,11 +68,13 @@ export default defineConfig({
 
         // Infrastructure singletons / framework wiring — no behavior to test.
         "packages/db/src/db.ts",
-        "packages/utils/src/telemetry.ts",
+        "packages/otel/src/action.ts",
+        "packages/otel/src/logger.ts",
         "packages/clients/resend/src/mailer.ts",
         "packages/lib/src/auth/server.ts",
         "packages/clients/better-auth/src/**",
         "packages/clients/redis/src/**",
+        "packages/clients/clickstack/src/**",
         "packages/utils/src/request.ts",
 
         // Constants-only modules.

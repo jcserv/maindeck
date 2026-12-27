@@ -71,7 +71,8 @@ Packages ship TypeScript source, so there is no build step between them.
 | `apps/cdc` | `@maindeck/cdc` | change data capture from Postgres to Iceberg ([readme](./apps/cdc/README.md)) |
 | `packages/lib` | `@maindeck/lib` | core domain: cards, decks, formats, search, ingestion |
 | `packages/db` | `@maindeck/db` | Prisma schema, migrations, and client |
-| `packages/utils` | `@maindeck/utils` | env, HTTP, telemetry, and other shared helpers |
+| `packages/utils` | `@maindeck/utils` | env, HTTP, and other shared helpers |
+| `packages/otel` | `@maindeck/otel` | structured logger, OTLP configuration, and span helpers |
 | `packages/clients/*` | `@maindeck/client-*` | one client per external service |
 | `dbt` | none | dbt models over the CDC change logs |
 

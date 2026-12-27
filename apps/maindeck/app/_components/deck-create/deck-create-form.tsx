@@ -8,7 +8,7 @@ import { createDeck } from "@/app/_actions/deck/crud";
 import { createDeckWithImport } from "@/app/_actions/deck/import";
 import { detectFormat, parseDecklist } from "@maindeck/lib/deck/io/parse";
 import { Format, Visibility } from "@maindeck/db/generated/prisma/enums";
-import { getActionErrorMessage } from "@maindeck/utils/telemetry";
+import { getActionErrorMessage } from "@maindeck/otel/action";
 import { AdvancedOptions } from "./advanced-options";
 import type { Source } from "./constants";
 import { FilePanel } from "./file-panel";

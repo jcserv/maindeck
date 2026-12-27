@@ -7,5 +7,5 @@
   "scripts": {
     "typecheck": "tsc --noEmit"
   },
-  "dependencies": { "@maindeck/utils": "workspace:*", "@upstash/redis": "^1.38.0" }
+  "dependencies": { "@maindeck/otel": "workspace:*", "@upstash/redis": "^1.38.0" }
 }

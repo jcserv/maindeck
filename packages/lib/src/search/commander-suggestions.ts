@@ -7,7 +7,7 @@ import {
   fetchEdhrecPage,
 } from "@maindeck/client-edhrec/client";
 import { findCardsByNames, type CardSearchResult } from "@maindeck/lib/search/card-search";
-import { logWarn } from "@maindeck/utils/telemetry";
+import { logWarn } from "@maindeck/otel/logger";
 
 /** Cap how many suggestion names we forward to the DB lookup. */
 const MAX_SUGGESTIONS = 400;

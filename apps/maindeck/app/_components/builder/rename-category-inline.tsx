@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import { Check } from "lucide-react";
 import { renameCategory } from "@/app/_actions/deck/categories";
-import { getActionErrorMessage } from "@maindeck/utils/telemetry";
+import { getActionErrorMessage } from "@maindeck/otel/action";
 import { toTitleCase } from "@maindeck/utils/text";
 
 interface RenameCategoryInlineProps {

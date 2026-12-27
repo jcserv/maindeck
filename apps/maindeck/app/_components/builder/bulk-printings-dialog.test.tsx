@@ -9,7 +9,7 @@ const bulkReselectMock = vi.fn();
 vi.mock("@/app/_actions/deck/bulk-printings", () => ({
   bulkReselectPrintings: (...args: unknown[]) => bulkReselectMock(...args),
 }));
-vi.mock("@maindeck/utils/telemetry", () => ({
+vi.mock("@maindeck/otel/action", () => ({
   getActionErrorMessage: (_err: unknown, fallback: string) => fallback,
 }));
 

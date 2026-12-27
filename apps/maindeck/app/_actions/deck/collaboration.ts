@@ -3,7 +3,7 @@
 import "server-only";
 import { z } from "zod";
 import { requireDeckOwner, requireDeckCollaborator } from "@maindeck/lib/auth/deck-access";
-import { withActionLogging } from "@maindeck/utils/telemetry";
+import { withActionLogging } from "@maindeck/otel/action";
 import {
   approveDeckProposal as approveProposal,
   listDeckProposals as listProposals,

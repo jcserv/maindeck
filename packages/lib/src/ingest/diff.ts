@@ -5,7 +5,7 @@ import type {
 } from "@maindeck/lib/ingest/map";
 import { toCardCreate } from "@maindeck/lib/ingest/map";
 import type { ScryfallCard } from "@maindeck/client-scryfall/types";
-import { logWarn } from "@maindeck/utils/telemetry";
+import { logWarn } from "@maindeck/otel/logger";
 
 /**
  * Existing Card columns the diff needs. Provided by the caller (Prisma

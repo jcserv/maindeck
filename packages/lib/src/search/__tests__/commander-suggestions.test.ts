@@ -4,7 +4,7 @@ vi.mock("next/cache", () => ({
   cacheLife: vi.fn(),
   cacheTag: vi.fn(),
 }));
-vi.mock("@maindeck/utils/telemetry", () => ({ logWarn: vi.fn() }));
+vi.mock("@maindeck/otel/logger", () => ({ logWarn: vi.fn() }));
 vi.mock("@maindeck/lib/search/card-search", () => ({ findCardsByNames: vi.fn() }));
 
 import type { CardSearchResult } from "@maindeck/lib/search/card-search";

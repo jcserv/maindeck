@@ -16,7 +16,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { deleteAccount } from "@/app/_actions/auth";
-import { isNextControlFlow } from "@maindeck/utils/telemetry";
+import { isNextControlFlow } from "@maindeck/otel/action";
 
 interface DeleteAccountButtonProps {
   username: string;

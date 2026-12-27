@@ -18,7 +18,7 @@ export function VerifyEmailSuccess() {
       </CardHeader>
       <CardContent className="pb-4">
         <p className="text-sm text-muted-foreground">
-          Your email is confirmed and you&apos;re signed in. Welcome to Maindeck.
+          Your email address is confirmed.
         </p>
       </CardContent>
       <CardFooter>

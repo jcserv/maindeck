@@ -1,8 +1,6 @@
 import { execFileSync } from "node:child_process";
-import { resolve } from "node:path";
 import type { TestProject } from "vitest/node";
-
-const WORKSPACE_ROOT = resolve(import.meta.dirname, "../../..");
+import { WORKSPACE_ROOT } from "./test-database";
 
 function run(command: string, args: string[], env: NodeJS.ProcessEnv = {}) {
   execFileSync(command, args, {

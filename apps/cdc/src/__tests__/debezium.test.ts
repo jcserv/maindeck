@@ -88,6 +88,20 @@ describe("findFailure", () => {
     );
   });
 
+  it("keeps the root cause when its line is the last one in the logs", async () => {
+    const { control } = controlSeeing("running unhealthy\n", () =>
+      [
+        "2026-12-25 07:56:57,215 ERROR [io.debezium.Engine] (main) Engine has failed with : BatchException",
+        "\tat io.debezium.Engine.run(Engine.java:1)",
+        "Caused by: java.lang.IllegalArgumentException: value: string -> int",
+      ].join("\n"),
+    );
+    expect(await control.findFailure()).toBe(
+      "Debezium stopped streaming: Engine has failed with : BatchException; " +
+        "Caused by: java.lang.IllegalArgumentException: value: string -> int",
+    );
+  });
+
   it("names the engine failure, not the errors that its shutdown causes", async () => {
     const { control } = controlSeeing("running unhealthy\n", () =>
       [

@@ -45,6 +45,29 @@ describe("projectChanges", () => {
     expect(after.cards[0]).toMatchObject({ cardId: 1, quantity: 1 });
   });
 
+  it("adds a card without metadata under a placeholder name", () => {
+    const before = snapshotFromCards({ format: Format.COMMANDER, cards: [] });
+    const after = projectChanges(before, [
+      { op: "add", cardId: 99, quantity: 1, zone: Zone.MAINBOARD, categories: [] },
+    ]);
+    expect(after.cards).toEqual([
+      {
+        id: expect.any(String),
+        cardId: 99,
+        cardName: "card:99",
+        zone: Zone.MAINBOARD,
+        categories: [],
+        quantity: 1,
+        typeLine: null,
+        colorIdentity: [],
+        legalities: {},
+        printingId: null,
+        isFoil: false,
+        isNew: true,
+      },
+    ]);
+  });
+
   it("increments quantity on add when row exists at same key", () => {
     const before = snapshotFromCards({
       format: Format.COMMANDER,

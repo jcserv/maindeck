@@ -80,6 +80,25 @@ describe("a bulk action on selected DeckCards", () => {
     expect(await prisma.deckRevision.count()).toBe(1);
   });
 
+  it("leaves a DeckCard uncategorized when no Category is made primary", async () => {
+    const { deck, ramp } = await seedOwnedDeck();
+    const row = await seedDeckCard({
+      deckId: deck.id,
+      quantity: 1,
+      categoryLinks: { create: [{ deckCategoryId: ramp.id, position: 0 }] },
+    });
+
+    await applyBulkCardAction(deck.id, [{ deckCardId: row.id }], {
+      kind: "setPrimaryCategory",
+      category: null,
+    });
+
+    expect(await storedPlacement(row.id)).toEqual({
+      zone: Zone.MAINBOARD,
+      categories: [],
+    });
+  });
+
   it("matches the Category to add regardless of case and spacing", async () => {
     const { deck, ramp } = await seedOwnedDeck();
     const row = await seedDeckCard({

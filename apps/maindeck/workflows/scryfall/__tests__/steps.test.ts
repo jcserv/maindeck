@@ -363,6 +363,19 @@ describe("downloadAndStage", () => {
     fetchSpy.mockRestore();
   });
 
+  it("rejects with the staging error when the last batch write fails", async () => {
+    storage.writeBatch.mockRejectedValueOnce(new Error("blob put failed"));
+    const fetchSpy = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValue(streamCards([makeCard()]));
+
+    await expect(
+      downloadAndStage("https://d.example/file.jsonl.gz", "run-fail-last"),
+    ).rejects.toThrow("blob put failed");
+
+    fetchSpy.mockRestore();
+  });
+
   it("keeps at most 8 staging writes in flight and waits for the rest before returning", async () => {
     const cards: ScryfallCard[] = [];
     for (let i = 0; i < 18001; i++) {

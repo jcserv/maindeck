@@ -94,7 +94,7 @@ export default defineConfig({
 
         // TODO: write tests and remove from this list. No coverage today.
 
-        // TODO: tests exist but don't meet the 100/99 threshold. Tighten
+        // TODO: tests exist but don't meet the 100% threshold. Tighten
         // tests and remove from this list (blocks the denylist from
         // ratcheting these up to the project bar).
       ],

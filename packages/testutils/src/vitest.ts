@@ -5,6 +5,11 @@ const serverOnlyAlias = {
   "server-only": resolve(import.meta.dirname, "stubs/server-only.ts"),
 };
 
+export const postgresGlobalSetup = resolve(
+  import.meta.dirname,
+  "postgres-global-setup.ts",
+);
+
 export const packageProject = defineProject({
   test: { environment: "node", include: ["src/**/*.test.ts"] },
 });

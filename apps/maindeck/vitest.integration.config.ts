@@ -1,5 +1,5 @@
 import { resolve } from "node:path";
-import { serverProject } from "@maindeck/testutils/vitest";
+import { postgresGlobalSetup, serverProject } from "@maindeck/testutils/vitest";
 import { defineConfig, mergeConfig } from "vitest/config";
 import { workflow } from "@workflow/vitest";
 
@@ -29,6 +29,7 @@ export default mergeConfig(
     test: {
       name: "integration",
       include: ["workflows/**/*.integration.test.ts"],
+      globalSetup: [postgresGlobalSetup],
       setupFiles: [
         resolve(__dirname, "workflows/__tests__/integration/setup.ts"),
       ],

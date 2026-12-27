@@ -8,6 +8,7 @@ export default defineConfig({
       "packages/clients/*/vitest.config.ts",
       "apps/cdc/vitest.config.ts",
       "apps/maindeck/vitest.server.config.ts",
+      "apps/maindeck/vitest.actions.config.ts",
       "apps/maindeck/vitest.client.config.ts",
     ],
     coverage: {

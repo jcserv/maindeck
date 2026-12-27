@@ -10,7 +10,7 @@
     "start": "next start",
     "typecheck": "tsc --noEmit",
     "test": "vitest run --root ../.. --project 'maindeck-*'",
-    "test:integration": "vitest run --config vitest.integration.config.ts"
+    "test:integration": "vitest run --config vitest.integration.config.ts && vitest run --config vitest.actions.config.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.4.1",

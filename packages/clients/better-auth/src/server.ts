@@ -54,7 +54,7 @@ export function createAuth(deps: AuthDeps) {
       sendResetPassword: async ({ user, token }) => {
         await deps.sendResetPasswordEmail({
           to: user.email,
-          url: `${deps.baseURL}/reset-password?token=${token}`,
+          url: `${deps.baseURL}/reset-password#token=${token}`,
         });
       },
     },

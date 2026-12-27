@@ -1,7 +1,8 @@
 "use client";
 
-import { useActionState, useEffect, useState } from "react";
+import { useActionState, useEffect, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
+import Link from "@/app/_components/link";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -23,6 +24,55 @@ async function resetPasswordAction(
   formData: FormData,
 ): Promise<ResetPasswordState> {
   return resetPassword(formData);
+}
+
+function subscribeToHash(onChange: () => void): () => void {
+  window.addEventListener("hashchange", onChange);
+  return () => window.removeEventListener("hashchange", onChange);
+}
+
+function readHashToken(): string | null {
+  return new URLSearchParams(window.location.hash.slice(1)).get("token");
+}
+
+function readPendingToken(): undefined {
+  return undefined;
+}
+
+export function ResetPassword() {
+  const token = useSyncExternalStore(subscribeToHash, readHashToken, readPendingToken);
+
+  if (token === undefined) {
+    return (
+      <div
+        className="w-full max-w-sm h-[360px] rounded-xl bg-muted animate-pulse"
+        aria-hidden
+      />
+    );
+  }
+
+  if (!token) {
+    return (
+      <Card className="w-full max-w-sm">
+        <CardHeader>
+          <CardTitle className="text-xl">Invalid reset link</CardTitle>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-3 pb-6">
+          <p className="text-sm text-muted-foreground">
+            This password reset link is missing or invalid. Please request a new one.
+          </p>
+          <Link
+            href="/forgot-password"
+            className="text-sm underline underline-offset-4"
+          >
+            Request a new reset link
+          </Link>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  return <ResetPasswordForm token={token} />;
 }
 
 interface ResetPasswordFormProps {

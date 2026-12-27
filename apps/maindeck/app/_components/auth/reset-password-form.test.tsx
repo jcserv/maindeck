@@ -16,10 +16,35 @@ vi.mock("@/app/_actions/auth", () => ({
   resetPassword: (...args: unknown[]) => resetPasswordMock(...args),
 }));
 
-import { ResetPasswordForm } from "./reset-password-form";
+import { ResetPassword, ResetPasswordForm } from "./reset-password-form";
 
 beforeEach(() => {
   vi.clearAllMocks();
+  window.location.hash = "";
+});
+
+describe("ResetPassword", () => {
+  it("takes the token from the URL fragment", () => {
+    window.location.hash = "#token=tok123";
+    const { container } = render(<ResetPassword />);
+    expect(container.querySelector<HTMLInputElement>('input[name="token"]')?.value).toBe("tok123");
+  });
+
+  it("shows the invalid link message when the fragment has no token", () => {
+    render(<ResetPassword />);
+    expect(screen.getByText(/invalid reset link/i)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /request a new reset link/i })).toHaveAttribute(
+      "href",
+      "/forgot-password",
+    );
+  });
+
+  it("ignores a token passed in the query string", () => {
+    window.history.replaceState(null, "", "/reset-password?token=tok123");
+    render(<ResetPassword />);
+    expect(screen.getByText(/invalid reset link/i)).toBeInTheDocument();
+    window.history.replaceState(null, "", "/");
+  });
 });
 
 describe("ResetPasswordForm", () => {

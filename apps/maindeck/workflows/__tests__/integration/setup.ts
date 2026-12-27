@@ -1,5 +1,6 @@
 import { Socket } from "node:net";
 import { prisma } from "@maindeck/db";
+import { assertTestDatabase } from "@maindeck/testutils/test-database";
 import { afterAll, afterEach, beforeEach, vi } from "vitest";
 
 const LOOPBACK_HOSTS = new Set(["localhost", "127.0.0.1", "::1"]);
@@ -19,17 +20,7 @@ Socket.prototype.connect = function (this: Socket, ...args: unknown[]) {
   return Reflect.apply(connect, this, args) as Socket;
 } as typeof connect;
 
-async function assertTestDatabase(): Promise<void> {
-  const [database] = await prisma.$queryRaw<{ name: string }[]>`
-    SELECT current_database()::text AS name`;
-  if (database?.name !== "maindeck_test") {
-    throw new Error(
-      `Integration tests only run against maindeck_test, but are connected to ${database?.name}.`,
-    );
-  }
-}
-
-await assertTestDatabase();
+await assertTestDatabase(prisma);
 
 beforeEach(async () => {
   await prisma.$executeRaw`

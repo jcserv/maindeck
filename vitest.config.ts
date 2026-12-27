@@ -4,6 +4,7 @@ export default defineConfig({
   test: {
     projects: [
       "packages/*/vitest.config.ts",
+      "packages/lib/vitest.integration.config.ts",
       "packages/clients/*/vitest.config.ts",
       "apps/cdc/vitest.config.ts",
       "apps/maindeck/vitest.server.config.ts",

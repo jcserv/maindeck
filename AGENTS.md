@@ -28,7 +28,8 @@ This version has breaking changes — APIs, conventions, and file structure may 
 - **No barrel files and no re-exports.**
   Import each name from the module that defines it.
   A module must not export a name it imported, whether through `export * from`, `export { x } from`, or an import followed by `export { x }`.
-  ESLint enforces it with the local rule `maindeck/no-reexport` (`eslint-rules/no-reexport.mjs`).
+  ESLint enforces it with `no-restricted-syntax` in `eslint.config.mjs`, which bans `export *` and every export specifier list (`export { x }`), so export each name at its declaration.
+  The shadcn files in `apps/maindeck/components/ui/` may list their own names in `export { x }`; there only `export * from` and `export { x } from` are banned.
   A file named `index.ts` is allowed only when it holds its own code, and importers write the `/index` suffix explicitly.
 - **Package names map to directories.** `@maindeck/lib/*` is `packages/lib/src/*`, `@maindeck/db` is `packages/db`, `@maindeck/utils/*` is `packages/utils/src/*`, and `@/*` works only inside `apps/maindeck`.
 

@@ -5,7 +5,6 @@ import nextVitals from "eslint-config-next/core-web-vitals";
 import nextTs from "eslint-config-next/typescript";
 import boundaries from "eslint-plugin-boundaries";
 import importPlugin from "eslint-plugin-import";
-import noReexport from "./eslint-rules/no-reexport.mjs";
 
 const fromRoot = (path) => join(import.meta.dirname, path);
 const appRequire = createRequire(fromRoot("apps/maindeck/package.json"));
@@ -56,13 +55,28 @@ const prismaClientImporterGlobs = toLibGlobs(
   libShellModules.filter(({ importsPrismaClient }) => importsPrismaClient),
 );
 
+const reexportFromSelectors = [
+  "ExportAllDeclaration",
+  "ExportNamedDeclaration[source]",
+];
+const exportListSelectors = [
+  "ExportAllDeclaration",
+  "ExportNamedDeclaration:not([declaration])[specifiers.length>0]",
+];
+const restrictExports = (selectors) =>
+  selectors.map((selector) => ({
+    selector,
+    message:
+      "Do not re-export from another module. Export each name where it is declared, and import it from the module that defines it. See AGENTS.md.",
+  }));
+
 const testGlobs = ["**/*.test.ts", "**/*.test.tsx", "**/__tests__/**"];
 
 const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
   {
-    plugins: { import: importPlugin, maindeck: { rules: { "no-reexport": noReexport } } },
+    plugins: { import: importPlugin },
     settings: {
       "import/resolver": {
         typescript: {
@@ -135,7 +149,7 @@ const eslintConfig = defineConfig([
           ],
         },
       ],
-      "maindeck/no-reexport": "error",
+      "no-restricted-syntax": ["error", ...restrictExports(exportListSelectors)],
       complexity: ["warn", 20],
       "max-lines-per-function": [
         "warn",
@@ -145,6 +159,12 @@ const eslintConfig = defineConfig([
         "warn",
         { max: 600, skipBlankLines: true, skipComments: true },
       ],
+    },
+  },
+  {
+    files: ["apps/maindeck/components/ui/**"],
+    rules: {
+      "no-restricted-syntax": ["error", ...restrictExports(reexportFromSelectors)],
     },
   },
   {

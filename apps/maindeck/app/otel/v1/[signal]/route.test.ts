@@ -1,0 +1,112 @@
+import { NextRequest } from "next/server";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("@maindeck/client-redis/rate-limit", () => ({ rateLimit: vi.fn() }));
+vi.mock("@maindeck/utils/request", () => ({ getClientIp: vi.fn(() => "1.2.3.4") }));
+
+import { POST } from "./route";
+import { rateLimit } from "@maindeck/client-redis/rate-limit";
+
+const rateLimitMock = vi.mocked(rateLimit);
+const fetchMock = vi.fn<typeof fetch>();
+
+function post(signal: string, init: { body?: BodyInit; headers?: HeadersInit } = {}) {
+  const request = new NextRequest(`http://localhost/otel/v1/${signal}`, {
+    method: "POST",
+    body: init.body ?? "{}",
+    headers: { "content-type": "application/json", ...init.headers },
+  });
+  return POST(request, { params: Promise.resolve({ signal }) });
+}
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  vi.stubGlobal("fetch", fetchMock);
+  vi.stubEnv("OTEL_EXPORTER_OTLP_ENDPOINT", "https://collector.test:4318/");
+  vi.stubEnv("OTEL_EXPORTER_OTLP_HEADERS", "authorization=Bearer%20secret");
+  rateLimitMock.mockResolvedValue({
+    success: true,
+    limit: 120,
+    remaining: 119,
+    resetSeconds: 60,
+  });
+  fetchMock.mockResolvedValue(new Response(null, { status: 200 }));
+});
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
+});
+
+describe("POST /otel/v1/[signal]", () => {
+  it("forwards the body to the collector with the server-side authorization header", async () => {
+    const res = await post("traces", {
+      body: "payload",
+      headers: { "content-encoding": "gzip", cookie: "session=1" },
+    });
+
+    expect(res.status).toBe(200);
+    const [url, init] = fetchMock.mock.calls[0]!;
+    expect(url).toBe("https://collector.test:4318/v1/traces");
+    const headers = new Headers(init?.headers);
+    expect(headers.get("authorization")).toBe("Bearer secret");
+    expect(headers.get("content-encoding")).toBe("gzip");
+    expect(headers.get("content-type")).toBe("application/json");
+    expect(headers.has("cookie")).toBe(false);
+    expect(new TextDecoder().decode(init?.body as ArrayBuffer)).toBe("payload");
+  });
+
+  it("passes the collector's status back to the browser", async () => {
+    fetchMock.mockResolvedValue(new Response("denied", { status: 401 }));
+    expect((await post("logs")).status).toBe(401);
+  });
+
+  it("answers 404 without calling out when no collector endpoint is configured", async () => {
+    vi.stubEnv("OTEL_EXPORTER_OTLP_ENDPOINT", "");
+    expect((await post("traces")).status).toBe(404);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("answers 404 for a signal the browser SDK does not send", async () => {
+    expect((await post("metrics")).status).toBe(404);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("rejects a cross-site request", async () => {
+    const res = await post("traces", { headers: { "sec-fetch-site": "cross-site" } });
+    expect(res.status).toBe(403);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("answers 429 when the client is over the rate limit", async () => {
+    rateLimitMock.mockResolvedValue({
+      success: false,
+      limit: 120,
+      remaining: 0,
+      resetSeconds: 7,
+    });
+    const res = await post("traces");
+    expect(res.status).toBe(429);
+    expect(res.headers.get("Retry-After")).toBe("7");
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("rejects a declared Content-Length over the size cap without reading the body", async () => {
+    const res = await post("logs", {
+      headers: { "content-length": String(1024 * 1024 + 1) },
+    });
+    expect(res.status).toBe(413);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("rejects a body over the size cap even when Content-Length understates it", async () => {
+    const res = await post("logs", { body: "x".repeat(1024 * 1024 + 1) });
+    expect(res.status).toBe(413);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("answers 502 when the collector cannot be reached", async () => {
+    fetchMock.mockRejectedValue(new TypeError("fetch failed"));
+    expect((await post("traces")).status).toBe(502);
+  });
+});

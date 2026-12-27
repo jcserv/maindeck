@@ -10,6 +10,7 @@ import {
 } from "@maindeck/client-motherduck/client";
 import { readEndpointLastActiveAt } from "@maindeck/client-neon/client";
 import { readR2Usage } from "@maindeck/client-r2/usage";
+import { SpanStatusCode, trace } from "@opentelemetry/api";
 import pg from "pg";
 import {
   loadConfig,
@@ -25,7 +26,7 @@ import {
   type RunCommand,
 } from "#cdc/debezium";
 import { runCycle } from "#cdc/drain";
-import { resolveFromInvocation } from "#cdc/files";
+import { loadEnvironment } from "./env.ts";
 import { runExternalChecks, type NamedWarehouse } from "#cdc/external-checks";
 import type { EndpointActivity } from "#cdc/gate";
 import { acquireLock, readLockHolder } from "#cdc/lock";
@@ -79,15 +80,6 @@ async function identifyProcess(pid: number): Promise<string | null> {
     if (err instanceof Error && "code" in err && err.code === 1) return null;
     throw err;
   }
-}
-
-function loadEnvironment(): void {
-  const envFile = process.env["CDC_ENV_FILE"];
-  if (envFile) process.loadEnvFile(resolveFromInvocation(envFile));
-  else if (existsSync(path.join(cdcDir, ".env"))) {
-    process.loadEnvFile(path.join(cdcDir, ".env"));
-  }
-  process.loadEnvFile(path.join(cdcDir, "config.env"));
 }
 
 function createDeps(config: CdcConfig) {
@@ -329,7 +321,22 @@ async function main(): Promise<number> {
   if (!command || !Object.hasOwn(commands, command)) throw new Error(USAGE);
   loadEnvironment();
   const config = loadConfig(process.env);
-  return commands[command as keyof typeof commands](config, createDeps(config));
+  const runCommand = () =>
+    commands[command as keyof typeof commands](config, createDeps(config));
+  if (command === "daemon") return runCommand();
+  return trace
+    .getTracer("maindeck-cdc")
+    .startActiveSpan(`cdc ${command}`, async (span) => {
+      try {
+        return await runCommand();
+      } catch (err) {
+        span.recordException(err instanceof Error ? err : String(err));
+        span.setStatus({ code: SpanStatusCode.ERROR });
+        throw err;
+      } finally {
+        span.end();
+      }
+    });
 }
 
 try {

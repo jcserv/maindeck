@@ -6,6 +6,8 @@
  * No external APM; upgrade to one when we outgrow this.
  */
 
+import { trace } from "@opentelemetry/api";
+
 type LogLevel = "debug" | "info" | "warn" | "error";
 
 interface LogContext {
@@ -25,8 +27,14 @@ interface LogPayload extends LogContext {
   error?: { name: string; message: string; stack?: string };
 }
 
+function activeTraceContext(): { trace_id: string; span_id: string } | undefined {
+  const spanContext = trace.getActiveSpan()?.spanContext();
+  if (!spanContext || !trace.isSpanContextValid(spanContext)) return undefined;
+  return { trace_id: spanContext.traceId, span_id: spanContext.spanId };
+}
+
 function emit(payload: LogPayload): void {
-  const line = JSON.stringify(payload);
+  const line = JSON.stringify({ ...payload, ...activeTraceContext() });
   if (payload.level === "error" || payload.level === "warn") {
     // biome-ignore lint/suspicious/noConsole: structured logging entry point
     console.error(line);

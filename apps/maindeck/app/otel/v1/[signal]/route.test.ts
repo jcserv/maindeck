@@ -15,6 +15,7 @@ function post(signal: string, init: { body?: BodyInit; headers?: HeadersInit } =
     method: "POST",
     body: init.body ?? "{}",
     headers: { "content-type": "application/json", ...init.headers },
+    duplex: "half",
   });
   return POST(request, { params: Promise.resolve({ signal }) });
 }
@@ -133,6 +134,41 @@ describe("POST /otel/v1/[signal]", () => {
     const res = await post("logs", { body: "x".repeat(1024 * 1024 + 1) });
     expect(res.status).toBe(413);
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("stops reading a body with no Content-Length once it passes the size cap", async () => {
+    const chunk = new Uint8Array(256 * 1024);
+    let chunksRead = 0;
+    const body = new ReadableStream<Uint8Array>(
+      {
+        pull(controller) {
+          chunksRead += 1;
+          if (chunksRead > 16) controller.close();
+          else controller.enqueue(chunk);
+        },
+      },
+      { highWaterMark: 0 },
+    );
+
+    const res = await post("logs", { body });
+
+    expect(res.status).toBe(413);
+    expect(chunksRead).toBe(5);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("forwards a streamed body that fits the size cap", async () => {
+    const body = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(new TextEncoder().encode("pay"));
+        controller.enqueue(new TextEncoder().encode("load"));
+        controller.close();
+      },
+    });
+
+    expect((await post("logs", { body })).status).toBe(200);
+    const [, init] = fetchMock.mock.calls[0]!;
+    expect(new TextDecoder().decode(init?.body as ArrayBuffer)).toBe("payload");
   });
 
   it("passes the collector's Retry-After back to the browser", async () => {

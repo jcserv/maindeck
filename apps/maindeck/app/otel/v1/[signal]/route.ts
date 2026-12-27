@@ -23,6 +23,30 @@ async function checkRateLimit(key: string, limit: number): Promise<Response | nu
   return null;
 }
 
+async function readBody(request: Request, maxBytes: number): Promise<ArrayBuffer | null> {
+  if (!request.body) return new ArrayBuffer(0);
+  const reader = request.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > maxBytes) {
+      await reader.cancel();
+      return null;
+    }
+    chunks.push(value);
+  }
+  const body = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    body.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return body.buffer;
+}
+
 export async function POST(
   request: NextRequest,
   { params }: { params: Promise<{ signal: string }> },
@@ -46,8 +70,8 @@ export async function POST(
   if (Number(request.headers.get("content-length")) > MAX_BODY_BYTES) {
     return new Response(null, { status: 413 });
   }
-  const body = await request.arrayBuffer();
-  if (body.byteLength > MAX_BODY_BYTES) {
+  const body = await readBody(request, MAX_BODY_BYTES);
+  if (!body) {
     return new Response(null, { status: 413 });
   }
 

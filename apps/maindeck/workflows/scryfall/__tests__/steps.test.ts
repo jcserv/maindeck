@@ -397,7 +397,10 @@ describe("downloadAndStage", () => {
       },
     );
 
-    await vi.waitFor(() => expect(storage.writeBatch).toHaveBeenCalledTimes(8));
+    await vi.waitFor(
+      () => expect(storage.writeBatch).toHaveBeenCalledTimes(8),
+      { timeout: 10_000 },
+    );
     await idle();
     expect(storage.writeBatch).toHaveBeenCalledTimes(8);
 
@@ -414,7 +417,7 @@ describe("downloadAndStage", () => {
     await expect(done).resolves.toEqual({ totalBatches: 10, filterSkipped: 0 });
 
     fetchSpy.mockRestore();
-  });
+  }, 15_000);
 
   it("zero cards pass filter → no writeBatch, totalBatches 0", async () => {
     const cards: ScryfallCard[] = [

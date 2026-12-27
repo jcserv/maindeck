@@ -444,6 +444,25 @@ describe("Category memberships", () => {
     ]);
   });
 
+  it("change the DeckCard's updatedAt even when nothing else on the row changes", async () => {
+    const { row, recategorize } = await seedCategorized(
+      ["ramp", "rocks"],
+      ["rocks"],
+    );
+    const longAgo = new Date("2020-01-01T00:00:00Z");
+    await prisma.deckCard.update({
+      where: { id: row.id },
+      data: { updatedAt: longAgo },
+    });
+
+    await recategorize(["ramp"]);
+
+    const stored = await prisma.deckCard.findUniqueOrThrow({
+      where: { id: row.id },
+    });
+    expect(stored.updatedAt.getTime()).toBeGreaterThan(longAgo.getTime());
+  });
+
   it("are renumbered from zero when replaced", async () => {
     const { deck, recategorize } = await seedCategorized(
       ["ramp", "rocks", "staples"],

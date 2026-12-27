@@ -105,11 +105,11 @@ async function applyOps(
     } else if (op.kind === "delete") {
       await deleteDeckCard(op.deckCardId, tx);
     } else {
-      const data: Prisma.DeckCardUpdateInput = {};
+      // Prisma skips an update with empty data, and Category links live on a
+      // separate table, so a category-only update must set `updatedAt` itself.
+      const data: Prisma.DeckCardUpdateInput = { updatedAt: new Date() };
       if (op.quantity !== undefined) data.quantity = op.quantity;
       if (op.zone !== undefined) data.zone = op.zone;
-      // A category-only update still touches the row so `@updatedAt` reflects
-      // the membership change (the links live on a separate table).
       /* v8 ignore next 6 -- diffSnapshots only ever emits an "update" op when
          at least one of quantity/zone/categories changed, so this condition
          is always true for ops reaching applyOps; the false path is

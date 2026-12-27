@@ -1,11 +1,11 @@
 import { NextRequest } from "next/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@maindeck/client-redis/rate-limit", () => ({ rateLimit: vi.fn() }));
+vi.mock("@maindeck/lib/rate-limit/service", () => ({ rateLimit: vi.fn() }));
 vi.mock("@maindeck/utils/request", () => ({ getClientIp: vi.fn(() => "1.2.3.4") }));
 
 import { POST } from "./route";
-import { rateLimit } from "@maindeck/client-redis/rate-limit";
+import { rateLimit } from "@maindeck/lib/rate-limit/service";
 
 const rateLimitMock = vi.mocked(rateLimit);
 const fetchMock = vi.fn<typeof fetch>();

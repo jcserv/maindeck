@@ -25,7 +25,6 @@
     "test:integration": "turbo run test:integration --concurrency=1",
     "db:up": "docker compose up -d postgres",
     "db:down": "docker compose down",
-    "redis:up": "docker compose up -d redis serverless-redis-http",
     "db:generate": "pnpm --filter @maindeck/db generate",
     "db:migrate": "pnpm --filter @maindeck/db migrate",
     "migrate:check": "turbo run migrate:check",

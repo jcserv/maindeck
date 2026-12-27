@@ -8,7 +8,7 @@ description: Build, launch, and drive maindeck locally to observe a change end-t
 ## Launch
 
 ```bash
-docker compose up -d          # postgres :5432 (maindeck/maindeck/maindeck_dev), redis, srh
+docker compose up -d          # postgres :5432 (maindeck/maindeck/maindeck_dev)
 npm run dev                   # Next.js on http://localhost:3000 (~30s to first 200)
 ```
 

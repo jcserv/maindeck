@@ -1,20 +1,15 @@
 import "server-only";
 import { createAuth } from "@maindeck/client-better-auth/server";
-import { betterAuthRateLimitStorage } from "@maindeck/client-redis/better-auth-storage";
-import { isUpstashConfigured } from "@maindeck/client-redis/client";
 import { sendEmail } from "@maindeck/client-resend/mailer";
 import { prisma } from "@maindeck/db";
 import { getEnv } from "@maindeck/utils/env";
 
 const env = getEnv();
 
-// Production env always has Upstash via the Vercel integration
-// (UPSTASH_KV_REST_API_*); without it rate limits are kept in memory.
 export const auth = createAuth({
   baseURL: env.BETTER_AUTH_URL,
   secret: env.BETTER_AUTH_SECRET,
   prisma,
-  ...(isUpstashConfigured() && { rateLimitStorage: betterAuthRateLimitStorage }),
   sendResetPasswordEmail: ({ to, url }) =>
     sendEmail({
       to,

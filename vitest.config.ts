@@ -73,7 +73,6 @@ export default defineConfig({
         "packages/clients/resend/src/mailer.ts",
         "packages/lib/src/auth/server.ts",
         "packages/clients/better-auth/src/**",
-        "packages/clients/redis/src/**",
         "packages/clients/clickstack/src/**",
         "packages/utils/src/request.ts",
 

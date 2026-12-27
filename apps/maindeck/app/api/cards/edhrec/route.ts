@@ -1,7 +1,7 @@
 import { type NextRequest } from "next/server";
 import { EdhrecUnavailableError } from "@maindeck/client-edhrec/client";
 import { getEdhrecSuggestions } from "@maindeck/lib/search/commander-suggestions";
-import { rateLimit } from "@maindeck/client-redis/rate-limit";
+import { rateLimit } from "@maindeck/lib/rate-limit/service";
 import { getClientIp } from "@maindeck/utils/request";
 
 // EDHREC slugs are lowercase alphanumerics joined by single hyphens (partner

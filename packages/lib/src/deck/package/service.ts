@@ -69,9 +69,7 @@ export async function applyPackageToDeck(
   );
   if (changes.length === 0) return { added: 0, skipped };
 
-  const used = new Set(
-    changes.flatMap((c) => (c.op === "add" ? c.categories : [])),
-  );
+  const used = new Set(changes.flatMap((c) => c.categories));
   await withTransaction(async (tx) => {
     await ensureDeckCategories(
       tx,
@@ -81,9 +79,6 @@ export async function applyPackageToDeck(
     await applyChanges(deckId, userId, changes, { tx });
   });
 
-  const added = changes.reduce(
-    (sum, c) => sum + (c.op === "add" ? c.quantity : 0),
-    0,
-  );
+  const added = changes.reduce((sum, c) => sum + c.quantity, 0);
   return { added, skipped };
 }

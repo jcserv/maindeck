@@ -11,13 +11,18 @@ export const postgresGlobalSetup = resolve(
 );
 
 export const packageProject = defineProject({
-  test: { environment: "node", include: ["src/**/*.test.ts"] },
+  test: {
+    environment: "node",
+    pool: "threads",
+    include: ["src/**/*.test.ts"],
+  },
 });
 
 export const serverProject = defineProject({
   resolve: { alias: serverOnlyAlias },
   test: {
     environment: "node",
+    pool: "threads",
     setupFiles: [resolve(import.meta.dirname, "setup.ts")],
   },
 });
@@ -26,6 +31,8 @@ export const clientProject = defineProject({
   resolve: { alias: serverOnlyAlias },
   test: {
     environment: "jsdom",
+    pool: "threads",
+    isolate: false,
     setupFiles: [resolve(import.meta.dirname, "setup.client.ts")],
   },
 });

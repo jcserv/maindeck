@@ -166,6 +166,18 @@ describe("planBulkCardAction", () => {
       ]);
     });
 
+    it("adds nothing for a category no longer in the registry", () => {
+      const cards = [card("a", "MAINBOARD", ["ramp"]), card("b", "SIDEBOARD")];
+      expect(
+        planBulkCardAction(
+          cards,
+          [{ deckCardId: "a" }, { deckCardId: "b" }],
+          { kind: "addCategory", category: "deleted" },
+          KNOWN,
+        ),
+      ).toEqual([]);
+    });
+
     it("strips the membership from mainboard members only", () => {
       const cards = [
         card("a", "MAINBOARD", ["ramp", "draw"]),

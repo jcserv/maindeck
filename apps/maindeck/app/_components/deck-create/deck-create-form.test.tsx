@@ -8,6 +8,7 @@ const createDeckMock = vi.fn();
 const createDeckWithImportMock = vi.fn();
 const pushMock = vi.fn();
 const backMock = vi.fn();
+const fetchMock = vi.fn(async (_url: string) => Response.json([]));
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: pushMock, back: backMock, replace: vi.fn() }),
@@ -25,6 +26,7 @@ import { DeckCreateForm } from "./deck-create-form";
 
 beforeEach(() => {
   vi.clearAllMocks();
+  vi.stubGlobal("fetch", fetchMock);
 });
 
 describe("DeckCreateForm", () => {

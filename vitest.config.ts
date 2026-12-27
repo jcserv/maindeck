@@ -4,9 +4,11 @@ export default defineConfig({
   test: {
     projects: [
       "packages/*/vitest.config.ts",
+      "packages/lib/vitest.integration.config.ts",
       "packages/clients/*/vitest.config.ts",
       "apps/cdc/vitest.config.ts",
       "apps/maindeck/vitest.server.config.ts",
+      "apps/maindeck/vitest.actions.config.ts",
       "apps/maindeck/vitest.client.config.ts",
     ],
     coverage: {
@@ -73,11 +75,6 @@ export default defineConfig({
         "packages/clients/redis/src/**",
         "packages/utils/src/request.ts",
 
-        // Repository modules: single Prisma calls with no branching, exercised
-        // through the service and action tests that assert their arguments.
-        "packages/lib/src/**/repo.ts",
-        "packages/lib/src/**/*-repo.ts",
-
         // Constants-only modules.
         "packages/lib/src/deck/constants.ts",
         "packages/lib/src/deck/legality/constants.ts",
@@ -97,15 +94,15 @@ export default defineConfig({
 
         // TODO: write tests and remove from this list. No coverage today.
 
-        // TODO: tests exist but don't meet the 100/99 threshold. Tighten
+        // TODO: tests exist but don't meet the 100% threshold. Tighten
         // tests and remove from this list (blocks the denylist from
         // ratcheting these up to the project bar).
       ],
       thresholds: {
         lines: 100,
-        statements: 99,
+        statements: 100,
         functions: 100,
-        branches: 99,
+        branches: 100,
       },
     },
   },

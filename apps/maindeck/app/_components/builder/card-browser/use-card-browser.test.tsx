@@ -30,11 +30,18 @@ function abortError() {
   return Object.assign(new Error("aborted"), { name: "AbortError" });
 }
 
+function advance(ms: number) {
+  return act(() => vi.advanceTimersByTimeAsync(ms));
+}
+
 beforeEach(() => {
   vi.clearAllMocks();
+  vi.useFakeTimers();
+  vi.setTimerTickMode("nextTimerAsync");
 });
 
 afterEach(() => {
+  vi.useRealTimers();
   vi.unstubAllGlobals();
 });
 
@@ -62,7 +69,7 @@ describe("useCardBrowser", () => {
     vi.stubGlobal("fetch", fetchMock);
 
     const { result } = renderHook(() => useCardBrowser("   "));
-    await new Promise((r) => setTimeout(r, 400));
+    await advance(400);
 
     expect(fetchMock).not.toHaveBeenCalled();
     expect(result.current.results).toEqual([]);
@@ -176,7 +183,7 @@ describe("useCardBrowser", () => {
     const { result } = renderHook(() => useCardBrowser("bolt"));
 
     await waitFor(() => expect(fetchMock).toHaveBeenCalled());
-    await new Promise((r) => setTimeout(r, 0));
+    await advance(0);
     expect(result.current.error).toBeNull();
   });
 
@@ -205,7 +212,7 @@ describe("useCardBrowser", () => {
 
     unmount();
     resolveFetch(mockRes({ ok: true, status: 200, json: [card(1)] }));
-    await new Promise((r) => setTimeout(r, 0));
+    await advance(0);
   });
 
   it("ignores page-one json that resolves after unmount", async () => {
@@ -222,11 +229,11 @@ describe("useCardBrowser", () => {
     const { result, unmount } = renderHook(() => useCardBrowser("bolt"));
     await waitFor(() => expect(fetchMock).toHaveBeenCalled());
     // Let the fetch resolve and clear the !res.ok guard, parking on json().
-    await new Promise((r) => setTimeout(r, 0));
+    await advance(0);
 
     unmount();
     resolveJson([card(1)]);
-    await new Promise((r) => setTimeout(r, 0));
+    await advance(0);
 
     expect(result.current.results).toEqual([]);
   });
@@ -243,7 +250,7 @@ describe("useCardBrowser", () => {
 
     unmount();
     rejectFetch(new Error("late failure"));
-    await new Promise((r) => setTimeout(r, 0));
+    await advance(0);
 
     expect(result.current.error).toBeNull();
   });
@@ -273,7 +280,7 @@ describe("useCardBrowser", () => {
 
     // Stale append rejects last — its catch must bail without touching state.
     act(() => rejectAppend(new Error("boom")));
-    await new Promise((r) => setTimeout(r, 0));
+    await advance(0);
 
     expect(result.current.results).toEqual([card(500)]);
   });
@@ -306,7 +313,7 @@ describe("useCardBrowser", () => {
     await waitFor(() => expect(result.current.results).toHaveLength(1));
 
     act(() => result.current.showMore());
-    await new Promise((r) => setTimeout(r, 0));
+    await advance(0);
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
@@ -356,7 +363,7 @@ describe("useCardBrowser", () => {
 
     // The stale append resolves last — its rows must NOT be merged in.
     act(() => resolveAppend(mockRes({ ok: true, status: 200, json: [card(99)] })));
-    await new Promise((r) => setTimeout(r, 0));
+    await advance(0);
 
     expect(result.current.results).toEqual([card(500)]);
     expect(result.current.results.some((c) => c.id === 99)).toBe(false);

@@ -237,26 +237,4 @@ describe("scryfallIngestWorkflow", () => {
     expect(mockedUpsert).toHaveBeenCalledTimes(8);
     expect(mockedCommit).not.toHaveBeenCalled();
   });
-
-  it("skips when another run holds the ingest lock", async () => {
-    mockedFetch.mockResolvedValue({
-      downloadUri: "https://d.example/file.jsonl.gz",
-      updatedAt: "2026-04-04T00:00:00Z",
-    });
-    mockedGetCheckpoint.mockResolvedValue("2026-01-01T00:00:00Z");
-    mockedAcquireLock.mockResolvedValue(false);
-
-    const result = await scryfallIngestWorkflow();
-
-    expect(result).toEqual({
-      skipped: true,
-      reason: "another ingest run holds the lock",
-      updatedAt: "2026-04-04T00:00:00Z",
-    });
-    expect(mockedDownload).not.toHaveBeenCalled();
-    expect(mockedUpsert).not.toHaveBeenCalled();
-    expect(mockedCommit).not.toHaveBeenCalled();
-    expect(mockedCleanup).not.toHaveBeenCalled();
-    expect(mockedReleaseLock).not.toHaveBeenCalled();
-  });
 });

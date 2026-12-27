@@ -1,5 +1,5 @@
 import { gzipSync } from "node:zlib";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { revalidateTag } from "next/cache";
 import { getWritable } from "workflow";
 import { Prisma } from "@maindeck/db/generated/prisma/client";
@@ -126,6 +126,15 @@ beforeEach(() => {
   });
 });
 
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+function autoAdvanceTimers() {
+  vi.useFakeTimers();
+  vi.setTimerTickMode("nextTimerAsync");
+}
+
 function makeCard(overrides: { [K in keyof ScryfallCard]?: ScryfallCard[K] | undefined } = {}): ScryfallCard {
   return {
     id: "scry-1",
@@ -156,6 +165,8 @@ function makeCard(overrides: { [K in keyof ScryfallCard]?: ScryfallCard[K] | und
 }
 
 describe("fetchBulkManifest", () => {
+  beforeEach(autoAdvanceTimers);
+
   it("returns default_cards entry and sends expected headers", async () => {
     const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValue(
       new Response(
@@ -352,6 +363,19 @@ describe("downloadAndStage", () => {
     fetchSpy.mockRestore();
   });
 
+  it("rejects with the staging error when the last batch write fails", async () => {
+    storage.writeBatch.mockRejectedValueOnce(new Error("blob put failed"));
+    const fetchSpy = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValue(streamCards([makeCard()]));
+
+    await expect(
+      downloadAndStage("https://d.example/file.jsonl.gz", "run-fail-last"),
+    ).rejects.toThrow("blob put failed");
+
+    fetchSpy.mockRestore();
+  });
+
   it("keeps at most 8 staging writes in flight and waits for the rest before returning", async () => {
     const cards: ScryfallCard[] = [];
     for (let i = 0; i < 18001; i++) {
@@ -373,7 +397,10 @@ describe("downloadAndStage", () => {
       },
     );
 
-    await vi.waitFor(() => expect(storage.writeBatch).toHaveBeenCalledTimes(8));
+    await vi.waitFor(
+      () => expect(storage.writeBatch).toHaveBeenCalledTimes(8),
+      { timeout: 10_000 },
+    );
     await idle();
     expect(storage.writeBatch).toHaveBeenCalledTimes(8);
 
@@ -390,7 +417,7 @@ describe("downloadAndStage", () => {
     await expect(done).resolves.toEqual({ totalBatches: 10, filterSkipped: 0 });
 
     fetchSpy.mockRestore();
-  });
+  }, 15_000);
 
   it("zero cards pass filter → no writeBatch, totalBatches 0", async () => {
     const cards: ScryfallCard[] = [
@@ -1080,6 +1107,8 @@ describe("upsertBatch — token enrichment", () => {
 });
 
 describe("ingestCollectorPrintings", () => {
+  beforeEach(autoAdvanceTimers);
+
   function searchResponse(
     cards: ScryfallCard[],
     opts: { has_more?: boolean; next_page?: string } = {},

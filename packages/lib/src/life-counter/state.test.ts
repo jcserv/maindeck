@@ -76,6 +76,17 @@ describe("lifeCounterReducer — table setup", () => {
     expect(grown.players[4]!.life).toBe(40);
   });
 
+  it("keeps the first player when that player is still at the table", () => {
+    const start = game();
+    const id = start.players[1]!.id;
+    const next = apply(
+      start,
+      { type: "setFirstPlayer", playerId: id },
+      { type: "setPlayerCount", count: 3 },
+    );
+    expect(next.firstPlayerId).toBe(id);
+  });
+
   it("restarts every player at the new starting life, keeping names", () => {
     const start = game();
     const id = start.players[0]!.id;
@@ -113,6 +124,16 @@ describe("lifeCounterReducer — table setup", () => {
     const start = game();
     const next = apply(start, { type: "randomizeFirstPlayer", roll: 0.6 });
     expect(next.firstPlayerId).toBe(start.players[2]!.id);
+  });
+
+  it("clears the first player when the roll lands past the last seat", () => {
+    const start = game();
+    const next = apply(
+      start,
+      { type: "setFirstPlayer", playerId: start.players[0]!.id },
+      { type: "randomizeFirstPlayer", roll: 1 },
+    );
+    expect(next.firstPlayerId).toBeNull();
   });
 });
 

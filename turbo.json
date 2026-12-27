@@ -17,6 +17,7 @@
     },
     "//#test:coverage:root": {
       "inputs": ["$TURBO_DEFAULT$", "!**/*.md", "!docs/**", "!dbt/**"],
+      "env": ["TEST_DATABASE_URL"],
       "outputs": ["coverage/**"]
     },
     "test": {

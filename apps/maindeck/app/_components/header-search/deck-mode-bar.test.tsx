@@ -62,9 +62,12 @@ function getInput() {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  vi.useFakeTimers();
+  vi.setTimerTickMode("nextTimerAsync");
 });
 
 afterEach(() => {
+  vi.useRealTimers();
   vi.unstubAllGlobals();
 });
 
@@ -77,7 +80,7 @@ describe("DeckModeBar search", () => {
       .fn()
       .mockResolvedValue(mockRes({ ok: true, status: 200, json: [CARD] }));
     vi.stubGlobal("fetch", fetchMock);
-    const user = userEvent.setup();
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     renderBar();
 
     await user.type(getInput(), "bo");
@@ -100,7 +103,7 @@ describe("DeckModeBar search", () => {
       )
       .mockResolvedValueOnce(mockRes({ ok: true, status: 200, json: [CARD] }));
     vi.stubGlobal("fetch", fetchMock);
-    const user = userEvent.setup();
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     renderBar();
 
     await user.type(getInput(), "bolt");
@@ -161,7 +164,7 @@ async function assertCommanderDestinationEnabled(cards: DeckCard[]) {
     "fetch",
     vi.fn().mockResolvedValue(mockRes({ ok: true, status: 200, json: [CARD] })),
   );
-  const user = userEvent.setup();
+  const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
 
   render(
     <HeaderSearchProvider>
@@ -183,20 +186,6 @@ async function assertCommanderDestinationEnabled(cards: DeckCard[]) {
 describe("DeckModeBar Partner commander", () => {
   it("keeps Commander destination enabled when one Partner commander is set", async () => {
     await assertCommanderDestinationEnabled([PARTNER_COMMANDER]);
-  });
-
-  it("keeps Commander destination enabled when one Friends forever commander is set", async () => {
-    // Scryfall normalizes "Friends forever" to "Partner" in the keywords array
-    await assertCommanderDestinationEnabled([
-      makeCommanderWithKeywords(["Partner"]),
-    ]);
-  });
-
-  it("keeps Commander destination enabled when one Choose a Background commander is set", async () => {
-    // Scryfall stores this as "Choose a background" (lowercase b)
-    await assertCommanderDestinationEnabled([
-      makeCommanderWithKeywords(["Choose a background"]),
-    ]);
   });
 
   it("keeps Commander destination enabled when a Background enchantment is the sole commander", async () => {

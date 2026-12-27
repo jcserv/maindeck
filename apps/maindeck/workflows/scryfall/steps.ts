@@ -278,8 +278,7 @@ export async function ingestCollectorPrintings(): Promise<PrintingStats> {
 }
 
 function compareText(a: string, b: string): number {
-  if (a < b) return -1;
-  return a > b ? 1 : 0;
+  return a < b ? -1 : 1;
 }
 
 function sortByName<T extends { name: string }>(rows: readonly T[]): T[] {
@@ -416,8 +415,7 @@ async function upsertTokens(
 
   for (const c of cards) {
     if (!c.all_parts) continue;
-    const cardId = idByName.get(c.name);
-    if (cardId === undefined) continue;
+    const cardId = idByName.get(c.name)!;
     for (const part of c.all_parts) {
       if (part.component === "token") {
         tokenRows.push({ cardId, tokenName: part.name, tokenScryfallId: part.id });

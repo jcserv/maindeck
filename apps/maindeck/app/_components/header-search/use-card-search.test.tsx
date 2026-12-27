@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { renderHook, waitFor } from "@testing-library/react";
+import { act, renderHook, waitFor } from "@testing-library/react";
 
 import { useCardSearch } from "./use-card-search";
 import type { CardSearchResult } from "@maindeck/lib/search/card-search";
@@ -24,11 +24,18 @@ function abortError() {
   return Object.assign(new Error("aborted"), { name: "AbortError" });
 }
 
+function advance(ms: number) {
+  return act(() => vi.advanceTimersByTimeAsync(ms));
+}
+
 beforeEach(() => {
   vi.clearAllMocks();
+  vi.useFakeTimers();
+  vi.setTimerTickMode("nextTimerAsync");
 });
 
 afterEach(() => {
+  vi.useRealTimers();
   vi.unstubAllGlobals();
 });
 
@@ -54,7 +61,7 @@ describe("useCardSearch", () => {
     vi.stubGlobal("fetch", fetchMock);
 
     const { result } = renderHook(() => useCardSearch("b"));
-    await new Promise((r) => setTimeout(r, 400));
+    await advance(400);
 
     expect(fetchMock).not.toHaveBeenCalled();
     expect(result.current.term).toBe("");
@@ -83,7 +90,7 @@ describe("useCardSearch", () => {
     vi.stubGlobal("fetch", fetchMock);
 
     renderHook(() => useCardSearch("bolt", { enabled: false }));
-    await new Promise((r) => setTimeout(r, 400));
+    await advance(400);
 
     expect(fetchMock).not.toHaveBeenCalled();
   });
@@ -166,7 +173,7 @@ describe("useCardSearch", () => {
     // Cleanup flips the cancelled guard before the fetch settles.
     unmount();
     resolveFetch(mockRes({ ok: true, status: 200, json: [CARD] }));
-    await new Promise((r) => setTimeout(r, 0));
+    await advance(0);
     // No state update / throw — the post-fetch cancelled guard short-circuits.
   });
 
@@ -185,10 +192,10 @@ describe("useCardSearch", () => {
     await waitFor(() => expect(fetchMock).toHaveBeenCalled());
 
     // Let the fetch resolve (passes the first guard), then unmount while json() pends.
-    await new Promise((r) => setTimeout(r, 0));
+    await advance(0);
     unmount();
     resolveJson([CARD]);
-    await new Promise((r) => setTimeout(r, 0));
+    await advance(0);
     // The post-json cancelled guard short-circuits — no state update.
   });
 
@@ -204,7 +211,7 @@ describe("useCardSearch", () => {
 
     unmount();
     rejectFetch(new Error("late failure"));
-    await new Promise((r) => setTimeout(r, 0));
+    await advance(0);
     // The catch-block cancelled guard short-circuits before surfacing an error.
     expect(result.current.error).toBeNull();
   });
@@ -217,7 +224,7 @@ describe("useCardSearch", () => {
 
     await waitFor(() => expect(fetchMock).toHaveBeenCalled());
     // Give the rejected promise a tick to settle, then confirm it stayed quiet.
-    await new Promise((r) => setTimeout(r, 0));
+    await advance(0);
     expect(result.current.error).toBeNull();
   });
 });

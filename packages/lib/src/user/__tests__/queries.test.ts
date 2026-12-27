@@ -153,6 +153,32 @@ describe("getUserPublicDecks", () => {
     expect(decks[1]!.cardCount).toBe(0);
   });
 
+  it("counts commander-zone cards alongside the mainboard toward the deck card count", async () => {
+    mockDeckFindMany.mockResolvedValue([
+      {
+        id: "deck-a",
+        name: "A",
+        format: "COMMANDER",
+        visibility: "PUBLIC",
+        updatedAt: new Date("2026-01-01"),
+        cards: [],
+      },
+    ] as never);
+    mockDeckCount.mockResolvedValue(1 as never);
+
+    await getUserPublicDecks(USER_ID, 1);
+
+    expect(mockGroupBy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          deckId: { in: ["deck-a"] },
+          zone: { in: ["MAINBOARD", "COMMANDER"] },
+        },
+        _sum: { quantity: true },
+      }),
+    );
+  });
+
   it("defaults cardCount to 0 when groupBy returns a null _sum.quantity", async () => {
     mockDeckFindMany.mockResolvedValue([
       {

@@ -81,7 +81,7 @@ async function* jsonLines(
   let rest = "";
   for await (const chunk of chunks) {
     const lines = (rest + chunk).split("\n");
-    rest = lines.pop() ?? "";
+    rest = lines.pop()!;
     for (const line of lines) {
       if (line.trim() !== "") yield JSON.parse(line);
     }

@@ -86,7 +86,7 @@ describe("importDeck — applyChanges error handling", () => {
     expect(result.warnings).toContain("Sol Ring: Singleton format — 2 copies in deck");
   });
 
-  it("rethrows non-InvariantViolation errors from applyChanges", async () => {
+  it("importDeck rethrows non-InvariantViolation errors from applyChanges", async () => {
     mockApply.mockRejectedValueOnce(new Error("DB connection lost"));
 
     await expect(importDeck(DECK_ID, "1 Lightning Bolt")).rejects.toThrow(
@@ -116,7 +116,7 @@ describe("createDeckWithImport — applyChanges error handling", () => {
     expect(id).toBe(NEW_DECK_ID);
   });
 
-  it("rethrows non-InvariantViolation errors from applyChanges", async () => {
+  it("createDeckWithImport rethrows non-InvariantViolation errors from applyChanges", async () => {
     mockApply.mockRejectedValueOnce(new Error("DB connection lost"));
 
     await expect(

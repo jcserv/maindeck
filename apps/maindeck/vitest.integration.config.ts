@@ -1,22 +1,8 @@
 import { resolve } from "node:path";
+import { resolveTestDatabaseUrl } from "@maindeck/testutils/test-database";
 import { postgresGlobalSetup, serverProject } from "@maindeck/testutils/vitest";
 import { defineConfig, mergeConfig } from "vitest/config";
 import { workflow } from "@workflow/vitest";
-
-const TEST_DATABASE_NAME = "maindeck_test";
-
-function resolveTestDatabaseUrl(): string {
-  const url =
-    process.env["TEST_DATABASE_URL"] ??
-    `postgresql://maindeck:maindeck@localhost:5432/${TEST_DATABASE_NAME}`;
-  const databaseName = new URL(url).pathname.slice(1);
-  if (databaseName !== TEST_DATABASE_NAME) {
-    throw new Error(
-      `Integration tests truncate tables and only run against "${TEST_DATABASE_NAME}", but TEST_DATABASE_URL names "${databaseName}".`,
-    );
-  }
-  return url;
-}
 
 // Inlining `@workflow/vitest` makes its dynamic import of the step bundle go
 // through Vite. Native Node cannot load the workspace TypeScript that the
@@ -28,6 +14,7 @@ export default mergeConfig(
     resolve: { alias: { "@": resolve(__dirname, "./") } },
     test: {
       name: "integration",
+      pool: "forks",
       include: ["workflows/**/*.integration.test.ts"],
       globalSetup: [postgresGlobalSetup],
       setupFiles: [

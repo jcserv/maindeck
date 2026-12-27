@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 
 // The suggestion path crosses a 300ms search debounce plus an async fetch, and
 // jsdom under the full suite is slow — give findBy/waitFor generous timeouts so
@@ -51,11 +51,18 @@ function typeQuery(term: string) {
   return input;
 }
 
+function advance(ms: number) {
+  return act(() => vi.advanceTimersByTimeAsync(ms));
+}
+
 beforeEach(() => {
   vi.clearAllMocks();
+  vi.useFakeTimers();
+  vi.setTimerTickMode("nextTimerAsync");
 });
 
 afterEach(() => {
+  vi.useRealTimers();
   vi.unstubAllGlobals();
 });
 
@@ -106,7 +113,7 @@ describe("CommanderTypeahead", () => {
 
     typeQuery("a");
     // Give the debounce window time to elapse.
-    await new Promise((r) => setTimeout(r, 500));
+    await advance(500);
 
     expect(fetchMock).not.toHaveBeenCalled();
     expect(screen.queryByRole("option")).not.toBeInTheDocument();

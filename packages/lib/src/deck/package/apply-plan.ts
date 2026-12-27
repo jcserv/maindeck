@@ -15,8 +15,10 @@ export type PackageCard = {
   categories: string[];
 };
 
+type AddChange = Extract<PlannedChange, { op: "add" }>;
+
 type PackageApplyPlan = {
-  changes: PlannedChange[];
+  changes: AddChange[];
   /** Names of package cards left out because the deck already has them. */
   skipped: string[];
 };
@@ -41,7 +43,7 @@ export function planPackageApply(
 ): PackageApplyPlan {
   const singleton = isSingletonFormat(format);
   const present = new Set(existingCardIds);
-  const changes: PlannedChange[] = [];
+  const changes: AddChange[] = [];
   const skipped: string[] = [];
 
   for (const card of packageCards) {

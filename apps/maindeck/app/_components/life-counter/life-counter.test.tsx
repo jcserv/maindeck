@@ -1,7 +1,12 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { LifeCounter } from "./life-counter";
+
+async function renderLifeCounter() {
+  vi.resetModules();
+  const { LifeCounter } = await import("./life-counter");
+  return render(<LifeCounter />);
+}
 
 function stubFullscreenApi() {
   let element: Element | null = null;
@@ -42,7 +47,7 @@ afterEach(() => {
 describe("LifeCounter", () => {
   it("lowers life when commander damage is marked", async () => {
     const user = userEvent.setup();
-    render(<LifeCounter />);
+    await renderLifeCounter();
 
     const panel = screen.getByRole("region", { name: "Player 1" });
     await user.click(within(panel).getByRole("tab", { name: "Commander dmg" }));
@@ -55,7 +60,7 @@ describe("LifeCounter", () => {
 
   it("spells out Commander in every label", async () => {
     const user = userEvent.setup();
-    const { container } = render(<LifeCounter />);
+    const { container } = await renderLifeCounter();
 
     const panel = screen.getByRole("region", { name: "Player 1" });
     await user.click(within(panel).getByRole("tab", { name: "Counters" }));
@@ -68,7 +73,7 @@ describe("LifeCounter", () => {
     it("enters and exits browser fullscreen from the toolbar", async () => {
       const api = stubFullscreenApi();
       const user = userEvent.setup();
-      render(<LifeCounter />);
+      await renderLifeCounter();
 
       await user.click(screen.getByRole("button", { name: "Fullscreen" }));
       expect(api.requestFullscreen).toHaveBeenCalledOnce();
@@ -82,7 +87,7 @@ describe("LifeCounter", () => {
     it("returns to the normal layout when the browser leaves fullscreen", async () => {
       const api = stubFullscreenApi();
       const user = userEvent.setup();
-      render(<LifeCounter />);
+      await renderLifeCounter();
 
       await user.click(screen.getByRole("button", { name: "Fullscreen" }));
       act(() => api.nativeExit());
@@ -93,7 +98,7 @@ describe("LifeCounter", () => {
 
     it("goes fullscreen in-page when the Fullscreen API is unavailable", async () => {
       const user = userEvent.setup();
-      render(<LifeCounter />);
+      await renderLifeCounter();
 
       await user.click(screen.getByRole("button", { name: "Fullscreen" }));
       expect(board()).toHaveAttribute("data-fullscreen", "true");
@@ -105,7 +110,7 @@ describe("LifeCounter", () => {
     it("keeps life totals across entering and exiting fullscreen", async () => {
       stubFullscreenApi();
       const user = userEvent.setup();
-      render(<LifeCounter />);
+      await renderLifeCounter();
 
       const life = () => screen.getByLabelText("Player 1 life", { exact: true });
       await user.click(screen.getByRole("button", { name: "Decrease Player 1 life" }));

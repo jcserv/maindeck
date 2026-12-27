@@ -1,7 +1,7 @@
 import "@testing-library/jest-dom/vitest";
 import "vitest-axe/extend-expect";
 import { cleanup } from "@testing-library/react";
-import { afterEach, vi } from "vitest";
+import { afterAll, afterEach, vi } from "vitest";
 
 // jsdom does not implement IntersectionObserver (used by app/_components/link.tsx)
 if (typeof globalThis.IntersectionObserver === "undefined") {
@@ -67,4 +67,9 @@ afterEach(() => {
   window.localStorage.clear();
   window.sessionStorage.clear();
   cleanup();
+});
+
+afterAll(() => {
+  vi.unstubAllGlobals();
+  vi.resetModules();
 });

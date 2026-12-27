@@ -31,6 +31,7 @@
     "migrate:check": "turbo run migrate:check",
     "migrate:deploy": "turbo run migrate:deploy",
     "db:studio": "pnpm --filter @maindeck/db studio",
+    "db:prune-test": "node packages/testutils/bin/prune-test-databases.ts",
     "cdc:cycle": "node apps/cdc/bin/run.ts cycle",
     "cdc:daemon": "node apps/cdc/bin/run.ts daemon",
     "cdc:resume": "node apps/cdc/bin/run.ts resume",

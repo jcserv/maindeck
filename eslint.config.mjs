@@ -119,6 +119,7 @@ const eslintConfig = defineConfig([
             "apps/maindeck/components/ui/**",
             "**/*.test.ts",
             "**/*.test.tsx",
+            "**/*-global-setup.ts",
           ].map(fromRoot),
         },
       ],

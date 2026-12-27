@@ -22,7 +22,7 @@
     "test:watch": "vitest",
     "test:coverage": "turbo run test:coverage:root",
     "test:coverage:root": "vitest run --coverage",
-    "test:integration": "pnpm --filter maindeck test:integration",
+    "test:integration": "turbo run test:integration --concurrency=1",
     "db:up": "docker compose up -d postgres",
     "db:down": "docker compose down",
     "redis:up": "docker compose up -d redis serverless-redis-http",

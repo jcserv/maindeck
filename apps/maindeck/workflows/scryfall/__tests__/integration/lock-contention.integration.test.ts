@@ -1,38 +1,64 @@
-/**
- * Integration tests against the real workflow runtime via `@workflow/vitest`.
- * Audit reference: docs/workflow-audit.md → D10 (smell: no integration tests).
- *
- * SCOPE — case (c): `acquireIngestLock` returns `false` when a non-stale lock
- * row already exists. The workflow short-circuits with
- * `{ skipped: true, reason: "another ingest run holds the lock" }` and
- * importantly does NOT enter the `try` block — so cleanupStaging and
- * releaseIngestLock are also not called (the existing lock holder owns
- * those side effects).
- *
- * STATUS — `it.todo` only. See the deferred-rationale block in
- * `workflows/precon/__tests__/integration/ingest-finally.integration.test.ts`
- * for the full explanation.
- *
- * Note for Phase 3: this case interacts with the (separate) refactor Agent S
- * is making to move `acquireIngestLock` inside the `try` block. The semantics
- * to assert here are about the CURRENT source — lock-not-acquired returns
- * early, no finally side effects. After Agent S's change lands, the
- * assertions will need updating to match the new contract (acquireIngestLock
- * inside try → finally always runs the release path, but release is a no-op
- * when no lock was held by us).
- */
-import { describe, it } from "vitest";
+import { prisma } from "@maindeck/db";
+import { describe, expect, it } from "vitest";
+import { start } from "workflow/api";
+import {
+  listSteps,
+  scryfallRoutes,
+  stubNetwork,
+} from "@/workflows/__tests__/integration/harness";
+import { scryfallIngestWorkflow } from "@/workflows/scryfall/ingest";
+import { SCRYFALL_SOURCE } from "@/workflows/scryfall/steps";
 
-describe("scryfallIngestWorkflow — lock contention (real runtime)", () => {
-  it.todo(
-    "returns skipped reason 'another ingest run holds the lock' when lock is held by another non-stale run",
-  );
+function seedLock(ageMinutes: number) {
+  return prisma.ingestLock.create({
+    data: {
+      source: SCRYFALL_SOURCE,
+      workflowId: "wrun_other",
+      acquiredAt: new Date(Date.now() - ageMinutes * 60_000),
+    },
+  });
+}
 
-  it.todo(
-    "does not call cleanupStaging or releaseIngestLock when lock acquisition fails (current source; revisit after Agent S's lock-inside-try refactor)",
-  );
+describe("scryfallIngestWorkflow when another run holds the lock", () => {
+  it("skips without cleaning up or releasing the other run's fresh lock", async () => {
+    const lock = await seedLock(29);
+    stubNetwork(scryfallRoutes({ updatedAt: "2026-01-02", cardCount: 1 }));
 
-  it.todo(
-    "steals a stale lock (older than INGEST_LOCK_STALE_MS) and proceeds with the run",
-  );
+    const run = await start(scryfallIngestWorkflow, []);
+
+    expect(await run.returnValue).toEqual({
+      skipped: true,
+      reason: "another ingest run holds the lock",
+      updatedAt: "2026-01-02",
+    });
+    expect(await prisma.ingestLock.findMany()).toEqual([lock]);
+    expect((await listSteps(run.runId)).map((step) => step.name)).toEqual([
+      "acquireIngestLock",
+      "fetchBulkManifest",
+      "getLastCheckpoint",
+    ]);
+  });
+
+  it("takes over a stale lock, ingests, and releases it", async () => {
+    await seedLock(31);
+    let holderDuringDownload: string | undefined;
+    stubNetwork(
+      scryfallRoutes({
+        updatedAt: "2026-01-02",
+        cardCount: 1,
+        onDownload: async () => {
+          const lock = await prisma.ingestLock.findUniqueOrThrow({
+            where: { source: SCRYFALL_SOURCE },
+          });
+          holderDuringDownload = lock.workflowId;
+        },
+      }),
+    );
+
+    const run = await start(scryfallIngestWorkflow, []);
+
+    expect(await run.returnValue).toMatchObject({ cardsInserted: 1 });
+    expect(holderDuringDownload).toBe(run.runId);
+    expect(await prisma.ingestLock.count()).toBe(0);
+  });
 });

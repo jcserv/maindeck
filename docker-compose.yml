@@ -9,6 +9,11 @@ services:
       POSTGRES_USER: maindeck
       POSTGRES_PASSWORD: maindeck
       POSTGRES_DB: maindeck_dev
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "maindeck", "-h", "127.0.0.1"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
     volumes:
       - maindeck_pgdata:/var/lib/postgresql/data
 

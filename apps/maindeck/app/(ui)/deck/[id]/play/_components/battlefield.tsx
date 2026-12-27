@@ -114,6 +114,11 @@ export function Battlefield({ cards, onTap, onUntap, onSendTo, className }: Batt
   useEffect(() => {
     return () => {
       resizeRef.current = null;
+      if (longPressRef.current) {
+        clearTimeout(longPressRef.current);
+        longPressRef.current = null;
+      }
+      dragRef.current = null;
     };
   }, []);
 

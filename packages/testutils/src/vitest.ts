@@ -32,6 +32,7 @@ export const clientProject = defineProject({
   test: {
     environment: "jsdom",
     pool: "threads",
+    isolate: false,
     setupFiles: [resolve(import.meta.dirname, "setup.client.ts")],
   },
 });

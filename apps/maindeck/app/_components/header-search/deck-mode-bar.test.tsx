@@ -62,9 +62,12 @@ function getInput() {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  vi.useFakeTimers();
+  vi.setTimerTickMode("nextTimerAsync");
 });
 
 afterEach(() => {
+  vi.useRealTimers();
   vi.unstubAllGlobals();
 });
 
@@ -77,7 +80,7 @@ describe("DeckModeBar search", () => {
       .fn()
       .mockResolvedValue(mockRes({ ok: true, status: 200, json: [CARD] }));
     vi.stubGlobal("fetch", fetchMock);
-    const user = userEvent.setup();
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     renderBar();
 
     await user.type(getInput(), "bo");
@@ -100,7 +103,7 @@ describe("DeckModeBar search", () => {
       )
       .mockResolvedValueOnce(mockRes({ ok: true, status: 200, json: [CARD] }));
     vi.stubGlobal("fetch", fetchMock);
-    const user = userEvent.setup();
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     renderBar();
 
     await user.type(getInput(), "bolt");
@@ -161,7 +164,7 @@ async function assertCommanderDestinationEnabled(cards: DeckCard[]) {
     "fetch",
     vi.fn().mockResolvedValue(mockRes({ ok: true, status: 200, json: [CARD] })),
   );
-  const user = userEvent.setup();
+  const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
 
   render(
     <HeaderSearchProvider>

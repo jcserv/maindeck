@@ -1,5 +1,5 @@
 import { gzipSync } from "node:zlib";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { revalidateTag } from "next/cache";
 import { getWritable } from "workflow";
 import { Prisma } from "@maindeck/db/generated/prisma/client";
@@ -126,6 +126,15 @@ beforeEach(() => {
   });
 });
 
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+function autoAdvanceTimers() {
+  vi.useFakeTimers();
+  vi.setTimerTickMode("nextTimerAsync");
+}
+
 function makeCard(overrides: { [K in keyof ScryfallCard]?: ScryfallCard[K] | undefined } = {}): ScryfallCard {
   return {
     id: "scry-1",
@@ -156,6 +165,8 @@ function makeCard(overrides: { [K in keyof ScryfallCard]?: ScryfallCard[K] | und
 }
 
 describe("fetchBulkManifest", () => {
+  beforeEach(autoAdvanceTimers);
+
   it("returns default_cards entry and sends expected headers", async () => {
     const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValue(
       new Response(
@@ -1080,6 +1091,8 @@ describe("upsertBatch — token enrichment", () => {
 });
 
 describe("ingestCollectorPrintings", () => {
+  beforeEach(autoAdvanceTimers);
+
   function searchResponse(
     cards: ScryfallCard[],
     opts: { has_more?: boolean; next_page?: string } = {},

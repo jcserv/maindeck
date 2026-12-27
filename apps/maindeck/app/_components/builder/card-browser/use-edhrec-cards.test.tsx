@@ -30,11 +30,18 @@ function abortError() {
   return Object.assign(new Error("aborted"), { name: "AbortError" });
 }
 
+function advance(ms: number) {
+  return act(() => vi.advanceTimersByTimeAsync(ms));
+}
+
 beforeEach(() => {
   vi.clearAllMocks();
+  vi.useFakeTimers();
+  vi.setTimerTickMode("nextTimerAsync");
 });
 
 afterEach(() => {
+  vi.useRealTimers();
   vi.unstubAllGlobals();
 });
 
@@ -62,7 +69,7 @@ describe("useEdhrecCards", () => {
     vi.stubGlobal("fetch", fetchMock);
 
     const { result } = renderHook(() => useEdhrecCards(null, true));
-    await new Promise((r) => setTimeout(r, 0));
+    await advance(0);
 
     expect(fetchMock).not.toHaveBeenCalled();
     expect(result.current.results).toEqual([]);
@@ -74,7 +81,7 @@ describe("useEdhrecCards", () => {
     vi.stubGlobal("fetch", fetchMock);
 
     const { result } = renderHook(() => useEdhrecCards("atraxa", false));
-    await new Promise((r) => setTimeout(r, 0));
+    await advance(0);
 
     expect(fetchMock).not.toHaveBeenCalled();
     expect(result.current.results).toEqual([]);
@@ -175,7 +182,7 @@ describe("useEdhrecCards", () => {
     const { result } = renderHook(() => useEdhrecCards("atraxa", true));
 
     await waitFor(() => expect(fetchMock).toHaveBeenCalled());
-    await new Promise((r) => setTimeout(r, 0));
+    await advance(0);
     expect(result.current.error).toBeNull();
   });
 
@@ -237,7 +244,7 @@ describe("useEdhrecCards", () => {
 
     // Stale first request resolves last — its rows must not land.
     act(() => resolveFirst(mockRes({ ok: true, status: 200, json: [card(1)] })));
-    await new Promise((r) => setTimeout(r, 0));
+    await advance(0);
     expect(result.current.results).toEqual([card(500)]);
   });
 
@@ -271,7 +278,7 @@ describe("useEdhrecCards", () => {
 
     // Resolve the first json() — the stale id guard at line 90 must discard it.
     act(() => resolveFirstJson([card(1)]));
-    await new Promise((r) => setTimeout(r, 0));
+    await advance(0);
     expect(result.current.results).toEqual([card(500)]);
   });
 
@@ -322,11 +329,11 @@ describe("useEdhrecCards", () => {
       useEdhrecCards("atraxa", true),
     );
     await waitFor(() => expect(fetchMock).toHaveBeenCalled());
-    await new Promise((r) => setTimeout(r, 0));
+    await advance(0);
 
     unmount();
     resolveJson([card(1)]);
-    await new Promise((r) => setTimeout(r, 0));
+    await advance(0);
 
     expect(result.current.results).toEqual([]);
   });

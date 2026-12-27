@@ -67,9 +67,12 @@ function getInput() {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  vi.useFakeTimers();
+  vi.setTimerTickMode("nextTimerAsync");
 });
 
 afterEach(() => {
+  vi.useRealTimers();
   vi.unstubAllGlobals();
 });
 
@@ -82,7 +85,7 @@ describe("SimpleBar search", () => {
       .fn()
       .mockResolvedValue(mockRes({ ok: true, status: 200, json: [CARD] }));
     installFetch(search);
-    const user = userEvent.setup();
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     renderBar();
 
     await user.type(getInput(), "bo");
@@ -105,7 +108,7 @@ describe("SimpleBar search", () => {
       )
       .mockResolvedValueOnce(mockRes({ ok: true, status: 200, json: [CARD] }));
     installFetch(search);
-    const user = userEvent.setup();
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     renderBar();
 
     await user.type(getInput(), "bolt");

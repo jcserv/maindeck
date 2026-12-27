@@ -655,6 +655,20 @@ describe("getRecentPublicDecksForStrip", () => {
     expect(empty!.cardCount).toBe(0);
   });
 
+  it("lists only PUBLIC decks in the landing strip, most recently updated first", async () => {
+    mockFindMany.mockResolvedValue([] as never);
+
+    await getRecentPublicDecksForStrip(10);
+
+    expect(mockFindMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { visibility: "PUBLIC", kind: "DECK" },
+        orderBy: { updatedAt: "desc" },
+        take: 10,
+      }),
+    );
+  });
+
   it("returns an empty list when the database is unreachable", async () => {
     mockFindMany.mockRejectedValue(new Error("db unreachable"));
 

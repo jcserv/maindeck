@@ -60,6 +60,10 @@ export const resetPasswordSchema = z.object({
   password: passwordSchema,
 });
 
+export const verifyEmailSchema = z.object({
+  token: z.string().min(1, "Verification token is required"),
+});
+
 export const changeEmailSchema = z.object({
   newEmail: emailSchema,
 });

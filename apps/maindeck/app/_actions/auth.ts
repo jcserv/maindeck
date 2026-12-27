@@ -12,6 +12,7 @@ import {
   signUpSchema,
   forgotPasswordSchema,
   resetPasswordSchema,
+  verifyEmailSchema,
   changeEmailSchema,
   changeUsernameSchema,
   changePasswordSchema,
@@ -186,6 +187,31 @@ export const resetPassword = withActionLogging(
   },
 );
 
+export const verifyEmail = withActionLogging(
+  "auth.verifyEmail",
+  async (formData: FormData): Promise<ActionResult> => {
+    const parsed = tryParseAuthForm(verifyEmailSchema, formData, ["token"]);
+    if (!parsed.ok) return { error: parsed.error };
+
+    try {
+      await auth.api.verifyEmail({
+        query: { token: parsed.data.token },
+        headers: await headers(),
+      });
+    } catch (err) {
+      const expiredMsg = "This verification link has expired. Sign in to get a new one.";
+      const mapped = mapBetterAuthError(err, {
+        INVALID_TOKEN: expiredMsg,
+        TOKEN_EXPIRED: expiredMsg,
+      });
+      return { error: mapped ?? GENERIC_ERROR };
+    }
+
+    updateTag("session");
+    return { ok: true };
+  },
+);
+
 export const changeEmail = withActionLogging(
   "auth.changeEmail",
   async (formData: FormData): Promise<ActionResult> => {
@@ -195,10 +221,7 @@ export const changeEmail = withActionLogging(
 
     try {
       await auth.api.changeEmail({
-        body: {
-          newEmail: input.newEmail,
-          callbackURL: "/account?emailChanged=1",
-        },
+        body: { newEmail: input.newEmail },
         headers: await headers(),
       });
       return { ok: true };

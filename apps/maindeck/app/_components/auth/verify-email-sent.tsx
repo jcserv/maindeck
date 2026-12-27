@@ -27,10 +27,7 @@ export function VerifyEmailSent({ email }: { email: string }) {
     }
     setStatus("sending");
     setError(null);
-    const result = await sendVerificationEmail({
-      email,
-      callbackURL: "/verify-email",
-    });
+    const result = await sendVerificationEmail({ email });
     if (result.error) {
       setError(result.error.message ?? "Could not resend email. Try again.");
       setStatus("error");

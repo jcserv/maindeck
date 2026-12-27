@@ -15,6 +15,7 @@ vi.mock("@maindeck/lib/auth/server", () => ({
       signUpEmail: vi.fn(),
       requestPasswordReset: vi.fn(),
       resetPassword: vi.fn(),
+      verifyEmail: vi.fn(),
       changeEmail: vi.fn(),
       updateUser: vi.fn(),
       changePassword: vi.fn(),
@@ -41,6 +42,7 @@ import {
   signUp,
   requestPasswordReset,
   resetPassword,
+  verifyEmail,
   changeEmail,
   changeUsername,
   changePassword,
@@ -51,6 +53,7 @@ import {
 const mockSignUpEmail = vi.mocked(auth.api.signUpEmail);
 const mockRequestPasswordReset = vi.mocked(auth.api.requestPasswordReset);
 const mockResetPassword = vi.mocked(auth.api.resetPassword);
+const mockVerifyEmail = vi.mocked(auth.api.verifyEmail);
 const mockChangeEmail = vi.mocked(auth.api.changeEmail);
 const mockUpdateUser = vi.mocked(auth.api.updateUser);
 const mockChangePassword = vi.mocked(auth.api.changePassword);
@@ -284,6 +287,50 @@ describe("resetPassword", () => {
 // changeEmail
 // ---------------------------------------------------------------------------
 
+describe("verifyEmail", () => {
+  it("verifies the token and refreshes the cached session", async () => {
+    mockVerifyEmail.mockResolvedValue({ status: true } as never);
+
+    const result = await verifyEmail(formData({ token: "valid-token" }));
+
+    expect(mockVerifyEmail).toHaveBeenCalledWith({
+      query: { token: "valid-token" },
+      headers: expect.anything(),
+    });
+    expect(mockUpdateTag).toHaveBeenCalledWith("session");
+    expect(result).toEqual({ ok: true });
+  });
+
+  it("rejects a missing token without calling better-auth", async () => {
+    const result = await verifyEmail(formData({ token: "" }));
+
+    expect(result).toEqual({ error: "Verification token is required" });
+    expect(mockVerifyEmail).not.toHaveBeenCalled();
+  });
+
+  it.each(["TOKEN_EXPIRED", "INVALID_TOKEN"])(
+    "maps %s to the expired link message and leaves the session cache alone",
+    async (code) => {
+      mockVerifyEmail.mockRejectedValue(apiError(code));
+
+      const result = await verifyEmail(formData({ token: "bad-token" }));
+
+      expect(result).toEqual({
+        error: "This verification link has expired. Sign in to get a new one.",
+      });
+      expect(mockUpdateTag).not.toHaveBeenCalled();
+    },
+  );
+
+  it("returns the generic error for other failures", async () => {
+    mockVerifyEmail.mockRejectedValue(apiError("USER_NOT_FOUND"));
+
+    const result = await verifyEmail(formData({ token: "valid-token" }));
+
+    expect(result).toEqual({ error: "Something went wrong. Try again." });
+  });
+});
+
 describe("changeEmail", () => {
   it("calls changeEmail with correct body and returns ok:true", async () => {
     mockChangeEmail.mockResolvedValue({} as never);
@@ -291,10 +338,7 @@ describe("changeEmail", () => {
     const result = await changeEmail(formData({ newEmail: "new@example.com" }));
 
     expect(mockChangeEmail).toHaveBeenCalledWith({
-      body: {
-        newEmail: "new@example.com",
-        callbackURL: "/account?emailChanged=1",
-      },
+      body: { newEmail: "new@example.com" },
       headers: expect.anything(),
     });
     expect(result).toEqual({ ok: true });

@@ -13,21 +13,16 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 
-type SearchParams = Promise<{ emailChanged?: string; reset?: string }>;
+type SearchParams = Promise<{ reset?: string }>;
 
 type PageProps = {
   searchParams: SearchParams;
 };
 
 async function AccountBanners({ searchParams }: { searchParams: SearchParams }) {
-  const { emailChanged, reset } = await searchParams;
+  const { reset } = await searchParams;
   return (
     <>
-      {emailChanged === "1" && (
-        <FormSuccess>
-          Email change requested. Check your new inbox for a verification link.
-        </FormSuccess>
-      )}
       {reset === "1" && (
         <FormSuccess>Password updated successfully.</FormSuccess>
       )}

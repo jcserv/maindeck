@@ -1,6 +1,7 @@
 import "server-only";
 import { betterAuth, type BetterAuthOptions } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
+import { nextCookies } from "better-auth/next-js";
 import { username } from "better-auth/plugins";
 
 type RateLimitStorage = NonNullable<
@@ -24,7 +25,10 @@ interface AuthDeps {
 }
 
 export function createAuth(deps: AuthDeps) {
+  const verifyEmailUrl = (token: string) => `${deps.baseURL}/verify-email#token=${token}`;
+
   return betterAuth({
+    disabledPaths: ["/verify-email"],
     // Rate limiting is on by default only in production; enable explicitly so it's
     // always active. The built-in default special rules already apply tight limits
     // to /sign-in, /sign-up, and /request-password-reset; the customRules below
@@ -63,20 +67,18 @@ export function createAuth(deps: AuthDeps) {
       sendOnSignIn: true,
       autoSignInAfterVerification: true,
       expiresIn: 60 * 60,
-      sendVerificationEmail: async ({ user, url }) => {
-        const verifyUrl = new URL(url);
-        verifyUrl.searchParams.set("callbackURL", "/verify-email");
+      sendVerificationEmail: async ({ user, token }) => {
         await deps.sendVerificationEmail({
           to: user.email,
-          url: verifyUrl.toString(),
+          url: verifyEmailUrl(token),
         });
       },
     },
     user: {
       changeEmail: {
         enabled: true,
-        sendChangeEmailVerification: async ({ newEmail, url }: { newEmail: string; url: string }) => {
-          await deps.sendChangeEmailVerification({ to: newEmail, url });
+        sendChangeEmailVerification: async ({ newEmail, token }: { newEmail: string; token: string }) => {
+          await deps.sendChangeEmailVerification({ to: newEmail, url: verifyEmailUrl(token) });
         },
       },
       additionalFields: {
@@ -93,6 +95,6 @@ export function createAuth(deps: AuthDeps) {
         maxAge: 60 * 5,
       },
     },
-    plugins: [username()],
+    plugins: [username(), nextCookies()],
   });
 }

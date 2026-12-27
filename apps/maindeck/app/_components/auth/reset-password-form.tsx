@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useState, useSyncExternalStore } from "react";
+import { useActionState, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "@/app/_components/link";
 import { Button } from "@/components/ui/button";
@@ -16,6 +16,7 @@ import { Field } from "@/components/ui/field";
 import { FormError } from "@/components/ui/form-error";
 import { resetPassword } from "@/app/_actions/auth";
 import type { ActionResult } from "@/app/_actions/auth";
+import { useHashToken } from "@/app/_components/auth/use-hash-token";
 
 type ResetPasswordState = ActionResult | null;
 
@@ -26,21 +27,8 @@ async function resetPasswordAction(
   return resetPassword(formData);
 }
 
-function subscribeToHash(onChange: () => void): () => void {
-  window.addEventListener("hashchange", onChange);
-  return () => window.removeEventListener("hashchange", onChange);
-}
-
-function readHashToken(): string | null {
-  return new URLSearchParams(window.location.hash.slice(1)).get("token");
-}
-
-function readPendingToken(): undefined {
-  return undefined;
-}
-
 export function ResetPassword() {
-  const token = useSyncExternalStore(subscribeToHash, readHashToken, readPendingToken);
+  const token = useHashToken();
 
   if (token === undefined) {
     return (

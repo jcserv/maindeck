@@ -37,17 +37,21 @@ import {
   type ColumnItem,
 } from "@/app/_components/builder/balanced-columns";
 import {
-  CategorySectionView,
   resolveOwnership,
   sectionWeight,
   useDecklistState,
   useDecklistPreviewSync,
-  useDeckViewOptions,
-  UNCATEGORIZED_KEY,
-  DEFAULT_DECK_VIEW_OPTIONS,
   type DecklistProps,
-  type CategorySectionViewProps,
 } from "@/app/_components/builder/decklist";
+import {
+  CategorySectionView,
+  UNCATEGORIZED_KEY,
+  type CategorySectionViewProps,
+} from "@/app/_components/builder/decklist-section";
+import {
+  DEFAULT_DECK_VIEW_OPTIONS,
+  useDeckViewOptions,
+} from "@/app/_components/builder/decklist-view-options";
 import {
   reorderCategories,
   deleteCategory,

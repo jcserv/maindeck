@@ -1,7 +1,5 @@
 import { CardType } from "@maindeck/db/generated/prisma/client";
 
-export { CardType };
-
 export function getMainType(typeLine: string | undefined | null): CardType {
   if (!typeLine) return CardType.Unknown;
 

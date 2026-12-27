@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { Format, Zone } from "@maindeck/db/generated/prisma/enums";
-import { planMutation } from "../index";
-import { snapshotFromCards } from "../snapshot";
+import { planMutation } from "../plan";
+import { snapshotFromCards } from "../snapshot-pure";
 import type { PlannedChange, SnapshotCard } from "../types";
 
 function dc(

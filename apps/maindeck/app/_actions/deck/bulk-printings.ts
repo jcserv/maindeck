@@ -1,6 +1,6 @@
 "use server";
 
-import { runOwnerDeckMutation } from "@maindeck/lib/deck/mutation/index";
+import { runOwnerDeckMutation } from "@maindeck/lib/deck/mutation/runner";
 import {
   isPrintingHeuristic,
   type PrintingHeuristic,

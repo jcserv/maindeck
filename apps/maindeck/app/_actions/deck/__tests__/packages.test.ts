@@ -12,9 +12,9 @@ vi.mock("next/navigation", () => ({
 vi.mock("@maindeck/lib/auth/session", () => ({
   requireSession: vi.fn(),
 }));
-vi.mock("@maindeck/lib/deck/mutation/index", async () => {
-  const actual = await vi.importActual<typeof import("@maindeck/lib/deck/mutation/index")>(
-    "@maindeck/lib/deck/mutation/index",
+vi.mock("@maindeck/lib/deck/mutation/apply", async () => {
+  const actual = await vi.importActual<typeof import("@maindeck/lib/deck/mutation/apply")>(
+    "@maindeck/lib/deck/mutation/apply",
   );
   return { ...actual, applyChanges: vi.fn(async () => undefined) };
 });
@@ -32,7 +32,7 @@ vi.mock("@maindeck/db", () => ({
 import { requireSession } from "@maindeck/lib/auth/session";
 import { prisma } from "@maindeck/db";
 import { Format, Zone } from "@maindeck/db/generated/prisma/enums";
-import { applyChanges } from "@maindeck/lib/deck/mutation/index";
+import { applyChanges } from "@maindeck/lib/deck/mutation/apply";
 import { ensureDeckCategories } from "@maindeck/lib/deck/category/registry";
 import { getPackagesByUser } from "@maindeck/lib/deck/package/queries";
 import {

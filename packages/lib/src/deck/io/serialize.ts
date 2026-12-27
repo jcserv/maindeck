@@ -1,4 +1,5 @@
-import { arenaAdapter, textAdapter } from "./adapters";
+import { arenaAdapter } from "./adapters/arena";
+import { textAdapter } from "./adapters/text";
 import { ZONE_ORDER } from "./adapters/_shared";
 import type { MaindeckJson } from "./adapters/json";
 import type { DeckWithCards } from "./adapters/types";

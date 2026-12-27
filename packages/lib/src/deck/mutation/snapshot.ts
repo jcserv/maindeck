@@ -9,9 +9,7 @@ import type {
   SnapshotCard,
 } from "./types";
 
-import { buildCardMeta, snapshotFromCards } from "./snapshot-pure";
-
-export { snapshotFromCards };
+import { buildCardMeta } from "./snapshot-pure";
 
 type CardMetaRow = {
   id: number;

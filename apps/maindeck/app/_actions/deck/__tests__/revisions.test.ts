@@ -19,28 +19,24 @@ vi.mock("@maindeck/lib/auth/deck-access", () => ({
   requireDeckViewable: vi.fn(),
   requireDeckOwner: vi.fn(),
 }));
-vi.mock("@maindeck/lib/deck/mutation/index", async () => {
-  const actual = await vi.importActual<typeof import("@maindeck/lib/deck/mutation/index")>(
-    "@maindeck/lib/deck/mutation/index",
-  );
-  return {
-    ...actual,
-    applyChanges: vi.fn(),
-    runOwnerDeckMutation: <Args extends unknown[], R>(
-      _source: string,
-      _tags: string,
-      body: (
-        ctx: { deckId: string; userId: string },
-        ...args: Args
-      ) => Promise<R>,
-    ) => async (deckId: string, ...args: Args) =>
-      body({ deckId, userId: "user-1" }, ...args),
-  };
-});
+vi.mock("@maindeck/lib/deck/mutation/apply", () => ({
+  applyChanges: vi.fn(),
+}));
+vi.mock("@maindeck/lib/deck/mutation/runner", () => ({
+  runOwnerDeckMutation: <Args extends unknown[], R>(
+    _source: string,
+    _tags: string,
+    body: (
+      ctx: { deckId: string; userId: string },
+      ...args: Args
+    ) => Promise<R>,
+  ) => async (deckId: string, ...args: Args) =>
+    body({ deckId, userId: "user-1" }, ...args),
+}));
 
 import { prisma } from "@maindeck/db";
 import { requireDeckViewable } from "@maindeck/lib/auth/deck-access";
-import { applyChanges } from "@maindeck/lib/deck/mutation/index";
+import { applyChanges } from "@maindeck/lib/deck/mutation/apply";
 import { listDeckRevisions, revertDeckRevision } from "../revisions";
 
 const mockFindMany = vi.mocked(prisma.deckRevision.findMany);

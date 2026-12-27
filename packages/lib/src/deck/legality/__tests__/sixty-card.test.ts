@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { Format, Zone } from "@maindeck/db/generated/prisma/enums";
 import type { Legalities } from "@maindeck/lib/card/types-meta";
-import { snapshotFromCards } from "@maindeck/lib/deck/mutation/snapshot";
+import { snapshotFromCards } from "@maindeck/lib/deck/mutation/snapshot-pure";
 import { fullLegality } from "@maindeck/lib/deck/legality/index";
 import type { SnapshotCard } from "@maindeck/lib/deck/mutation/types";
 

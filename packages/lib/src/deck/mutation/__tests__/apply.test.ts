@@ -28,7 +28,8 @@ vi.mock("@maindeck/db", () => ({
 
 import { prisma } from "@maindeck/db";
 import { Format, Zone } from "@maindeck/db/generated/prisma/enums";
-import { applyChanges, InvariantViolation } from "../index";
+import { applyChanges } from "../apply";
+import { InvariantViolation } from "../errors";
 
 const mockDeckFindUnique = vi.mocked(prisma.deck.findUnique);
 const mockCardFindMany = vi.mocked(prisma.card.findMany);

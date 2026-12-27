@@ -36,7 +36,7 @@ import {
   useDeckViewOptions,
   type DeckViewOptionKey,
   type DeckViewOptions,
-} from "@/app/_components/builder/decklist";
+} from "@/app/_components/builder/decklist-view-options";
 import {
   parseSortDir,
   parseSortKey,

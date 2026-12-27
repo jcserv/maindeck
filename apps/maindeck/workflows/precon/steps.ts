@@ -583,9 +583,8 @@ export async function invalidateDeckDiscoveryCache(): Promise<void> {
 // perceived progress, and replaying the step re-runs both safely
 // (upsert + revalidate are idempotent).
 //
-// `writeCheckpoint` is still re-exported from `workflows/scryfall/steps`
-// (and lives in `workflows/_shared/checkpoint`) for callers that want the
-// raw primitive.
+// `writeCheckpoint` lives in `workflows/_shared/checkpoint` for callers that
+// want the raw primitive.
 export async function commitPreconCheckpoint(
   source: string,
   version: string,

@@ -89,9 +89,6 @@ export default defineConfig({
         "apps/maindeck/workflows/precon/ingest.ts",
         "apps/maindeck/workflows/scryfall/ingest.ts",
 
-        // Re-export barrels — no executable lines; implementations are tested via their source files.
-        "packages/lib/src/deck/mutation/index.ts",
-
         // Playtest React components — no per-component unit-coverage strategy (same as app/_components).
         // Use ** to avoid glob misinterpretation of (ui) and [id] in the path.
         "apps/maindeck/app/**/play/_components/**/*.tsx",

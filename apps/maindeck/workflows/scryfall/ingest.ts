@@ -1,15 +1,17 @@
 import { getWorkflowMetadata } from "workflow";
 import { logWarn } from "@maindeck/utils/telemetry";
+import { getLastCheckpoint } from "@/workflows/_shared/checkpoint";
 import {
   acquireIngestLock,
+  releaseIngestLock,
+} from "@/workflows/_shared/ingest-lock";
+import {
   cleanupStaging,
   commitScryfallCheckpoint,
   downloadAndStage,
   fetchBulkManifest,
-  getLastCheckpoint,
   ingestCollectorPrintings,
   type IngestStats,
-  releaseIngestLock,
   SCRYFALL_SOURCE,
   upsertBatch,
 } from "./steps";

@@ -15,7 +15,6 @@ import {
   offIdentityColors,
 } from "./shared";
 
-export type { LegalityIssue };
 type DeckLegality = { legal: boolean; issues: LegalityIssue[] };
 
 /**

@@ -11,5 +11,3 @@ const externalSources: readonly ExternalDeckSource[] = [
 export function getSourceForUrl(url: string): ExternalDeckSource | null {
   return externalSources.find((s) => s.detect(url)) ?? null;
 }
-
-export { ExternalFetchError } from "./types";

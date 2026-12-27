@@ -23,9 +23,9 @@ vi.mock("@maindeck/db", () => {
     },
   };
 });
-vi.mock("@maindeck/lib/deck/mutation/index", async () => {
-  const actual = await vi.importActual<typeof import("@maindeck/lib/deck/mutation/index")>(
-    "@maindeck/lib/deck/mutation/index",
+vi.mock("@maindeck/lib/deck/mutation/apply", async () => {
+  const actual = await vi.importActual<typeof import("@maindeck/lib/deck/mutation/apply")>(
+    "@maindeck/lib/deck/mutation/apply",
   );
   return {
     ...actual,
@@ -36,7 +36,7 @@ vi.mock("@maindeck/lib/deck/mutation/index", async () => {
 import { requireSession } from "@maindeck/lib/auth/session";
 import { prisma } from "@maindeck/db";
 import { type BulkChange } from "@maindeck/lib/deck/card/editor-actions";
-import { applyChanges } from "@maindeck/lib/deck/mutation/index";
+import { applyChanges } from "@maindeck/lib/deck/mutation/apply";
 import { diffDeck, type ExistingDeckCard } from "@maindeck/lib/deck/mutation/diff";
 import { bulkReplaceDeck } from "../bulk-edit";
 import { Zone } from "@maindeck/db/generated/prisma/enums";

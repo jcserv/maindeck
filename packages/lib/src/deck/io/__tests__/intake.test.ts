@@ -12,9 +12,9 @@ vi.mock("@maindeck/db", () => ({
   },
 }));
 
-vi.mock("@maindeck/lib/deck/mutation/index", async () => {
-  const actual = await vi.importActual<typeof import("@maindeck/lib/deck/mutation/index")>(
-    "@maindeck/lib/deck/mutation/index",
+vi.mock("@maindeck/lib/deck/mutation/apply", async () => {
+  const actual = await vi.importActual<typeof import("@maindeck/lib/deck/mutation/apply")>(
+    "@maindeck/lib/deck/mutation/apply",
   );
   return {
     ...actual,
@@ -23,7 +23,7 @@ vi.mock("@maindeck/lib/deck/mutation/index", async () => {
 });
 
 import { prisma } from "@maindeck/db";
-import { applyChanges } from "@maindeck/lib/deck/mutation/index";
+import { applyChanges } from "@maindeck/lib/deck/mutation/apply";
 import { intakeDecklist } from "../intake";
 import { MAX_CARD_LINES } from "../consts";
 

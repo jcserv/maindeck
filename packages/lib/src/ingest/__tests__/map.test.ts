@@ -3,7 +3,7 @@ import * as telemetry from "@maindeck/utils/telemetry";
 import { hashObject, toCardCreate, toPrintingCreate } from "../map";
 import type { Legalities } from "@maindeck/lib/card/types-meta";
 import type { ScryfallCard } from "@maindeck/client-scryfall/types";
-import { CardType } from "@maindeck/lib/card/main-type";
+import { CardType } from "@maindeck/db/generated/prisma/client";
 
 function makeCard(overrides: { [K in keyof ScryfallCard]?: ScryfallCard[K] | undefined } = {}): ScryfallCard {
   return {

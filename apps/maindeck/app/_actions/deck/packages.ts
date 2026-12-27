@@ -5,7 +5,7 @@ import { z } from "zod";
 import { requireSession } from "@maindeck/lib/auth/session";
 import { withActionLogging } from "@maindeck/utils/telemetry";
 import { DeckKind, Format, Visibility } from "@maindeck/db/generated/prisma/enums";
-import { runOwnerDeckMutation } from "@maindeck/lib/deck/mutation/index";
+import { runOwnerDeckMutation } from "@maindeck/lib/deck/mutation/runner";
 import { deckCreateTags, invalidateTags } from "@maindeck/lib/deck/cache-tags";
 import { deckNameSchema } from "@maindeck/lib/deck/forms";
 import { getPackagesByUser, type PackageSummary } from "@maindeck/lib/deck/package/queries";

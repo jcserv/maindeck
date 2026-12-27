@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { CardType, getMainType } from "../main-type";
+import { CardType } from "@maindeck/db/generated/prisma/client";
+import { getMainType } from "../main-type";
 
 describe("getMainType", () => {
   it("returns Unknown for undefined", () => {

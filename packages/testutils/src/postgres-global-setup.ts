@@ -2,9 +2,13 @@ import { execFileSync } from "node:child_process";
 import { setTimeout as sleep } from "node:timers/promises";
 import pg from "pg";
 import type { TestProject } from "vitest/node";
-import { WORKSPACE_ROOT } from "./test-database";
+import {
+  databaseNameOf,
+  maintenanceDatabaseUrl,
+  WORKSPACE_ROOT,
+} from "./test-database";
 
-const TEST_RUN_LOCK_KEY = [4_242, 1] as const;
+const TEST_RUN_LOCK_NAMESPACE = 4_242;
 const TEST_RUN_LOCK_POLL_MS = 500;
 
 type HeldLock = { client: Promise<pg.Client>; holders: number };
@@ -29,24 +33,30 @@ function run(command: string, args: string[], env: NodeJS.ProcessEnv = {}) {
   });
 }
 
-async function tryRunLock(client: pg.Client): Promise<boolean> {
+async function tryRunLock(
+  client: pg.Client,
+  databaseName: string,
+): Promise<boolean> {
   const { rows } = await client.query<{ locked: boolean }>(
-    "SELECT pg_try_advisory_lock($1, $2) AS locked",
-    [...TEST_RUN_LOCK_KEY],
+    "SELECT pg_try_advisory_lock($1, hashtext($2)) AS locked",
+    [TEST_RUN_LOCK_NAMESPACE, databaseName],
   );
   return rows[0]?.locked === true;
 }
 
 async function connectHoldingRunLock(databaseUrl: string): Promise<pg.Client> {
-  const client = new pg.Client({ connectionString: databaseUrl });
+  const databaseName = databaseNameOf(databaseUrl);
+  const client = new pg.Client({
+    connectionString: maintenanceDatabaseUrl(databaseUrl),
+  });
   await client.connect();
-  if (await tryRunLock(client)) return client;
+  if (await tryRunLock(client, databaseName)) return client;
   console.log(
-    `Waiting for another Postgres-backed test run on ${client.database} to finish.`,
+    `Waiting for another Postgres-backed test run on ${databaseName} to finish.`,
   );
   do {
     await sleep(TEST_RUN_LOCK_POLL_MS);
-  } while (!(await tryRunLock(client)));
+  } while (!(await tryRunLock(client, databaseName)));
   return client;
 }
 
@@ -79,9 +89,14 @@ export default async function setup(
     );
   }
   run("docker", ["compose", "up", "--detach", "--wait", "postgres"]);
-  run("pnpm", ["--filter", "@maindeck/db", "migrate:deploy"], {
-    DATABASE_URL: databaseUrl,
-  });
   await acquireRunLock(databaseUrl);
+  try {
+    run("pnpm", ["--filter", "@maindeck/db", "migrate:deploy"], {
+      DATABASE_URL: databaseUrl,
+    });
+  } catch (error) {
+    await releaseRunLock(databaseUrl);
+    throw error;
+  }
   return () => releaseRunLock(databaseUrl);
 }

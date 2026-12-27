@@ -1,0 +1,69 @@
+import { Activity, useState } from "react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { PastePanel } from "./paste-panel";
+
+const fetchMock = vi.fn<typeof fetch>();
+
+function Harness() {
+  const [text, setText] = useState("");
+  return <PastePanel text={text} onTextChange={setText} parseResult={null} />;
+}
+
+function typeDecklist(value: string) {
+  fireEvent.change(screen.getByLabelText(/paste decklist/i), {
+    target: { value },
+  });
+}
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  fetchMock.mockReset();
+  vi.stubGlobal("fetch", fetchMock);
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
+
+describe("PastePanel suggestions", () => {
+  it("does not search when the panel unmounts before typing settles", async () => {
+    const { unmount } = render(<Harness />);
+    typeDecklist("4 Light");
+
+    unmount();
+    await act(() => vi.advanceTimersByTimeAsync(1000));
+
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("does not open suggestions on return when the page was hidden mid-search", async () => {
+    let respond = (_response: Response) => {};
+    fetchMock.mockImplementation(
+      (_url, init) =>
+        new Promise((resolve, reject) => {
+          respond = resolve;
+          init?.signal?.addEventListener("abort", () =>
+            reject(new DOMException("Aborted", "AbortError")),
+          );
+        }),
+    );
+    const page = (mode: "visible" | "hidden") => (
+      <Activity mode={mode}>
+        <Harness />
+      </Activity>
+    );
+    const { rerender } = render(page("visible"));
+    typeDecklist("4 Light");
+    await act(() => vi.advanceTimersByTimeAsync(1000));
+    expect(fetchMock).toHaveBeenCalledOnce();
+
+    rerender(page("hidden"));
+    await act(async () => respond(Response.json([{ name: "Lightning Bolt" }])));
+    rerender(page("visible"));
+
+    expect(screen.getByLabelText(/paste decklist/i)).toHaveValue("4 Light");
+    expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
+  });
+});

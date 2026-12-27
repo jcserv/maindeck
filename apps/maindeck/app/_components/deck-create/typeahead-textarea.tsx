@@ -6,7 +6,7 @@ import { cn } from "@/components/cn";
 
 interface TypeaheadTextareaProps
   extends Omit<React.ComponentProps<"textarea">, "onChange"> {
-  suggest: (query: string) => Promise<string[]>;
+  suggest: (query: string, signal: AbortSignal | undefined) => Promise<string[]>;
   value: string;
   onChange: (value: string) => void;
 }
@@ -34,6 +34,7 @@ export function TypeaheadTextarea({
   const [currentLinePrefix, setCurrentLinePrefix] = useState("");
   const containerRef = useRef<HTMLDivElement>(null);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const abortRef = useRef<AbortController | null>(null);
 
   // Compute current line info from caret position
   function getCurrentLineInfo() {
@@ -67,7 +68,7 @@ export function TypeaheadTextarea({
 
     debounceRef.current = setTimeout(async () => {
       try {
-        const results = await suggest(search);
+        const results = await suggest(search, abortRef.current?.signal);
         setSuggestions(results.slice(0, 8));
         setOpen(results.length > 0);
         setHighlightedIndex(-1);
@@ -125,6 +126,15 @@ export function TypeaheadTextarea({
       setHighlightedIndex(-1);
     }
   }
+
+  useEffect(() => {
+    const controller = new AbortController();
+    abortRef.current = controller;
+    return () => {
+      if (debounceRef.current) clearTimeout(debounceRef.current);
+      controller.abort();
+    };
+  }, []);
 
   // Click-outside to dismiss
   useEffect(() => {

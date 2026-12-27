@@ -6,12 +6,12 @@ import { ParsePreview } from "./parse-preview";
 
 async function fetchSuggestions(
   q: string,
-  signal: AbortSignal | undefined,
+  signal: AbortSignal,
 ): Promise<string[]> {
   if (!q.trim()) return [];
   const res = await fetch(
     `/api/cards/search?q=${encodeURIComponent(q.trim())}`,
-    { signal: signal ?? null },
+    { signal },
   );
   if (!res.ok) return [];
   const data = (await res.json()) as CardSearchResult[];

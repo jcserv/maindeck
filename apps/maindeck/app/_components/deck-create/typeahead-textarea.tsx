@@ -6,7 +6,7 @@ import { cn } from "@/components/cn";
 
 interface TypeaheadTextareaProps
   extends Omit<React.ComponentProps<"textarea">, "onChange"> {
-  suggest: (query: string, signal: AbortSignal | undefined) => Promise<string[]>;
+  suggest: (query: string, signal: AbortSignal) => Promise<string[]>;
   value: string;
   onChange: (value: string) => void;
 }
@@ -59,6 +59,7 @@ export function TypeaheadTextarea({
     setCurrentLinePrefix(prefix);
 
     if (debounceRef.current) clearTimeout(debounceRef.current);
+    abortRef.current?.abort();
 
     if (!search.trim()) {
       setSuggestions([]);
@@ -67,12 +68,16 @@ export function TypeaheadTextarea({
     }
 
     debounceRef.current = setTimeout(async () => {
+      const controller = new AbortController();
+      abortRef.current = controller;
       try {
-        const results = await suggest(search, abortRef.current?.signal);
+        const results = await suggest(search, controller.signal);
+        if (controller.signal.aborted) return;
         setSuggestions(results.slice(0, 8));
         setOpen(results.length > 0);
         setHighlightedIndex(-1);
       } catch {
+        if (controller.signal.aborted) return;
         setSuggestions([]);
         setOpen(false);
       }
@@ -128,11 +133,9 @@ export function TypeaheadTextarea({
   }
 
   useEffect(() => {
-    const controller = new AbortController();
-    abortRef.current = controller;
     return () => {
       if (debounceRef.current) clearTimeout(debounceRef.current);
-      controller.abort();
+      abortRef.current?.abort();
     };
   }, []);
 

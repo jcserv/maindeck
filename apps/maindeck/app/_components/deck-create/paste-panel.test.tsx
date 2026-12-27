@@ -66,4 +66,50 @@ describe("PastePanel suggestions", () => {
     expect(screen.getByLabelText(/paste decklist/i)).toHaveValue("4 Light");
     expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
   });
+
+  describe("when an older search responds late", () => {
+    let responses: Map<string, (names: string[]) => Promise<void>>;
+
+    beforeEach(() => {
+      responses = new Map();
+      fetchMock.mockImplementation(
+        (url) =>
+          new Promise((resolve) => {
+            responses.set(String(url), (names) =>
+              act(async () =>
+                resolve(Response.json(names.map((name) => ({ name })))),
+              ),
+            );
+          }),
+      );
+    });
+
+    async function settle(value: string) {
+      typeDecklist(value);
+      await act(() => vi.advanceTimersByTimeAsync(1000));
+    }
+
+    it("keeps the suggestions for the newer search", async () => {
+      render(<Harness />);
+      await settle("4 Light");
+      await settle("4 Grizz");
+
+      await responses.get("/api/cards/search?q=Grizz")!(["Grizzly Bears"]);
+      await responses.get("/api/cards/search?q=Light")!(["Lightning Bolt"]);
+
+      expect(
+        screen.getAllByRole("option").map((option) => option.textContent),
+      ).toEqual(["Grizzly Bears"]);
+    });
+
+    it("does not suggest cards for a line the user has left", async () => {
+      render(<Harness />);
+      await settle("4 Light");
+      await settle("4 Light\n");
+
+      await responses.get("/api/cards/search?q=Light")!(["Lightning Bolt"]);
+
+      expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
+    });
+  });
 });

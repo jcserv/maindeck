@@ -213,6 +213,36 @@ export function findDeckForSnapshot(deckId: string, db: DbClient = prisma) {
   });
 }
 
+/**
+ * Returns the chain of ancestor IDs (closest first) for `deckId`, walking the
+ * `forked_from_id` pointers up to `maxDepth`. Used by mutations (e.g.
+ * `duplicateDeck`) to bump `forkLineageTag` on each ancestor so their fork
+ * rails invalidate. Single SQL round-trip.
+ */
+export async function getForkAncestorIds(
+  deckId: string,
+  maxDepth = 5,
+  db: DbClient = prisma,
+): Promise<string[]> {
+  const rows = await db.$queryRaw<{ id: string; depth: number }[]>`
+    WITH RECURSIVE ancestry AS (
+      SELECT id, forked_from_id, 1 AS depth
+      FROM deck
+      WHERE id = ${deckId} AND forked_from_id IS NOT NULL
+      UNION ALL
+      SELECT parent.id, parent.forked_from_id, a.depth + 1
+      FROM deck parent
+      JOIN ancestry a ON a.forked_from_id = parent.id
+      WHERE a.depth < ${maxDepth}
+    )
+    SELECT a.forked_from_id AS id, a.depth AS depth
+    FROM ancestry a
+    WHERE a.forked_from_id IS NOT NULL
+    ORDER BY a.depth ASC
+  `;
+  return rows.map((r) => r.id);
+}
+
 export function acquireDeckAdvisoryLock(deckId: string, db: DbClient) {
   return db.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${deckId}))`;
 }

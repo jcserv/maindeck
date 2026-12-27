@@ -14,29 +14,20 @@ vi.mock("@maindeck/db", () => ({
     deckCard: {
       groupBy: vi.fn(),
     },
-    deckLike: {
-      findUnique: vi.fn(),
-    },
   },
 }));
 
 import { cacheTag } from "next/cache";
 import { prisma } from "@maindeck/db";
-import {
-  getDeckById,
-  getPublicDecksWithPreview,
-  hasViewerLikedDeck,
-} from "../queries";
+import { getDeckById, getPublicDecksWithPreview } from "../queries";
 
 const mockFindUnique = vi.mocked(prisma.deck.findUnique);
 const mockFindMany = vi.mocked(prisma.deck.findMany);
 const mockCount = vi.mocked(prisma.deck.count);
 const mockGroupBy = vi.mocked(prisma.deckCard.groupBy);
-const mockLikeFindUnique = vi.mocked(prisma.deckLike.findUnique);
 const mockCacheTag = vi.mocked(cacheTag);
 
 const DECK_ID = "deck-1";
-const USER_ID = "user-1";
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -175,34 +166,5 @@ describe("getPublicDecksWithPreview likeCount", () => {
     });
 
     expect(decks[0]!.likeCount).toBe(0);
-  });
-});
-
-describe("hasViewerLikedDeck", () => {
-  it("returns false immediately when no userId is supplied (anonymous viewer)", async () => {
-    const result = await hasViewerLikedDeck(DECK_ID, undefined);
-
-    expect(result).toBe(false);
-    expect(mockLikeFindUnique).not.toHaveBeenCalled();
-  });
-
-  it("returns true when a like row exists for the user/deck pair", async () => {
-    mockLikeFindUnique.mockResolvedValue({ userId: USER_ID } as never);
-
-    const result = await hasViewerLikedDeck(DECK_ID, USER_ID);
-
-    expect(result).toBe(true);
-    expect(mockLikeFindUnique).toHaveBeenCalledWith({
-      where: { userId_deckId: { userId: USER_ID, deckId: DECK_ID } },
-      select: { userId: true },
-    });
-  });
-
-  it("returns false when no like row exists", async () => {
-    mockLikeFindUnique.mockResolvedValue(null);
-
-    const result = await hasViewerLikedDeck(DECK_ID, USER_ID);
-
-    expect(result).toBe(false);
   });
 });

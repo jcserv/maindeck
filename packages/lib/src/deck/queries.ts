@@ -496,26 +496,6 @@ export async function getPublicDecksForSitemap(): Promise<
   });
 }
 
-/**
- * Whether the given user has liked the given deck.
- *
- * Per-viewer signal — never cached. The deck page calls this alongside
- * the cached `getDeckById` so the like button renders with the right
- * pressed state. Returns false when no userId is provided so callers
- * can pass `session?.userId` without branching.
- */
-export async function hasViewerLikedDeck(
-  deckId: string,
-  userId: string | undefined,
-): Promise<boolean> {
-  if (!userId) return false;
-  const row = await prisma.deckLike.findUnique({
-    where: { userId_deckId: { userId, deckId } },
-    select: { userId: true },
-  });
-  return row !== null;
-}
-
 export async function getDeckById(id: string) {
   "use cache";
   cacheLife("minutes");

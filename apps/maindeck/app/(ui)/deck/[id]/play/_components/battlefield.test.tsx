@@ -86,4 +86,17 @@ describe("Battlefield", () => {
       expect(card.closest("[style]")).toHaveAttribute("style", before);
     });
   });
+
+  it("does not show the card as dragged on return when the page was hidden mid-drag", () => {
+    const { rerender } = render(page("visible"));
+    const card = screen.getByText("Grizzly Bears");
+    fireEvent.pointerDown(card, { clientX: 0, clientY: 0 });
+    fireEvent.pointerMove(card, { clientX: 60, clientY: 60 });
+    expect(card.closest("[style]")).toHaveStyle({ cursor: "grabbing" });
+
+    rerender(page("hidden"));
+    rerender(page("visible"));
+
+    expect(card.closest("[style]")).toHaveStyle({ cursor: "grab" });
+  });
 });

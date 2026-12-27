@@ -68,7 +68,7 @@ export default defineConfig({
         "packages/db/src/db.ts",
         "packages/utils/src/telemetry.ts",
         "packages/clients/resend/src/mailer.ts",
-        "packages/lib/src/auth/auth.ts",
+        "packages/lib/src/auth/server.ts",
         "packages/clients/better-auth/src/**",
         "packages/clients/redis/src/**",
         "packages/utils/src/request.ts",

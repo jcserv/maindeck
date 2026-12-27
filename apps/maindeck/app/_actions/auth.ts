@@ -3,7 +3,7 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { updateTag } from "next/cache";
-import { auth } from "@maindeck/lib/auth/auth";
+import { auth } from "@maindeck/lib/auth/server";
 import { deleteUser, updateUser } from "@maindeck/lib/user/repo";
 import { withActionLogging, logWarn } from "@maindeck/utils/telemetry";
 import {

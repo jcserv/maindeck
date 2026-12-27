@@ -19,7 +19,7 @@ const libShellRoles = [
 ];
 
 const libShellNamed = [
-  { path: "auth/auth.ts", importsPrismaClient: true },
+  { path: "auth/server.ts", importsPrismaClient: true },
   { path: "auth/deck-access.ts" },
   { path: "auth/session.ts" },
   { path: "card/first-printing.ts" },

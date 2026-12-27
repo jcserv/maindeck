@@ -9,7 +9,7 @@ vi.mock("next/navigation", () => ({
 vi.mock("next/headers", () => ({
   headers: vi.fn().mockResolvedValue(new Headers()),
 }));
-vi.mock("@maindeck/lib/auth/auth", () => ({
+vi.mock("@maindeck/lib/auth/server", () => ({
   auth: {
     api: {
       signUpEmail: vi.fn(),
@@ -34,7 +34,7 @@ vi.mock("@maindeck/lib/auth/session", () => ({
 }));
 
 import { updateTag } from "next/cache";
-import { auth } from "@maindeck/lib/auth/auth";
+import { auth } from "@maindeck/lib/auth/server";
 import { prisma } from "@maindeck/db";
 import { requireSession } from "@maindeck/lib/auth/session";
 import {

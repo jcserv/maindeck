@@ -130,6 +130,8 @@ export function TypeaheadTextarea({
       const pick = suggestions[highlightedIndex];
       if (pick) applySuggestion(pick);
     } else if (e.key === "Escape") {
+      if (debounceRef.current) clearTimeout(debounceRef.current);
+      abortRef.current?.abort();
       setOpen(false);
       setHighlightedIndex(-1);
     }

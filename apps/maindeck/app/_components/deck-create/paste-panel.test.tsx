@@ -146,5 +146,34 @@ describe("PastePanel suggestions", () => {
       );
       expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
     });
+
+    it("keeps the list closed after Escape pressed before typing settles", async () => {
+      render(<Harness />);
+      await settle("4 Light");
+      await responses.get("/api/cards/search?q=Light")!(["Lightning Bolt"]);
+      typeDecklist("4 Lightn");
+
+      fireEvent.keyDown(screen.getByLabelText(/paste decklist/i), {
+        key: "Escape",
+      });
+      await act(() => vi.advanceTimersByTimeAsync(1000));
+      await responses.get("/api/cards/search?q=Lightn")?.(["Lightning Bolt"]);
+
+      expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
+    });
+
+    it("keeps the list closed after Escape pressed during a search", async () => {
+      render(<Harness />);
+      await settle("4 Light");
+      await responses.get("/api/cards/search?q=Light")!(["Lightning Bolt"]);
+      await settle("4 Lightn");
+
+      fireEvent.keyDown(screen.getByLabelText(/paste decklist/i), {
+        key: "Escape",
+      });
+      await responses.get("/api/cards/search?q=Lightn")!(["Lightning Bolt"]);
+
+      expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
+    });
   });
 });
